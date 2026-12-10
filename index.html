@@ -395,25 +395,64 @@
     .nf-title { font-weight: 700; font-size: .95rem; letter-spacing: -.01em; }
     .nf-sub { font-size: .8rem; color: var(--text-secondary); }
     .nf-tag { font-size: .74rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; background: var(--card-subtle); color: var(--text-secondary); border: 1px solid var(--border); }
-    .nf-pill.on { border-color: var(--sage); background: var(--sage-soft); }
-    .nf-pill.on .nf-ico { background: var(--sage); color: #fff; }
-    .nf-pill.on .nf-tag { background: var(--sage); color: #fff; border-color: var(--sage); }
+    .nf-pill.on { border-color: var(--c-sleep); background: color-mix(in srgb, var(--c-sleep) 10%, var(--card)); }
+    .nf-pill.on .nf-ico { background: var(--c-sleep); color: #fff; }
+    .nf-pill.on .nf-tag { background: var(--c-sleep); color: #fff; border-color: var(--c-sleep); }
     .nf-pill.due { border-color: var(--rose); background: var(--rose-soft); }
     .nf-pill.due .nf-ico { background: var(--rose); color: #fff; }
     .nf-pill.due .nf-tag { background: var(--rose); color: #fff; border-color: var(--rose); }
     body.night-mode .nf-pill.on .nf-ico, body.night-mode .nf-pill.on .nf-tag, body.night-mode .nf-pill.due .nf-ico, body.night-mode .nf-pill.due .nf-tag { color: #12110f; }
     .nf-pill.on .nf-ico { animation: nfGlow 2.4s infinite ease-in-out; }
-    @keyframes nfGlow { 0%,100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sage) 35%, transparent); } 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--sage) 0%, transparent); } }
+    @keyframes nfGlow { 0%,100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-sleep) 35%, transparent); } 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--c-sleep) 0%, transparent); } }
     .nf-pill { position: relative; overflow: hidden; }
     .nf-count { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
-    .nf-clock { font-size: 1.3rem; font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+    .nf-clock { font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
     .nf-pill.on .nf-clock { color: var(--sage-dark); } body.night-mode .nf-pill.on .nf-clock { color: var(--sage); }
     .nf-pill.due .nf-clock { color: var(--rose); }
-    .nf-count.no-clock .nf-clock { display: none; }
+    .nf-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
+    .nf-row.no-clock .nf-clock { display: none; }
     .nf-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: color-mix(in srgb, var(--sage) 14%, transparent); }
     .nf-bar span { display: block; height: 100%; width: 0; background: var(--sage); opacity: .7; transition: width 1s linear; }
     .nf-pill.due .nf-bar span { background: var(--rose); }
     @media (max-width: 599px) { .nf-tag { display: none; } .nf-clock { font-size: 1.15rem; } }
+    .nfc-row { flex-basis: 100%; display: flex; align-items: center; gap: 12px; padding-top: 2px; }
+    .nfc-chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px; flex-shrink: 0;
+      background: color-mix(in srgb, var(--c-sleep) 13%, transparent); color: var(--c-sleep); border: 1px solid color-mix(in srgb, var(--c-sleep) 30%, transparent); }
+    .nfc-time { font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1; }
+    .nfc-lbl { font-size: .8rem; font-weight: 600; opacity: .85; }
+    .nfc-track { flex: 1; min-width: 60px; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--c-sleep) 15%, transparent); overflow: hidden; }
+    .nfc-track span { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--c-sleep); transition: width 1s linear; }
+    .nfc-row.over .nfc-chip { color: var(--rose); background: color-mix(in srgb, var(--rose) 12%, transparent); border-color: color-mix(in srgb, var(--rose) 30%, transparent); }
+    .nfc-row.over .nfc-track span { background: var(--rose); }
+    .med-row { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 12px; padding: 12px 2px; border-top: 1px solid var(--border); }
+    .med-row:first-child { border-top: 0; }
+    .med-name { font-weight: 700; font-size: .98rem; }
+    .med-sub { font-size: .8rem; color: var(--text-muted); }
+    .med-off { font-size: .72rem; font-weight: 600; color: var(--text-muted); border: 1px solid var(--border); border-radius: 999px; padding: 1px 7px; }
+    .med-chip { font-size: .82rem; font-weight: 700; padding: 5px 11px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums;
+      color: var(--c-health); background: color-mix(in srgb, var(--c-health) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c-health) 28%, transparent); }
+    .med-chip.over { color: #fff; background: var(--rose); border-color: var(--rose); }
+    body.night-mode .med-chip.over { color: #12110f; }
+    .med-actions { display: flex; gap: 6px; }
+    .btn-med { background: var(--c-health); border-color: var(--c-health); color: #fff; }
+    .btn-med:hover { background: var(--c-health); opacity: .9; }
+    body.night-mode .btn-med { color: #12110f; }
+    .tile.med-due { border-color: var(--rose); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rose) 16%, transparent); }
+    @media (max-width: 599px) { .med-row { grid-template-columns: minmax(0,1fr) auto; } .med-actions { grid-column: 1 / -1; } .med-actions .btn { flex: 1; } }
+    .lbl-short { display: none; }
+    @media (max-width: 599px) { .lbl-long { display: none; } .lbl-short { display: inline; } }
+    .medlog-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 14px; margin-top: 4px; border-top: 1px solid var(--border); }
+    .medlog-row { display: grid; grid-template-columns: 74px minmax(0,1fr) auto auto; align-items: center; gap: 10px; padding: 10px 2px; border-top: 1px solid var(--border); }
+    .medlog-row .btn { min-height: 34px; padding: 5px 10px; }
+    .dose-pill { font-size: .76rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; border: 1px solid transparent; }
+    .dose-pill.taken { color: var(--sage-dark); background: var(--sage-soft); border-color: var(--sage-soft-border); }
+    .dose-pill.late { color: var(--amber-text); background: var(--amber-soft); border-color: var(--amber-border); }
+    .dose-pill.skipped { color: var(--text-secondary); background: var(--card-subtle); border-color: var(--border); }
+    .dose-pill.missed, .dose-pill.overdue { color: #fff; background: var(--rose); }
+    .dose-pill.due { color: var(--c-health); background: color-mix(in srgb, var(--c-health) 12%, transparent); border-color: color-mix(in srgb, var(--c-health) 30%, transparent); }
+    body.night-mode .dose-pill.taken { color: var(--sage); }
+    body.night-mode .dose-pill.missed, body.night-mode .dose-pill.overdue { color: #12110f; }
+    @media (max-width: 599px) { .medlog-row { grid-template-columns: 64px minmax(0,1fr) auto; } .medlog-row .btn { grid-column: 2 / -1; justify-self: start; } }
   </style>
 </head>
 
@@ -454,6 +493,7 @@
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol>
     <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-pill" viewBox="0 0 24 24"><rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M8.5 8.5l7 7"/></symbol>
     <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></symbol>
     <symbol id="i-baby" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 14.5a3.5 3.5 0 0 0 6 0M9.2 10.5h.01M14.8 10.5h.01M12 3.5c-1 1.5-.2 3 1 3"/></symbol>
   </svg>
@@ -514,13 +554,26 @@
             <button type="button" class="btn btn-sage btn-sm" onclick="startRecommendedNextFeed()"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Start feed</button>
           </div>
         </div>
+      <div id="medRingingBanner" class="alarm-alert-banner hidden" role="alert">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span class="alarm-icon"><svg class="i" aria-hidden="true"><use href="#i-pill"/></svg></span>
+          <div>
+            <strong style="color:var(--rose);font-size:1rem;display:block;">Time for Mom’s medicine</strong>
+            <span id="medRingingSub" style="font-size:.84rem;color:var(--text-secondary);">Medicine is due</span>
+          </div>
+        </div>
+        <div class="alarm-actions">
+          <button type="button" class="btn btn-danger-solid btn-sm" onclick="stopActiveAlarm()"><svg class="i" aria-hidden="true"><use href="#i-bell-off"/></svg>Stop</button>
+          <button type="button" class="btn btn-sm" onclick="skipMed(currentMedAlarmId)">Skip</button>
+          <button type="button" class="btn btn-ink btn-sm" onclick="tookMed(currentMedAlarmId)"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Took it</button>
+        </div>
+      </div>
     </div>
 
     <button id="nextFeedPill" type="button" class="nf-pill" onclick="goToNextFeedCard()" aria-live="polite">
       <span id="nfIco" class="nf-ico"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg></span>
       <span class="nf-main"><span id="nfTitle" class="nf-title">Next feed not scheduled</span><span id="nfSub" class="nf-sub">Start a feed or set an interval</span></span>
-      <span class="nf-count"><span id="nfCount" class="nf-clock" aria-label="Time until next feed">0:00</span><span id="nfTag" class="nf-tag">Off</span></span>
-      <span class="nf-bar" aria-hidden="true"><span id="nfBar"></span></span>
+      <span class="nf-count"><span id="nfTag" class="nf-tag">Off</span></span>
     </button>
 
     <nav class="tabbar" role="tablist" aria-label="Sections">
@@ -653,6 +706,10 @@
             </select>
             <button type="button" class="btn btn-sm" onclick="scheduleNextFeedFromNow()"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg>From now</button>
           </div>
+          <div id="nfcRow" class="nfc-row hidden" aria-live="off">
+            <span class="nfc-chip"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span id="nfCount" class="nfc-time">0:00</span><span id="nfCountLbl" class="nfc-lbl">left</span></span>
+            <span class="nfc-track" aria-hidden="true"><span id="nfBar"></span></span>
+          </div>
         </div>
 
         <div class="preset-row">
@@ -699,6 +756,20 @@
 
     <div class="tab-panel hidden" data-panel="activities">
       <section class="tile-grid" id="tileGrid" aria-label="Quick log"></section>
+      <section id="medsCard" class="surface card-pad" aria-label="Mom's medicine schedule">
+        <div class="card-head">
+          <div><h2 class="section-heading"><svg class="i" aria-hidden="true"><use href="#i-pill"/></svg>Mom’s medicine schedule</h2><p class="section-sub">Tap “Took it” after each dose; the app reminds you when the next one is due</p></div>
+          <div class="chip-row">
+            <button type="button" class="btn btn-sm" onclick="toggleMedShortcut()"><svg class="i" aria-hidden="true"><use href="#i-bolt"/></svg><span id="medShortcutLabel">Clock alarm: Off</span></button>
+            <button type="button" class="btn btn-sm btn-ink" onclick="openMedModal()"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add medicine</button>
+          </div>
+        </div>
+        <div id="medsList"></div>
+        <div id="medLogWrap" class="hidden">
+          <div class="medlog-head"><h3 class="section-heading" style="font-size:.98rem;">Dose log</h3><span id="medLogSummary" class="section-sub"></span></div>
+          <div id="medLog"></div>
+        </div>
+      </section>
       <section class="surface card-pad" aria-label="Today">
         <div class="card-head">
           <div><h2 class="section-heading">Today</h2><p class="section-sub">Everything logged today, newest first</p></div>
@@ -734,7 +805,7 @@
 
       <section class="surface card-pad" aria-label="All activities">
         <div class="card-head">
-          <div><h2 class="section-heading">All activities</h2><p class="section-sub">Bottles, diapers, sleep, pumping, growth, health and milestones</p></div>
+          <div><h2 class="section-heading">All activities</h2><p class="section-sub">Diapers, pumping, growth, Mom’s meds and milestones</p></div>
           <button type="button" class="btn btn-sm" onclick="exportActivitiesCSV()"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>CSV</button>
         </div>
         <div id="activityFilterChips" class="chips"></div>
@@ -749,9 +820,7 @@
           <div><h2 class="section-heading">Daily pattern, last 7 days</h2><p class="section-sub">Tap a mark for details</p></div>
           <div class="legend">
             <span><i class="lg-bar" style="background:var(--c-nurse)"></i>Nursing</span>
-            <span><i class="lg-bar" style="background:var(--c-sleep)"></i>Sleep</span>
             <span><i class="lg-dot" style="background:var(--c-diaper)"></i>Diaper</span>
-            <span><i class="lg-dot" style="background:var(--c-bottle)"></i>Bottle</span>
           </div>
         </div>
         <div id="patternFig" class="fig"></div>
@@ -958,6 +1027,27 @@
     </div>
   </div>
 
+  <div id="medModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="medHeading">
+    <div class="modal-dialog">
+      <div class="modal-top">
+        <h3 id="medHeading" class="modal-heading">Add Mom’s medicine</h3>
+        <button type="button" class="close-x" aria-label="Close" onclick="closeModal('medModal')"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div><label class="field-label" for="medName">Medicine</label><input id="medName" type="text" class="input-box" placeholder="e.g. Ibuprofen, iron, prenatal vitamin" /></div>
+      <div class="grid-2">
+        <div><label class="field-label" for="medDose">Dose</label><input id="medDose" type="text" class="input-box" placeholder="e.g. 400 mg, 1 tablet" /></div>
+        <div><label class="field-label" for="medEvery">Every (hours)</label><input id="medEvery" type="number" inputmode="decimal" min="1" max="72" step="0.5" class="input-box" value="6" /></div>
+      </div>
+      <label style="display:flex;gap:12px;align-items:center;font-weight:600;cursor:pointer;"><input id="medRemind" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--sage);" />Ring an alarm when the next dose is due</label>
+      <p class="section-sub">Use the schedule your doctor or pharmacist gave you. The first reminder starts after you tap “Took it” for a dose.</p>
+      <div class="modal-actions">
+        <button id="medDeleteBtn" type="button" class="btn btn-danger hidden" style="margin-right:auto;" onclick="deleteMed()"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Remove</button>
+        <button type="button" class="btn" onclick="closeModal('medModal')">Cancel</button>
+        <button type="button" class="btn btn-ink" onclick="saveMed()">Save</button>
+      </div>
+    </div>
+  </div>
+
   <div id="profileModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="profileHeading">
     <div class="modal-dialog">
       <div class="modal-top">
@@ -1072,6 +1162,7 @@
       alarmVolume: 1,
       keepScreenAwake: true,
       autoSwitch: false,
+      medShortcutOn: false,
       wakeWordOn: false,
       voiceV2: true,
       spokenReplyOn: true,
@@ -1227,7 +1318,7 @@
     };
 
     function saveLocalFallbackState() {
-      const serialized = JSON.stringify({ feeds, activeSession, prefs, nextFeedState, events, profile, sleepState, tombstones });
+      const serialized = JSON.stringify({ feeds, activeSession, prefs, nextFeedState, events, profile, sleepState, tombstones, medsList, medAlarmed });
       try { localStorage.setItem(LOCAL_CACHE_KEY, serialized); } catch (e) {}
       try { window.name = WINDOW_NAME_PREFIX + serialized; } catch (e) {}
     }
@@ -1255,6 +1346,8 @@
         if (parsed.profile) profile = { ...profile, ...parsed.profile };
         if (parsed.sleepState) sleepState = { ...sleepState, ...parsed.sleepState };
         if (parsed.tombstones && typeof parsed.tombstones === 'object') tombstones = parsed.tombstones;
+        if (Array.isArray(parsed.medsList)) medsList = parsed.medsList;
+        if (parsed.medAlarmed && typeof parsed.medAlarmed === 'object') medAlarmed = parsed.medAlarmed;
         if (parsed.nextFeedState) nextFeedState = { ...nextFeedState, ...parsed.nextFeedState };
         if (parsed.activeSession && parsed.activeSession.hasStarted) {
           const restored = { ...createEmptySession(), ...parsed.activeSession };
@@ -1282,6 +1375,7 @@
     const FB_CONFIG_KEY = 'nurturelog_fbconfig_v1';
     let tombstones = {};
     let unsubEvents = null;
+    let unsubMeds = null;
     let cloudConfigInUse = null;
 
     function storedFirebaseConfig() {
@@ -1325,9 +1419,10 @@
       } catch (err) { updateCloudBadge('offline', 'Not synced', friendlyCloudError(err)); }
     }
 
-    function getCol(col) { return col === 'feeds' ? feeds : events; }
+    function getCol(col) { return col === 'feeds' ? feeds : col === 'meds' ? medsList : events; }
     function setCol(col, arr) {
       if (col === 'feeds') feeds = arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      else if (col === 'meds') medsList = arr.sort((a, b) => String(a.name).localeCompare(String(b.name)));
       else { events = arr; sortEvents(); }
     }
 
@@ -1352,8 +1447,8 @@
     }
 
     function stopCloudListeners() {
-      [unsubFeeds, unsubEvents, unsubSession, unsubPrefs].forEach((u) => { if (u) { try { u(); } catch (e) {} } });
-      unsubFeeds = unsubEvents = unsubSession = unsubPrefs = null;
+      [unsubFeeds, unsubEvents, unsubMeds, unsubSession, unsubPrefs].forEach((u) => { if (u) { try { u(); } catch (e) {} } });
+      unsubFeeds = unsubEvents = unsubMeds = unsubSession = unsubPrefs = null;
     }
 
     function startCloudListeners(config) {
@@ -1363,7 +1458,7 @@
       const label = `Signed in as ${currentUser.email || 'your account'} · project "${config.projectId}". Changes sync to every device signed in to this account.`;
       const onErr = (err) => updateCloudBadge('offline', 'Not synced', friendlyCloudError(err));
 
-      ['feeds', 'events'].forEach((col) => {
+      ['feeds', 'events', 'meds'].forEach((col) => {
         const unsub = fbMods.onSnapshot(userCol(col), (snap) => {
           const list = [];
           snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
@@ -1374,7 +1469,7 @@
           toDelete.forEach((id) => pushDelete(col, id));
           updateCloudBadge('synced', 'Synced', label);
         }, onErr);
-        if (col === 'feeds') unsubFeeds = unsub; else unsubEvents = unsub;
+        if (col === 'feeds') unsubFeeds = unsub; else if (col === 'meds') unsubMeds = unsub; else unsubEvents = unsub;
       });
 
       unsubPrefs = fbMods.onSnapshot(userDoc('settings', 'preferences'), (snap) => {
@@ -1724,6 +1819,9 @@
         const rec = getRecommendedSide();
         document.getElementById('nextFeedRingingSub').textContent = `Recommended start: ${rec.label}`;
         document.getElementById('nextFeedRingingBanner').classList.remove('hidden');
+      } else if (type === 'med') {
+        document.getElementById('medRingingSub').textContent = subtitleText || 'Medicine is due';
+        document.getElementById('medRingingBanner').classList.remove('hidden');
       }
 
       startAlarmLoop(type === 'nextFeed');
@@ -1736,6 +1834,7 @@
       activeAlarmType = null;
       document.getElementById('alarm15Banner').classList.add('hidden');
       document.getElementById('nextFeedRingingBanner').classList.add('hidden');
+      document.getElementById('medRingingBanner').classList.add('hidden');
       if (!silent) showToast('Alarm stopped');
     };
 
@@ -2221,21 +2320,24 @@
     }
 
     function tickNextFeedCountdown() {
-      const pill = document.getElementById('nextFeedPill'), cnt = document.getElementById('nfCount'), bar = document.getElementById('nfBar');
-      if (!pill || !cnt || !bar) return;
+      const pill = document.getElementById('nextFeedPill'), cnt = document.getElementById('nfCount'), bar = document.getElementById('nfBar'), row = document.getElementById('nfcRow');
+      if (!pill || !cnt || !bar || !row) return;
       const t = nextFeedState.targetTimestampMs;
       const live = prefs.nextFeedEnabled && t;
-      cnt.parentElement.classList.toggle('no-clock', !live);
-      bar.parentElement.style.display = live ? '' : 'none';
+      row.classList.toggle('hidden', !live);
       if (!live) return;
       const now = Date.now(), diff = t - now;
       if (diff > 0) {
         if (!pill.classList.contains('on')) { renderNextFeedPill(); return; }
+        row.classList.remove('over');
+        document.getElementById('nfCountLbl').textContent = 'left';
         cnt.textContent = fmtCountdown(diff);
         const total = Math.max(60000, t - (nextFeedState.scheduledAtMs || (t - (prefs.nextFeedIntervalMins || 150) * 60000)));
         bar.style.width = `${Math.min(100, Math.max(0, (1 - diff / total) * 100))}%`;
       } else {
         if (!pill.classList.contains('due')) { renderNextFeedPill(); return; }
+        row.classList.add('over');
+        document.getElementById('nfCountLbl').textContent = 'overdue';
         cnt.textContent = '+' + fmtCountdown(-diff);
         bar.style.width = '100%';
       }
@@ -2609,7 +2711,9 @@
         const utter = new SpeechSynthesisUtterance(phrase);
         utter.rate = 1.02;
         isSpeaking = true;
-        speakCooldownUntilMs = Date.now() + 4000;
+        const speakMs = Math.min(5000, 1200 + phrase.length * 60);
+        speakCooldownUntilMs = Date.now() + speakMs;
+        setTimeout(() => { isSpeaking = false; }, speakMs);
         utter.onend = () => { isSpeaking = false; speakCooldownUntilMs = Date.now() + 750; };
         utter.onerror = () => { isSpeaking = false; speakCooldownUntilMs = Date.now() + 750; };
         window.speechSynthesis.speak(utter);
@@ -2624,28 +2728,31 @@
       label.textContent = listening ? 'Voice Control: Listening' : 'Voice Control: Off';
     }
 
-    function executeVoicePhrase(raw, confidence = 1) {
-      if (isSpeaking || Date.now() < speakCooldownUntilMs) return;
-      if (typeof confidence === 'number' && confidence > 0 && confidence < 0.72) return;
+    let voiceHandled = new Set();
+    function executeVoicePhrase(raw, confidence = 1, interim = false) {
+      if (isSpeaking || Date.now() < speakCooldownUntilMs) return false;
+      if (!interim && typeof confidence === 'number' && confidence > 0 && confidence < 0.3) return false;
 
       const cleaned = raw.toLowerCase().replace(/[.,!?]/g, ' ').replace(/\s+/g, ' ').trim();
-      document.getElementById('heardTranscript').textContent = `"${raw.trim()}"`;
+      if (!interim) document.getElementById('heardTranscript').textContent = `"${raw.trim()}"`;
 
       let cmd = cleaned;
       if (prefs.wakeWordOn) {
         const wakeMatch = cleaned.match(/^(?:hey\s+)?(?:nurture|log|timer|baby)\s+(.+)$/);
         if (!wakeMatch) {
-          document.getElementById('heardTranscript').textContent = `Ignored (say "Nurture..."): "${raw.trim()}"`;
+          if (!interim) document.getElementById('heardTranscript').textContent = `Ignored (say "Nurture..."): "${raw.trim()}"`;
           return;
         }
         cmd = wakeMatch[1].trim();
       } else {
         cmd = cmd.replace(/^(?:hey\s+)?(?:nurture|okay|ok|please)\s+/, '').replace(/\s+please$/, '').trim();
-        if (cmd.split(' ').length > 6) { document.getElementById('heardTranscript').textContent = `Ignored: "${raw.trim()}"`; return; }
+        if (cmd.split(' ').length > 6) { if (!interim) document.getElementById('heardTranscript').textContent = `Ignored: "${raw.trim()}"`; return false; }
       }
 
       const now = Date.now();
-      if (now - lastVoiceActionMs < 1500) return;
+      if (now - lastVoiceActionMs < 1500) return false;
+      cmd = cmd.replace(/\b(star|stark|stat|starts|started)\b/g, 'start').replace(/\b(lift|laughed|lest|lept|lefts)\b/g, 'left').replace(/\b(write|ride|rite|wright|rights)\b/g, 'right').replace(/\b(pose|paws|pours)\b/g, 'pause');
+      if (interim && !/^(start (the )?(left|right)( side| breast)?|switch( sides?| side)?|pause|resume|continue|done|all done|finish( and log)?|stop alarm)$/.test(cmd)) return false;
 
       if (/\bstart (the )?left\b/.test(cmd)) {
         lastVoiceActionMs = now; window.startSide('left'); speakText('Starting left breast.');
@@ -2682,7 +2789,12 @@
         lastVoiceActionMs = now; if (!prefs.nightMode) window.toggleNightMode(); speakText('Night mode enabled.');
       } else if (cmd.includes('day mode') || cmd.includes('light mode')) {
         lastVoiceActionMs = now; if (prefs.nightMode) window.toggleNightMode(); speakText('Day mode enabled.');
+      } else {
+        if (!interim) document.getElementById('heardTranscript').textContent = `Not a command: "${raw.trim()}"`;
+        return false;
       }
+      document.getElementById('heardTranscript').textContent = `Done: "${raw.trim()}"`;
+      return true;
     }
 
     window.toggleVoiceRecognition = function () {
@@ -2708,13 +2820,18 @@
         speechRec.interimResults = true;
         speechRec.lang = 'en-US';
 
-        speechRec.onstart = () => updateVoiceButtonUI(true);
+        speechRec.onstart = () => { voiceHandled = new Set(); updateVoiceButtonUI(true); };
         speechRec.onresult = (event) => {
           if (isSpeaking || Date.now() < speakCooldownUntilMs) return;
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const alt = event.results[i][0];
-            if (event.results[i].isFinal) executeVoicePhrase(alt.transcript, alt.confidence);
-            else document.getElementById('heardTranscript').textContent = `Listening: "${alt.transcript.trim()}"`;
+            if (event.results[i].isFinal) {
+              if (voiceHandled.has(i)) continue;
+              executeVoicePhrase(alt.transcript, alt.confidence, false);
+            } else {
+              document.getElementById('heardTranscript').textContent = `Listening: "${alt.transcript.trim()}"`;
+              if (!voiceHandled.has(i) && executeVoicePhrase(alt.transcript, 1, true)) voiceHandled.add(i);
+            }
           }
         };
         speechRec.onerror = (e) => {
@@ -2734,7 +2851,7 @@
     };
 
     window.backupToJSON = async function () {
-      const payload = { app: 'NurtureLog', exportedAt: new Date().toISOString(), feeds, activeSession, events, profile };
+      const payload = { app: 'NurtureLog', exportedAt: new Date().toISOString(), feeds, activeSession, events, profile, medsList };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const fileName = `NurtureLog_Backup_${getTodayISO()}.json`;
 
@@ -2771,6 +2888,7 @@
           const parsed = JSON.parse(e.target.result);
           const imported = Array.isArray(parsed) ? parsed : parsed.feeds;
           if (parsed && Array.isArray(parsed.events)) { const em = new Map(events.map((x) => [x.id, x])); parsed.events.forEach((x) => { if (x && x.id) { x.updatedAt = Date.now(); em.set(x.id, x); pushRecord('events', x); } }); events = Array.from(em.values()); sortEvents(); }
+          if (parsed && Array.isArray(parsed.medsList)) { const mm = new Map(medsList.map((x) => [x.id, x])); parsed.medsList.forEach((x) => { if (x && x.id) { x.updatedAt = Date.now(); mm.set(x.id, x); pushRecord('meds', x); } }); medsList = Array.from(mm.values()); }
           if (parsed && parsed.profile && !profile.name && !profile.birthISO) profile = { ...profile, ...parsed.profile };
           if (!Array.isArray(imported)) { showToast('Invalid backup file'); return; }
           const map = new Map(feeds.map((f) => [f.id, f]));
@@ -2820,8 +2938,10 @@
       pump: { label: 'Pumping', icon: 'drop', color: 'var(--c-pump)' },
       growth: { label: 'Growth', icon: 'ruler', color: 'var(--c-growth)' },
       health: { label: 'Health', icon: 'heart', color: 'var(--c-health)' },
-      note: { label: 'Milestone', icon: 'star', color: 'var(--c-note)' }
+      note: { label: 'Milestone', icon: 'star', color: 'var(--c-note)' },
+      med: { label: 'Mom’s meds', icon: 'pill', color: 'var(--c-health)' }
     };
+    const VISIBLE_TYPES = ['med', 'diaper', 'pump', 'growth', 'note'];
     const HEALTH_KINDS = ['Medicine', 'Vitamin', 'Temperature', 'Bath', 'Doctor visit', 'Vaccination'];
     const BOTTLE_KINDS = ['Breast milk', 'Formula', 'Mixed'];
     const ML_PER_OZ = 29.5735;
@@ -2859,6 +2979,7 @@
         case 'growth': return [d.weightKg ? `${d.weightKg} kg` : '', d.lengthCm ? `${d.lengthCm} cm` : '', d.headCm ? `head ${d.headCm} cm` : ''].filter(Boolean).join(' · ') || 'Measurement';
         case 'health': return d.kind + (d.value ? `: ${d.value}` : '');
         case 'note': return d.text || 'Milestone';
+        case 'med': return `${d.skipped ? 'Skipped' : 'Mom took'} ${d.name || 'medicine'}${d.dose ? ' ' + d.dose : ''}`;
         default: return '';
       }
     }
@@ -2937,6 +3058,8 @@
         case 'health':
           return timeField('actTime', 'Time', ts) + `<div><label class="field-label" for="actHealthKind">Type</label><select id="actHealthKind" class="input-box">${HEALTH_KINDS.map((k) => `<option ${k === d.kind ? 'selected' : ''}>${k}</option>`).join('')}</select></div>` +
             `<div><label class="field-label" for="actValue">Details</label><input id="actValue" type="text" class="input-box" placeholder="e.g. 2.5 ml paracetamol, 37.4 °C" value="${escapeHTML(d.value || '')}" /></div>`;
+        case 'med':
+          return timeField('actTime', 'Taken at', ts) + `<div class="section-sub">${escapeHTML((d.name || '') + (d.dose ? ' ' + d.dose : ''))}</div>`;
         case 'note':
           return timeField('actTime', 'Date', ts) + `<div><label class="field-label" for="actText">Milestone or note</label><input id="actText" type="text" class="input-box" placeholder="e.g. First smile" value="${escapeHTML(d.text || '')}" /></div>`;
       }
@@ -2982,6 +3105,9 @@
         if (!e.data.weightKg && !e.data.lengthCm && !e.data.headCm) { showToast('Enter at least one measurement'); return; }
       } else if (type === 'health') {
         e.data = { kind: val('actHealthKind') || 'Medicine', value: val('actValue').trim() };
+      } else if (type === 'med') {
+        const prev = id ? events.find((x) => x.id === id) : null;
+        e.data = prev ? prev.data : {};
       } else if (type === 'note') {
         const text = val('actText').trim();
         if (!text) { showToast('Write the milestone or note'); return; }
@@ -3067,17 +3193,12 @@
       const slToday = sleepMsOnDay(getTodayISO());
       const puToday = todayEvents('pump').reduce((s, e) => s + (e.data.leftMl || 0) + (e.data.rightMl || 0), 0);
       const sleeping = !!sleepState.startMs;
-      let html = '';
-      html += tileShell('sleep', sleeping ? `Asleep ${fmtDur(Date.now() - sleepState.startMs)}` : (sl ? (formatTimeAgo(sl.endMs || sl.ts) === 'Just now' ? 'Just woke up' : `Awake ${formatTimeAgo(sl.endMs || sl.ts).replace(' ago', '')}`) : 'None yet'),
-        `Today: ${fmtDur(slToday)} total sleep`,
-        `<div class="tile-actions"><button type="button" class="btn ${sleeping ? 'btn-ink' : ''}" onclick="toggleSleepTimer()">${ic(sleeping ? 'pause' : 'moon')}${sleeping ? 'Wake up' : 'Start sleep'}</button></div>`, sleeping ? 'sleeping' : '');
+      let html = renderMedTile();
       html += tileShell('diaper', sinceStr(dp && dp.ts), `Today: ${wet} wet · ${dirty} dirty`,
         `<div class="tile-actions"><button type="button" class="btn btn-sm" onclick="quickDiaper('Wet')">Wet</button><button type="button" class="btn btn-sm" onclick="quickDiaper('Dirty')">Dirty</button><button type="button" class="btn btn-sm" onclick="quickDiaper('Mixed')">Both</button></div>`);
-      html += tileShell('bottle', sinceStr(b && b.ts), `Today: ${fmtVol(bToday)} in ${todayEvents('bottle').length} bottle${todayEvents('bottle').length === 1 ? '' : 's'}`);
       html += tileShell('pump', sinceStr(pu && pu.ts), `Today: ${fmtVol(puToday)} pumped`);
       html += tileShell('growth', gr ? (gr.data.weightKg ? `${gr.data.weightKg} kg` : describeEvent(gr)) : 'None yet',
         gr ? [gr.data.lengthCm ? `${gr.data.lengthCm} cm` : '', gr.data.headCm ? `head ${gr.data.headCm} cm` : '', fmtDayLabel(dayKey(gr.ts))].filter(Boolean).join(' · ') : 'Add weight, length, head size');
-      html += tileShell('health', he ? escapeHTML(he.data.kind) : 'None yet', he ? `${sinceStr(he.ts)}${he.data.value ? ' · ' + escapeHTML(he.data.value) : ''}` : 'Medicine, temperature, baths, visits');
       html += tileShell('note', no ? escapeHTML(no.data.text) : 'None yet', no ? fmtDayLabel(dayKey(no.ts)) : 'First smile, first laugh…');
       grid.innerHTML = html;
     }
@@ -3113,7 +3234,7 @@
     function renderActivityLog() {
       const chips = document.getElementById('activityFilterChips'); const list = document.getElementById('activityList');
       if (!chips || !list) return;
-      const types = ['all', ...Object.keys(ACT)];
+      const types = ['all', ...VISIBLE_TYPES];
       chips.innerHTML = types.map((t) => `<button type="button" class="chip ${activityFilter === t ? 'active' : ''}" onclick="setActivityFilter('${t}')">${t === 'all' ? 'All' : `<span class="tl-dot" style="background:${ACT[t].color}"></span>${ACT[t].label}`}</button>`).join('');
       const items = events.filter((e) => activityFilter === 'all' || e.type === activityFilter)
         .map((e) => ({ kind: e.type, id: e.id, ts: e.ts, color: ACT[e.type].color, title: ACT[e.type].label, detail: describeEvent(e) + (e.note ? ' · ' + e.note : '') }));
@@ -3167,21 +3288,21 @@
 
     function renderTrends() {
       const days = lastNDays(7).map(dayStats);
-      const withData = days.filter((d) => d.feeds || d.wet || d.dirty || d.sleepMs);
+      const withData = days.filter((d) => d.feeds || d.wet || d.dirty);
       const n = Math.max(1, withData.length);
       const avg = (k) => withData.reduce((s, d) => s + d[k], 0) / n;
       const allGaps = days.flatMap((d) => d.gaps);
       const avgGap = allGaps.length ? allGaps.reduce((a, b) => a + b, 0) / allGaps.length : 0;
       const tile = (label, value, sub) => `<div class="summary-card surface"><span class="summary-label">${label}</span><span class="summary-value tabular-nums">${value}</span><span class="summary-sub">${sub}</span></div>`;
       document.getElementById('trendStats').innerHTML =
-        tile('Feeds per day', withData.length ? avg('feeds').toFixed(1) : '—', 'Breast and bottle, 7-day average') +
+        tile('Feeds per day', withData.length ? avg('feeds').toFixed(1) : '—', 'Left + right = one feed, 7-day average') +
         tile('Time between feeds', avgGap ? fmtDur(avgGap) : '—', 'Start to start, 7-day average') +
-        tile('Sleep per day', withData.length ? fmtDur(avg('sleepMs')) : '—', '7-day average') +
+        tile('Nursing per day', withData.length ? `${Math.round(avg('nurseMin'))}m` : '—', 'Both sides, 7-day average') +
         tile('Diapers per day', withData.length ? (avg('wet') + avg('dirty') - 0).toFixed(1) : '—', withData.length ? `${avg('wet').toFixed(1)} wet · ${avg('dirty').toFixed(1)} dirty` : 'Wet and dirty');
 
       const t = document.getElementById('totalsTable');
-      const row = (d, cls = '') => `<tr class="${cls}"><td>${d.label}</td><td>${d.feeds}</td><td>${d.nurse}</td><td>${d.bottle}</td><td>${d.diapers}</td><td>${d.sleep}</td></tr>`;
-      let html = `<thead><tr><th>Day</th><th>Feeds</th><th>Nursing</th><th>Bottle</th><th>Diapers</th><th>Sleep</th></tr></thead><tbody>`;
+      const row = (d, cls = '') => `<tr class="${cls}"><td>${d.label}</td><td>${d.feeds}</td><td>${d.nurse}</td><td>${d.diapers}</td></tr>`;
+      let html = `<thead><tr><th>Day</th><th>Feeds</th><th>Nursing</th><th>Diapers</th></tr></thead><tbody>`;
       days.forEach((d) => { html += row({ label: escapeHTML(fmtDayLabel(d.iso)), feeds: d.feeds, nurse: `${Math.round(d.nurseMin)}m`, bottle: fmtVol(d.bottleMl), diapers: `${d.wet}W · ${d.dirty}D`, sleep: fmtDur(d.sleepMs) }); });
       if (withData.length) html += row({ label: 'Average', feeds: avg('feeds').toFixed(1), nurse: `${Math.round(avg('nurseMin'))}m`, bottle: fmtVol(avg('bottleMl')), diapers: `${avg('wet').toFixed(1)}W · ${avg('dirty').toFixed(1)}D`, sleep: fmtDur(avg('sleepMs')) }, 'avg');
       t.innerHTML = html + '</tbody>';
@@ -3223,11 +3344,9 @@
           svg += `<circle data-m="${id}" cx="${cx}" cy="${laneY + 4.5}" r="4.5" fill="${color}" stroke="${surf}" stroke-width="2"/>`;
           svg += `<circle data-m="${id}" cx="${cx}" cy="${laneY + 4.5}" r="12" fill="transparent"/>`;
         };
-        const lane1 = y + 5, lane2 = y + 19;
-        sleepIntervals().forEach(([a, b]) => bar(a, b, lane2, col('--c-sleep'), `Sleep ${formatClock(new Date(a))}–${formatClock(new Date(b))} (${fmtDur(b - a)})`));
+        const lane1 = y + 7, lane2 = y + 19;
         feeds.forEach((f) => { const a = feedStartMs(f), b = f.createdAt || a; bar(a, Math.max(b, a + 60000), lane1, col('--c-nurse'), `Breastfeeding ${formatClock(new Date(a))}, ${formatHumanDuration((f.leftDurationSec || 0) + (f.rightDurationSec || 0))}`); });
         events.forEach((ev) => {
-          if (ev.type === 'bottle') dot(ev.ts, lane1, col('--c-bottle'), `Bottle ${formatClock(new Date(ev.ts))}, ${describeEvent(ev)}`);
           if (ev.type === 'diaper') dot(ev.ts, lane2, col('--c-diaper'), `${ev.data.kind} diaper ${formatClock(new Date(ev.ts))}`);
         });
       });
@@ -3266,6 +3385,7 @@
     function renderActivitiesAll() {
       renderBabyChip();
       renderActivityTiles();
+      renderMedsCard();
       renderTodayTimeline();
       renderActivityLog();
       if (prefs.activeTab === 'trends') renderTrends();
@@ -3275,6 +3395,246 @@
       if (sleepState.startMs && prefs.activeTab === 'activities') { renderActivityTiles(); renderTodayTimeline(); }
     }, 15000);
 
+
+    /* ================= MOM'S MEDS SCHEDULE ================= */
+    let medsList = [];
+    let medAlarmed = {};
+    let currentMedAlarmId = null;
+    let editingMedId = null;
+
+    function medLastTaken(m) { const e = events.find((x) => x.type === 'med' && x.data && x.data.medId === m.id); return e ? e.ts : null; }
+    function medNextDue(m) {
+      const last = medLastTaken(m); if (!last) return null;
+      const every = (Number(m.everyHours) || 6) * 3600e3, now = Date.now();
+      let t = last + every, guard = 0;
+      while (t + every <= now && guard++ < 200) t += every; // missed doses roll forward to the current slot
+      return t;
+    }
+    const medLabel = (m) => `${m.name}${m.dose ? ' ' + m.dose : ''}`;
+    function fmtIn(ms) { const m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60); return h ? `${h}h ${m % 60}m` : `${m}m`; }
+
+    function soonestMed() {
+      let best = null;
+      medsList.filter((m) => m.active !== false).forEach((m) => {
+        const due = medNextDue(m);
+        if (due && (!best || due < best.due)) best = { m, due };
+      });
+      return best;
+    }
+
+    window.openMedModal = function (id = null) {
+      const m = id ? medsList.find((x) => x.id === id) : null;
+      editingMedId = m ? m.id : null;
+      document.getElementById('medHeading').textContent = m ? 'Edit medicine' : 'Add Mom’s medicine';
+      document.getElementById('medName').value = m ? m.name : '';
+      document.getElementById('medDose').value = m ? (m.dose || '') : '';
+      document.getElementById('medEvery').value = m ? m.everyHours : 6;
+      document.getElementById('medRemind').checked = m ? m.remind !== false : true;
+      document.getElementById('medDeleteBtn').classList.toggle('hidden', !m);
+      document.getElementById('medModal').classList.remove('hidden');
+    };
+
+    window.saveMed = function () {
+      const name = document.getElementById('medName').value.trim();
+      const every = parseFloat(document.getElementById('medEvery').value);
+      if (!name) { showToast('Enter the medicine name'); return; }
+      if (!(every > 0 && every <= 72)) { showToast('Enter how many hours between doses'); return; }
+      const existing = editingMedId ? medsList.find((x) => x.id === editingMedId) : null;
+      const m = { ...(existing || {}), id: existing ? existing.id : 'med_' + Date.now(), name, dose: document.getElementById('medDose').value.trim(),
+        everyHours: every, remind: document.getElementById('medRemind').checked, active: true, updatedAt: Date.now() };
+      if (existing) medsList = medsList.map((x) => (x.id === m.id ? m : x)); else medsList.push(m);
+      window.closeModal('medModal');
+      renderAll();
+      pushRecord('meds', m);
+      showToast(existing ? 'Medicine updated' : 'Medicine added. Tap “Took it” after each dose.');
+    };
+
+    window.deleteMed = function () {
+      if (!editingMedId) return;
+      const id = editingMedId;
+      medsList = medsList.filter((x) => x.id !== id);
+      window.closeModal('medModal');
+      pushDelete('meds', id);
+      renderAll();
+      showToast('Medicine removed from the schedule');
+    };
+
+    window.skipMed = function (id) { window.tookMed(id, null, true); };
+
+    window.markMedTakenAt = function (id, ts) { window.tookMed(id, ts, false); };
+
+    window.tookMed = function (id, atTs = null, skipped = false) {
+      const m = medsList.find((x) => x.id === id);
+      if (!m) return;
+      const now = Date.now();
+      const when = atTs || now;
+      const rec = { id: 'act_' + now, type: 'med', ts: when, endMs: null, data: { medId: m.id, name: m.name, dose: m.dose || '', skipped: !!skipped }, note: '', updatedAt: now };
+      events.push(rec); sortEvents();
+      delete medAlarmed[m.id];
+      if (activeAlarmType === 'med' && currentMedAlarmId === id) window.stopActiveAlarm(true);
+      renderAll();
+      pushRecord('events', rec);
+      const next = medNextDue(m) || (when + (Number(m.everyHours) || 6) * 3600e3);
+      showToast(`${medLabel(m)} ${skipped ? 'skipped' : 'logged as taken'}. Next dose at ${formatClock(new Date(next))}`);
+      if (prefs.medShortcutOn) setTimeout(sendMedsToShortcut, 300);
+    };
+
+    function sendMedsToShortcut() {
+      const s = soonestMed();
+      if (!s) { showToast('No upcoming dose to set an alarm for'); return; }
+      const due = new Date(s.due);
+      const payload = {
+        due: due.toLocaleString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }),
+        label: 'Mom meds', name: medLabel(s.m)
+      };
+      saveLocalFallbackState();
+      window.location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('NurtureLog Med') + '&input=text&text=' + encodeURIComponent(JSON.stringify(payload));
+    }
+    window.sendMedsToShortcut = sendMedsToShortcut;
+
+    window.toggleMedShortcut = function () {
+      prefs.medShortcutOn = !prefs.medShortcutOn;
+      persistSessionToCloud(true);
+      renderMedsCard();
+      showToast(prefs.medShortcutOn ? '“Took it” will set a Clock alarm via the NurtureLog Med shortcut' : 'Clock alarm for meds off');
+    };
+
+    function checkMedAlarms() {
+      const now = Date.now();
+      for (const m of medsList) {
+        if (m.active === false || m.remind === false) continue;
+        const due = medNextDue(m);
+        if (!due || now < due || now - due > 6 * 3600e3 || medAlarmed[m.id] === due) continue;
+        if (activeAlarmType) return;
+        medAlarmed[m.id] = due;
+        currentMedAlarmId = m.id;
+        saveLocalFallbackState();
+        startContinuousAlarm('med', `${medLabel(m)} is due now`);
+        speakText(`Time for mom's ${m.name}.`);
+        showToast(`Mom’s medicine due: ${medLabel(m)}`);
+        return;
+      }
+    }
+    setInterval(() => { checkMedAlarms(); if (prefs.activeTab === 'activities') { renderMedsCard(); renderActivityTiles(); } }, 15000);
+
+    function renderMedsCard() {
+      const list = document.getElementById('medsList'); if (!list) return;
+      const sc = document.getElementById('medShortcutLabel'); if (sc) sc.textContent = prefs.medShortcutOn ? 'Clock alarm: On' : 'Clock alarm: Off';
+      if (!medsList.length) {
+        const lg = document.getElementById('medLogWrap'); if (lg) lg.classList.add('hidden');
+        list.innerHTML = '<div class="empty-note">No medicines yet. Add each of Mom’s medicines with how often to take it, and the app will remind you.</div>';
+        return;
+      }
+      const now = Date.now();
+      list.innerHTML = medsList.map((m) => {
+        const last = medLastTaken(m), due = medNextDue(m);
+        let chip = '<span class="med-chip">Not started</span>';
+        if (due) chip = due > now ? `<span class="med-chip">in ${fmtIn(due - now)}</span>` : `<span class="med-chip over">Due ${due < now - 60000 ? fmtIn(now - due) + ' ago' : 'now'}</span>`;
+        return `<div class="med-row">
+          <div class="med-main">
+            <div class="med-name">${escapeHTML(medLabel(m))}${m.remind === false ? ' <span class="med-off">reminder off</span>' : ''}</div>
+            <div class="med-sub">Every ${escapeHTML(String(m.everyHours))}h · ${last ? 'last ' + escapeHTML(formatClock(new Date(last))) : 'no dose logged'}${due ? ' · next ' + escapeHTML(formatClock(new Date(due))) : ''} · today ${medTakenToday(m)} taken</div>
+          </div>
+          ${chip}
+          <div class="med-actions">
+            <button type="button" class="btn btn-sm btn-med" onclick="tookMed('${m.id}')">${ic('check')}Took it</button>
+            <button type="button" class="btn btn-sm" onclick="skipMed('${m.id}')">Skip</button>
+            <button type="button" class="btn btn-sm btn-ghost" aria-label="Edit" onclick="openMedModal('${m.id}')">Edit</button>
+          </div>
+        </div>`;
+      }).join('');
+      renderMedLog();
+    }
+
+    function renderMedTile() {
+      const s = soonestMed();
+      const a = ACT.med; const now = Date.now();
+      let title = 'No meds yet', sub = 'Add Mom’s medicines and reminders', actions = '';
+      if (medsList.length && !s) { title = 'Not started'; sub = 'Tap “Took it” after the first dose'; }
+      if (s) {
+        title = s.due > now ? `${escapeHTML(s.m.name)} in ${fmtIn(s.due - now)}` : `${escapeHTML(s.m.name)} due now`;
+        sub = `${escapeHTML(medLabel(s.m))} · at ${escapeHTML(formatClock(new Date(s.due)))}`;
+        actions = `<div class="tile-actions"><button type="button" class="btn btn-sm btn-med" onclick="tookMed('${s.m.id}')">${ic('check')}Took it</button><button type="button" class="btn btn-sm" onclick="document.getElementById('medsCard').scrollIntoView({behavior:'smooth',block:'start'})">Schedule</button></div>`;
+      } else if (medsList.length) {
+        actions = `<div class="tile-actions"><button type="button" class="btn btn-sm" onclick="document.getElementById('medsCard').scrollIntoView({behavior:'smooth',block:'start'})">Schedule</button></div>`;
+      }
+      return `<div class="tile surface ${s && s.due <= now ? 'med-due' : ''}">
+        <div class="tile-top">
+          <div class="tile-name"><span class="tile-ico" style="background:${a.color}">${ic(a.icon)}</span><span class="tile-label"><span class="lbl-long">${a.label}</span><span class="lbl-short">Meds</span></span></div>
+          <button type="button" class="btn add-btn" aria-label="Add medicine" onclick="openMedModal()">${ic('plus')}</button>
+        </div>
+        <div><div class="tile-since tabular-nums">${title}</div><div class="tile-sub">${sub}</div></div>
+        ${actions}
+      </div>`;
+    }
+
+
+    const MED_GRACE_MS = 30 * 60000;
+    function medTakenToday(m) {
+      const t = getTodayISO();
+      return events.filter((e) => e.type === 'med' && e.data && e.data.medId === m.id && !e.data.skipped && dayKey(e.ts) === t).length;
+    }
+
+    // Builds the dose history: taken, taken late, skipped, missed, and the dose due now.
+    function medDoseLog(days = 7) {
+      const since = Date.now() - days * 864e5, now = Date.now(), out = [];
+      medsList.forEach((m) => {
+        const every = (Number(m.everyHours) || 6) * 3600e3;
+        const evs = events.filter((e) => e.type === 'med' && e.data && e.data.medId === m.id).sort((a, b) => a.ts - b.ts);
+        let prev = null;
+        evs.forEach((ev) => {
+          if (prev) {
+            let t = prev.ts + every, guard = 0;
+            while (t + every <= ev.ts && guard++ < 50) { if (t >= since) out.push({ ts: t, m, status: 'missed' }); t += every; }
+            if (ev.ts >= since) {
+              const late = ev.ts - t;
+              out.push({ ts: ev.ts, m, ev, status: ev.data.skipped ? 'skipped' : (late > MED_GRACE_MS ? 'late' : 'taken'), late, due: t });
+            }
+          } else if (ev.ts >= since) {
+            out.push({ ts: ev.ts, m, ev, status: ev.data.skipped ? 'skipped' : 'taken' });
+          }
+          prev = ev;
+        });
+        if (prev && m.active !== false) {
+          let t = prev.ts + every, guard = 0;
+          while (t + every <= now && guard++ < 50) { if (t >= since) out.push({ ts: t, m, status: 'missed' }); t += every; }
+          if (t <= now) out.push({ ts: t, m, status: now - t > MED_GRACE_MS ? 'overdue' : 'due' });
+        }
+      });
+      return out.sort((a, b) => b.ts - a.ts).slice(0, 120);
+    }
+
+    function renderMedLog() {
+      const wrap = document.getElementById('medLogWrap'), el = document.getElementById('medLog');
+      if (!wrap || !el) return;
+      const rows = medDoseLog(7);
+      wrap.classList.toggle('hidden', !medsList.length);
+      const taken = rows.filter((r) => r.status === 'taken' || r.status === 'late').length;
+      const missed = rows.filter((r) => r.status === 'missed').length;
+      document.getElementById('medLogSummary').textContent = rows.length ? `Last 7 days: ${taken} taken · ${missed} missed` : '';
+      if (!rows.length) { el.innerHTML = '<div class="empty-note">Doses appear here after you tap “Took it”.</div>'; return; }
+      const label = { taken: 'Taken', late: 'Taken late', skipped: 'Skipped', missed: 'Not taken', due: 'Due now', overdue: 'Not taken yet' };
+      let html = '', lastDay = '';
+      rows.forEach((r) => {
+        const k = dayKey(r.ts);
+        if (k !== lastDay) { html += `<div class="day-head">${escapeHTML(fmtDayLabel(k))}</div>`; lastDay = k; }
+        let detail = r.m.dose ? escapeHTML(r.m.dose) : '';
+        if (r.status === 'late') detail += `${detail ? ' · ' : ''}${fmtIn(r.late)} late (due ${escapeHTML(formatClock(new Date(r.due)))})`;
+        if (r.status === 'missed' || r.status === 'overdue' || r.status === 'due') detail += `${detail ? ' · ' : ''}scheduled dose`;
+        const action = r.ev
+          ? `<button type="button" class="btn btn-sm btn-ghost" onclick="openActivityModal(null,'${r.ev.id}')">Edit</button>`
+          : (r.status === 'missed'
+            ? `<button type="button" class="btn btn-sm" onclick="markMedTakenAt('${r.m.id}', ${Math.round(r.ts)})">Mark taken</button>`
+            : `<button type="button" class="btn btn-sm btn-med" onclick="tookMed('${r.m.id}')">${ic('check')}Took it</button>`);
+        html += `<div class="medlog-row">
+          <span class="tl-time">${escapeHTML(formatClock(new Date(r.ts)))}</span>
+          <span class="tl-main"><span class="tl-title">${escapeHTML(r.m.name)}</span><span class="tl-detail">${detail}</span></span>
+          <span class="dose-pill ${r.status}">${label[r.status]}</span>
+          ${action}
+        </div>`;
+      });
+      el.innerHTML = html;
+    }
 
     function bootAppImmediately() {
       loadLocalFallbackState();
