@@ -1569,7 +1569,7 @@
       osc.start(start); osc.stop(start + dur + 0.03);
     }
 
-    function playSingleAlarmPhrase(toneOverride = null, isNextFeedMelody = false) {
+    function webAudioPhrase(toneOverride = null, isNextFeedMelody = false) {
       const tone = toneOverride || prefs.alarmTone || (prefs.chimeOn ? 'loud' : 'off');
       if (tone === 'off') return;
       try {
@@ -1598,8 +1598,118 @@
     window.changeAlarmVolume = function (v) {
       prefs.alarmVolume = Math.max(0.2, Math.min(1, Number(v) || 1));
       const lbl = document.getElementById('alarmVolumeValue'); if (lbl) lbl.textContent = `${Math.round(prefs.alarmVolume * 100)}%`;
+      alarmUrlCache = {};
       persistSessionToCloud(true);
     };
+
+
+    /* ---- Alarm through the media player (plays like music, not muted by silent mode) ---- */
+    const AUDIO_SR = 22050;
+    let alarmEl = null, alarmUnlocked = false, alarmUrlCache = {}, silentUrl = null;
+
+    function encodeWav(samples) {
+      const n = samples.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+      const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, AUDIO_SR, true); v.setUint32(28, AUDIO_SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      w(36, 'data'); v.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) { const x = Math.max(-1, Math.min(1, samples[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+      return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    }
+
+    function synthPhrase(tone, isNext) {
+      let notes = [], len = 2.6;
+      if (tone === 'loud') {
+        const pair = isNext ? [1046.5, 1568] : [988, 1319];
+        for (let i = 0; i < 8; i++) { notes.push({ f: pair[i % 2], t: i * 0.14, d: 0.12, w: 'square', a: 0.55, env: 'flat' }); notes.push({ f: pair[i % 2] / 2, t: i * 0.14, d: 0.12, w: 'saw', a: 0.25, env: 'flat' }); }
+        len = 1.6;
+      } else if (tone === 'beep') {
+        [0, 0.22, 0.44, 0.66].forEach((t) => notes.push({ f: 880, t, d: 0.16, w: 'square', a: 0.6, env: 'flat' }));
+        len = 2.0;
+      } else if (tone === 'harp' || isNext) {
+        const fs = isNext ? [587.33, 739.99, 880, 1174.66, 880, 739.99] : [523.25, 659.25, 783.99, 1046.5, 1318.5];
+        fs.forEach((f, i) => { notes.push({ f, t: i * 0.15, d: 0.7, w: 'tri', a: 0.6, env: 'decay' }); notes.push({ f: f * 2, t: i * 0.15, d: 0.5, w: 'sine', a: 0.2, env: 'decay' }); });
+      } else {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { notes.push({ f, t: i * 0.2, d: 0.9, w: 'sine', a: 0.6, env: 'decay' }); notes.push({ f: f * 2.01, t: i * 0.2, d: 0.6, w: 'sine', a: 0.22, env: 'decay' }); });
+      }
+      const out = new Float32Array(Math.round(len * AUDIO_SR));
+      notes.forEach((nt) => {
+        const s0 = Math.round(nt.t * AUDIO_SR), n = Math.round(nt.d * AUDIO_SR);
+        for (let i = 0; i < n && s0 + i < out.length; i++) {
+          const ph = (nt.f * i / AUDIO_SR) % 1;
+          let x = nt.w === 'square' ? (ph < 0.5 ? 1 : -1) : nt.w === 'saw' ? 2 * ph - 1 : nt.w === 'tri' ? 1 - 4 * Math.abs(ph - 0.5) : Math.sin(2 * Math.PI * ph);
+          const t = i / AUDIO_SR, atk = Math.min(1, t / 0.006), rel = Math.min(1, (nt.d - t) / 0.02);
+          const env = nt.env === 'decay' ? Math.exp(-4 * t / nt.d) : 1;
+          out[s0 + i] += x * nt.a * env * Math.max(0, Math.min(atk, rel));
+        }
+      });
+      let peak = 0; for (let i = 0; i < out.length; i++) peak = Math.max(peak, Math.abs(out[i]));
+      const vol = Math.max(0.2, Math.min(1, prefs.alarmVolume == null ? 1 : Number(prefs.alarmVolume)));
+      const g = peak ? (0.98 * vol) / peak : 0;
+      for (let i = 0; i < out.length; i++) out[i] *= g;
+      return out;
+    }
+
+    function alarmUrl(tone, isNext) {
+      const key = `${tone}|${isNext ? 1 : 0}|${prefs.alarmVolume == null ? 1 : prefs.alarmVolume}`;
+      if (!alarmUrlCache[key]) alarmUrlCache[key] = encodeWav(synthPhrase(tone, isNext));
+      return alarmUrlCache[key];
+    }
+
+    function getAlarmEl() {
+      if (!alarmEl) {
+        alarmEl = new Audio();
+        alarmEl.preload = 'auto';
+        alarmEl.setAttribute('playsinline', '');
+        alarmEl.setAttribute('webkit-playsinline', '');
+      }
+      return alarmEl;
+    }
+
+    function unlockAlarmAudio() {
+      if (alarmUnlocked || activeAlarmType) return;
+      try {
+        const el = getAlarmEl();
+        if (!silentUrl) silentUrl = encodeWav(new Float32Array(Math.round(AUDIO_SR * 0.05)));
+        el.loop = false; el.src = silentUrl;
+        const p = el.play();
+        if (p && p.then) p.then(() => { alarmUnlocked = true; el.pause(); }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function playAlarmEl(tone, isNext, loop) {
+      try {
+        const el = getAlarmEl();
+        el.pause();
+        el.loop = !!loop;
+        el.src = alarmUrl(tone, isNext);
+        el.currentTime = 0;
+        const p = el.play();
+        if (p && p.then) return p.then(() => { alarmUnlocked = true; return true; }).catch(() => false);
+        return Promise.resolve(true);
+      } catch (e) { return Promise.resolve(false); }
+    }
+
+    function playSingleAlarmPhrase(toneOverride = null, isNextFeedMelody = false) {
+      const tone = toneOverride || prefs.alarmTone || (prefs.chimeOn ? 'loud' : 'off');
+      if (tone === 'off') return;
+      playAlarmEl(tone, isNextFeedMelody, false).then((ok) => { if (!ok) webAudioPhrase(tone, isNextFeedMelody); });
+    }
+
+    function startAlarmLoop(isNext) {
+      const tone = prefs.alarmTone || 'loud';
+      if (tone === 'off') return;
+      playAlarmEl(tone, isNext, true).then((ok) => {
+        if (ok || !activeAlarmType) return;
+        webAudioPhrase(tone, isNext);
+        alarmRepeatTimer = setInterval(() => webAudioPhrase(tone, isNext), tone === 'loud' ? 1600 : 2600);
+      });
+    }
+
+    function stopAlarmLoop() { try { if (alarmEl) { alarmEl.pause(); alarmEl.loop = false; } } catch (e) {} }
+
+    ['touchend', 'click'].forEach((evt) => document.addEventListener(evt, unlockAlarmAudio, { passive: true }));
 
     function startContinuousAlarm(type, subtitleText = '') {
       stopActiveAlarm(true);
@@ -1614,15 +1724,13 @@
         document.getElementById('nextFeedRingingBanner').classList.remove('hidden');
       }
 
-      playSingleAlarmPhrase(null, type === 'nextFeed');
-      alarmRepeatTimer = setInterval(() => {
-        playSingleAlarmPhrase(null, type === 'nextFeed');
-      }, (prefs.alarmTone || 'loud') === 'loud' ? 1600 : 2600);
+      startAlarmLoop(type === 'nextFeed');
     }
 
     window.stopActiveAlarm = function (silent = false) {
       setAlarmEmphasis(false, '');
       if (alarmRepeatTimer) { clearInterval(alarmRepeatTimer); alarmRepeatTimer = null; }
+      stopAlarmLoop();
       activeAlarmType = null;
       document.getElementById('alarm15Banner').classList.add('hidden');
       document.getElementById('nextFeedRingingBanner').classList.add('hidden');
