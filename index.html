@@ -453,6 +453,30 @@
     body.night-mode .dose-pill.taken { color: var(--sage); }
     body.night-mode .dose-pill.missed, body.night-mode .dose-pill.overdue { color: #12110f; }
     @media (max-width: 599px) { .medlog-row { grid-template-columns: 64px minmax(0,1fr) auto; } .medlog-row .btn { grid-column: 2 / -1; justify-self: start; } }
+    /* Voice edge glow (Siri-style) */
+    @property --glow-a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+    .voice-glow { position: fixed; inset: 0; z-index: 2000; pointer-events: none; opacity: 0; border-radius: 24px; transition: opacity .35s ease; --glow-a: 0deg; animation: glowSpin 8s linear infinite; }
+    .voice-glow::before, .voice-glow::after { content: ''; position: absolute; inset: 0; border-radius: inherit;
+      background: conic-gradient(from var(--glow-a), #ff5fa2, #8b5cf6, #3b82f6, #22d3ee, #34d399, #fbbf24, #ff5fa2);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+    .voice-glow::before { padding: 3px; }
+    .voice-glow::after { padding: 14px; filter: blur(16px); opacity: .85; }
+    .voice-glow.show { opacity: 0; }
+    .voice-glow.show.hearing { opacity: 1; animation-duration: 2.4s; }
+    .voice-glow.show.hearing::before { padding: 4px; }
+    .voice-glow.show.ok, .voice-glow.show.miss { opacity: 1; animation: none; }
+    .voice-glow.show.ok::before, .voice-glow.show.ok::after { background: #34d399; }
+    .voice-glow.show.miss::before, .voice-glow.show.miss::after { background: #fbbf24; }
+    @keyframes glowSpin { to { --glow-a: 360deg; } }
+    .voice-caption { position: fixed; left: 50%; bottom: calc(78px + var(--sab)); transform: translate(-50%, 10px); z-index: 2001; pointer-events: none; opacity: 0;
+      transition: opacity .25s ease, transform .25s ease; max-width: calc(100vw - 48px); padding: 10px 18px; border-radius: 999px;
+      background: rgba(18,18,22,.84); color: #fff; font-weight: 600; font-size: .98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+    .voice-caption.show { opacity: 1; transform: translate(-50%, 0); }
+    .voice-caption.ok { background: rgba(22,120,80,.92); } .voice-caption.miss { background: rgba(150,100,10,.92); }
+    body.night-mode .voice-caption { background: rgba(242,236,227,.95); color: #12110f; }
+    body.night-mode .voice-caption.ok { background: #34d399; color: #08281b; } body.night-mode .voice-caption.miss { background: #fbbf24; color: #2a1d02; }
+    @media (max-width: 767px) { .voice-caption { bottom: calc(150px + var(--sab)); } .toast-msg { bottom: calc(86px + var(--sab)); } }
   </style>
 </head>
 
@@ -1064,6 +1088,9 @@
       </div>
     </div>
   </div>
+
+  <div id="voiceGlow" class="voice-glow" aria-hidden="true"></div>
+  <div id="voiceCaption" class="voice-caption" aria-live="polite"></div>
 
   <div id="toastBanner" class="toast-msg hidden" role="status" aria-live="polite"></div>
 
@@ -2703,15 +2730,33 @@
       document.getElementById('confirmDeleteModal').classList.remove('hidden');
     };
 
+    // Spoken replies use an Indian English voice when the device has one (e.g. Rishi or Veena on iPad)
+    let replyVoice = null;
+    function pickReplyVoice() {
+      try {
+        const vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+        const ind = vs.filter((v) => /^en[-_]IN/i.test(v.lang));
+        const male = /rishi|aditya|aarav|arjun|ravi|male/i, female = /veena|isha|lekha|kajal|neel?a|priya|female/i, hq = /enhanced|premium/i;
+        const men = ind.filter((v) => male.test(v.name) && !/female/i.test(v.name));
+        replyVoice = men.find((v) => hq.test(v.name)) || men[0]
+          || ind.find((v) => !female.test(v.name) && hq.test(v.name)) || ind.find((v) => !female.test(v.name))
+          || ind[0] || null;
+      } catch (e) { replyVoice = null; }
+    }
+    if ('speechSynthesis' in window) { pickReplyVoice(); try { window.speechSynthesis.addEventListener('voiceschanged', pickReplyVoice); } catch (e) {} }
+
     function speakText(phrase) {
       if (!prefs.spokenReplyOn) return;
       try {
         if (!('speechSynthesis' in window)) return;
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(phrase);
+        if (!replyVoice) pickReplyVoice();
+        if (replyVoice) { utter.voice = replyVoice; utter.lang = replyVoice.lang; } else { utter.lang = 'en-IN'; }
+        utter.pitch = replyVoice && /rishi|aditya|aarav|arjun|ravi|male/i.test(replyVoice.name) ? 1 : 0.85;
         utter.rate = 1.02;
         isSpeaking = true;
-        const speakMs = Math.min(5000, 1200 + phrase.length * 60);
+        const speakMs = Math.min(3200, 700 + phrase.length * 50);
         speakCooldownUntilMs = Date.now() + speakMs;
         setTimeout(() => { isSpeaking = false; }, speakMs);
         utter.onend = () => { isSpeaking = false; speakCooldownUntilMs = Date.now() + 750; };
@@ -2729,39 +2774,90 @@
     }
 
     let voiceHandled = new Set();
-    function executeVoicePhrase(raw, confidence = 1, interim = false) {
+    let glowTimer = null, captionTimer = null;
+    function setGlow(state) {
+      const g = document.getElementById('voiceGlow'); if (!g) return;
+      g.className = state === 'off' ? 'voice-glow' : 'voice-glow show ' + state;
+    }
+    function setCaption(text, kind = '', ms = 0) {
+      const c = document.getElementById('voiceCaption'); if (!c) return;
+      clearTimeout(captionTimer);
+      if (!text) { c.className = 'voice-caption'; return; }
+      c.textContent = text; c.className = 'voice-caption show ' + kind;
+      if (ms) captionTimer = setTimeout(() => { c.className = 'voice-caption'; }, ms);
+    }
+    function glowHearing(text) {
+      setGlow('hearing'); setCaption(text, '', 0);
+      clearTimeout(glowTimer);
+      glowTimer = setTimeout(() => { setGlow('off'); setCaption(''); }, 1400);
+    }
+    function glowFlash(kind, text) {
+      setGlow(kind); setCaption(text, kind, kind === 'ok' ? 1400 : 1600);
+      clearTimeout(glowTimer);
+      glowTimer = setTimeout(() => setGlow('off'), kind === 'ok' ? 900 : 800);
+    }
+    let recActive = false;
+    // Common mishearings and Filipino English / Tagalog words -> command words
+    const VOICE_FIX = [
+      [/\b(?:the )?alarm(?:a|s)?\b/g, 'alarm'],
+      [/\b(?:a lam|a larm|allarm|alarum|alam|alarma)\b/g, 'alarm'],
+      [/\b(?:patayin|patay|i off|ioff|turn off|off) (?:the |ang )?alarm\b/g, 'stop alarm'],
+      [/\bstop (?:the|ang) alarm\b/g, 'stop alarm'],
+      [/\b(?:boss|bos|bus|pass|pas|paws|pose|pours|pows|poss|pos|posse|faws|fause|pawse|porse|pauz|paus|pawz|pause's|paused|pauses|force|false|course|cause|vows|bows)\b/g, 'pause'],
+      [/^(?:tigil|hinto|teka|wait|hold on|hold)$/g, 'pause'],
+      [/\b(?:star|stark|stat|starts|started|estart|istart|astart|stard|sart|stuart|starr|stort|start's)\b/g, 'start'],
+      [/\b(?:simula|simulan|umpisa|umpisahan)\b/g, 'start'],
+      [/^(?:is|es|i|a|uh|um|ah|eh|so|okay|ok|hey|ay) (?=start\b)/g, ''],
+      [/\b(?:lift|laughed|lest|lept|lefts|lef|leff|left's|loft|lipped|lefft)\b/g, 'left'],
+      [/\bkaliwa\b/g, 'left'],
+      [/\b(?:write|ride|rite|wright|rights|rayt|rait|wrote|rye|bright|alright|ryt|light(?! mode))\b/g, 'right'],
+      [/\bkanan\b/g, 'right'],
+      [/\b(?:sweet|suits|suit|sweets|sweetch|swish|switched|switches|swits|stitch|which|twitch|swatch|sandwich|sweech|switch's)\b/g, 'switch'],
+      [/\b(?:lipat|palit|ilipat|palitan)\b/g, 'switch'],
+      [/\b(?:rezoom|resyum|presume|re zoom|reassume|resoom|resumee|resumed|resumes|resuming|ree zoom|rizoom)\b/g, 'resume'],
+      [/^(?:tuloy|ituloy|tuloy na|go on|go)$/g, 'resume'],
+      [/^(?:dun|dawn|don|done na|tapos na|tapos|tapus|natapos|okay done|ok done|that's done|its done|it's done)$/g, 'done'],
+      [/\b(?:pinish|finis|finished|pinis|finishing)\b/g, 'finish']
+    ];
+    function normVoice(cmd) {
+      let c = ' ' + cmd + ' ';
+      c = c.replace(/\s+/g, ' ').trim();
+      for (const [re, to] of VOICE_FIX) c = c.replace(re, to);
+      return c.replace(/\b(\w+) \1\b/g, '$1').trim();
+    }
+    function executeVoicePhrase(raw, confidence = 1, interim = false, quiet = false) {
       if (isSpeaking || Date.now() < speakCooldownUntilMs) return false;
       if (!interim && typeof confidence === 'number' && confidence > 0 && confidence < 0.3) return false;
 
       const cleaned = raw.toLowerCase().replace(/[.,!?]/g, ' ').replace(/\s+/g, ' ').trim();
-      if (!interim) document.getElementById('heardTranscript').textContent = `"${raw.trim()}"`;
+      if (!interim && !quiet) document.getElementById('heardTranscript').textContent = `"${raw.trim()}"`;
 
       let cmd = cleaned;
       if (prefs.wakeWordOn) {
         const wakeMatch = cleaned.match(/^(?:hey\s+)?(?:nurture|log|timer|baby)\s+(.+)$/);
         if (!wakeMatch) {
-          if (!interim) document.getElementById('heardTranscript').textContent = `Ignored (say "Nurture..."): "${raw.trim()}"`;
+          if (!interim && !quiet) document.getElementById('heardTranscript').textContent = `Ignored (say "Nurture..."): "${raw.trim()}"`;
           return;
         }
         cmd = wakeMatch[1].trim();
       } else {
         cmd = cmd.replace(/^(?:hey\s+)?(?:nurture|okay|ok|please)\s+/, '').replace(/\s+please$/, '').trim();
-        if (cmd.split(' ').length > 6) { if (!interim) document.getElementById('heardTranscript').textContent = `Ignored: "${raw.trim()}"`; return false; }
+        if (cmd.split(' ').length > 6) { if (!interim && !quiet) document.getElementById('heardTranscript').textContent = `Ignored: "${raw.trim()}"`; return false; }
       }
 
       const now = Date.now();
       if (now - lastVoiceActionMs < 1500) return false;
-      cmd = cmd.replace(/\b(star|stark|stat|starts|started)\b/g, 'start').replace(/\b(lift|laughed|lest|lept|lefts)\b/g, 'left').replace(/\b(write|ride|rite|wright|rights)\b/g, 'right').replace(/\b(pose|paws|pours)\b/g, 'pause');
-      if (interim && !/^(start (the )?(left|right)( side| breast)?|switch( sides?| side)?|pause|resume|continue|done|all done|finish( and log)?|stop alarm)$/.test(cmd)) return false;
+      cmd = normVoice(cmd);
+      if (interim && !/^(start (the )?(left|right)( side| breast)?|switch( sides?| side| to (left|right))?|pause|resume|continue|done|all done|finish( and log)?|stop alarm)$/.test(cmd)) return false;
 
       if (/\bstart (the )?left\b/.test(cmd)) {
-        lastVoiceActionMs = now; window.startSide('left'); speakText('Starting left breast.');
+        lastVoiceActionMs = now; window.startSide('left'); speakText('Okay, starting left side.');
       } else if (/\bstart (the )?right\b/.test(cmd)) {
-        lastVoiceActionMs = now; window.startSide('right'); speakText('Starting right breast.');
+        lastVoiceActionMs = now; window.startSide('right'); speakText('Okay, starting right side.');
       } else if (cmd.includes('switch')) {
-        lastVoiceActionMs = now; window.switchSide(); speakText(`Switched to ${activeSession.activeSide} breast.`);
+        lastVoiceActionMs = now; window.switchSide(); speakText(`Switching to ${activeSession.activeSide === 'left' ? 'left' : 'right'} side.`);
       } else if (cmd.includes('pause') || cmd === 'stop' || cmd === 'stop timer') {
-        lastVoiceActionMs = now; window.pauseTimer(); speakText('Timer paused.');
+        lastVoiceActionMs = now; window.pauseTimer(); speakText('Okay, paused.');
       } else if (cmd.includes('stop alarm') || cmd.includes('silence') || cmd.includes('dismiss alarm')) {
         lastVoiceActionMs = now; window.stopActiveAlarm(); speakText('Alarm stopped.');
       } else if (cmd.includes('next feed')) {
@@ -2771,7 +2867,7 @@
           const hrs = parseFloat(numMatch[1]);
           window.setNextFeedInterval(Math.round(hrs * 60));
           window.scheduleNextFeedFromNow();
-          speakText(`Next feed alarm set for ${hrs} hours from now.`);
+          speakText(`Okay, next feed in ${hrs} hours.`);
         } else if (nextFeedState.targetTimestampMs) {
           const dueStr = formatClock(new Date(nextFeedState.targetTimestampMs));
           speakText(`Next feed is due at ${dueStr} on the ${getRecommendedSide().label}.`);
@@ -2780,22 +2876,32 @@
           speakText('Next feed alarm scheduled.');
         }
       } else if (cmd.includes('resume') || cmd === 'start timer' || cmd === 'continue') {
-        lastVoiceActionMs = now; window.togglePauseResume(); speakText('Resuming timer.');
+        lastVoiceActionMs = now; window.togglePauseResume(); speakText('Resuming now.');
       } else if (cmd.includes('restart') || cmd.includes('reset')) {
-        lastVoiceActionMs = now; window.restartCurrentSide(); speakText('Current side restarted.');
+        lastVoiceActionMs = now; window.restartCurrentSide(); speakText('Restarting this side.');
       } else if (cmd.includes('finish') || cmd.includes('log session') || cmd === 'log' || cmd === 'done' || cmd === 'all done' || cmd === 'log it') {
-        lastVoiceActionMs = now; window.finishAndLogSession(true); speakText('Feeding logged.');
+        lastVoiceActionMs = now; window.finishAndLogSession(true); speakText('Feed logged. Well done!');
       } else if (cmd.includes('night mode') || cmd.includes('dark mode')) {
-        lastVoiceActionMs = now; if (!prefs.nightMode) window.toggleNightMode(); speakText('Night mode enabled.');
+        lastVoiceActionMs = now; if (!prefs.nightMode) window.toggleNightMode(); speakText('Night mode on.');
       } else if (cmd.includes('day mode') || cmd.includes('light mode')) {
-        lastVoiceActionMs = now; if (prefs.nightMode) window.toggleNightMode(); speakText('Day mode enabled.');
+        lastVoiceActionMs = now; if (prefs.nightMode) window.toggleNightMode(); speakText('Day mode on.');
       } else {
-        if (!interim) document.getElementById('heardTranscript').textContent = `Not a command: "${raw.trim()}"`;
+        if (!interim && !quiet) document.getElementById('heardTranscript').textContent = `Not a command: "${raw.trim()}"`;
+        if (!interim && !quiet) glowFlash('miss', `Didn’t catch a command: “${raw.trim()}”`);
         return false;
       }
       document.getElementById('heardTranscript').textContent = `Done: "${raw.trim()}"`;
+      glowFlash('ok', '✓ ' + cmd.charAt(0).toUpperCase() + cmd.slice(1));
       return true;
     }
+
+    // Keeps the microphone listening: iPadOS sometimes stops it after speech or silence
+    setInterval(() => {
+      if (keepListening && speechRec && !recActive && !isSpeaking && document.visibilityState === 'visible') { try { speechRec.start(); } catch (e) {} }
+    }, 4000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && keepListening && speechRec && !recActive) setTimeout(() => { try { speechRec.start(); } catch (e) {} }, 400);
+    });
 
     window.toggleVoiceRecognition = function () {
       const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -2809,28 +2915,39 @@
         keepListening = false;
         if (speechRec) { try { speechRec.stop(); } catch (e) {} }
         updateVoiceButtonUI(false);
+        setGlow('off'); setCaption('');
         showToast('Voice control off');
         return;
       }
 
       keepListening = true;
+      speakText('Voice control on. Ready when you are.');
       if (!speechRec) {
         speechRec = new SpeechRecognitionAPI();
         speechRec.continuous = true;
         speechRec.interimResults = true;
+        try { speechRec.maxAlternatives = 5; } catch (e) {}
         speechRec.lang = 'en-US';
 
-        speechRec.onstart = () => { voiceHandled = new Set(); updateVoiceButtonUI(true); };
+        speechRec.onstart = () => { recActive = true; voiceHandled = new Set(); updateVoiceButtonUI(true); };
+        speechRec.onspeechstart = () => { if (!isSpeaking) glowHearing(''); };
         speechRec.onresult = (event) => {
           if (isSpeaking || Date.now() < speakCooldownUntilMs) return;
           for (let i = event.resultIndex; i < event.results.length; i++) {
-            const alt = event.results[i][0];
-            if (event.results[i].isFinal) {
+            const res = event.results[i];
+            const alts = Array.from({ length: Math.max(1, res.length || 1) }, (_, a) => res[a]).filter((x) => x && x.transcript);
+            if (!alts.length) continue;
+            if (res.isFinal) {
               if (voiceHandled.has(i)) continue;
-              executeVoicePhrase(alt.transcript, alt.confidence, false);
+              let ok = false;
+              for (let a = 0; a < alts.length && !ok; a++) ok = executeVoicePhrase(alts[a].transcript, alts[a].confidence, false, a < alts.length - 1);
+              if (ok) voiceHandled.add(i);
             } else {
-              document.getElementById('heardTranscript').textContent = `Listening: "${alt.transcript.trim()}"`;
-              if (!voiceHandled.has(i) && executeVoicePhrase(alt.transcript, 1, true)) voiceHandled.add(i);
+              document.getElementById('heardTranscript').textContent = `Listening: "${alts[0].transcript.trim()}"`;
+              glowHearing(alts[0].transcript.trim());
+              if (!voiceHandled.has(i)) {
+                for (let a = 0; a < alts.length; a++) { if (executeVoicePhrase(alts[a].transcript, 1, true)) { voiceHandled.add(i); break; } }
+              }
             }
           }
         };
@@ -2838,16 +2955,18 @@
           if (e.error === 'not-allowed') {
             keepListening = false;
             updateVoiceButtonUI(false);
+            setGlow('off');
             showToast('Microphone access denied');
           }
         };
         speechRec.onend = () => {
-          if (keepListening) setTimeout(() => { try { speechRec.start(); } catch (e) {} }, 300);
+          recActive = false;
+          if (keepListening) setTimeout(() => { try { if (!recActive) speechRec.start(); } catch (e) {} }, 250);
           else updateVoiceButtonUI(false);
         };
       }
 
-      try { speechRec.start(); showToast('Listening for voice commands...'); } catch (e) {}
+      try { speechRec.start(); setCaption('Listening… say a command', '', 1800); } catch (e) {}
     };
 
     window.backupToJSON = async function () {
