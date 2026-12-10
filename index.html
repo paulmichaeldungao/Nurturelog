@@ -686,7 +686,7 @@
           </div>
           <div class="heard-pill" aria-live="polite"><span>Heard:</span><strong id="heardTranscript">Tap the mic to speak commands</strong></div>
           <div class="voice-right-group">
-            <button type="button" class="btn btn-sm btn-ghost" onclick="toggleWakeWordMode()"><span id="wakeWordIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg></span><span id="wakeWordLabel">Wake Word "Nurture": On</span></button>
+            <button type="button" class="btn btn-sm btn-ghost" onclick="toggleWakeWordMode()"><span id="wakeWordIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg></span><span id="wakeWordLabel">Wake word: Off</span></button>
             <button type="button" class="btn btn-sm btn-ghost" onclick="toggleSpokenReply()"><span id="spokenReplyIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-volume"/></svg></span><span id="spokenReplyLabel">Spoken Reply: On</span></button>
             <button type="button" class="btn btn-sm btn-ghost" onclick="toggleVoiceCheatSheet()"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Commands</button>
           </div>
@@ -1072,7 +1072,8 @@
       alarmVolume: 1,
       keepScreenAwake: true,
       autoSwitch: false,
-      wakeWordOn: true,
+      wakeWordOn: false,
+      voiceV2: true,
       spokenReplyOn: true,
       cheatsheetVisible: false,
       nextFeedEnabled: true,
@@ -1249,6 +1250,7 @@
           feeds = parsed.feeds.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         }
         if (parsed.prefs) prefs = { ...prefs, ...parsed.prefs };
+        if (parsed.prefs && !parsed.prefs.voiceV2) { prefs.wakeWordOn = false; prefs.voiceV2 = true; }
         if (Array.isArray(parsed.events)) events = parsed.events;
         if (parsed.profile) profile = { ...profile, ...parsed.profile };
         if (parsed.sleepState) sleepState = { ...sleepState, ...parsed.sleepState };
@@ -1379,7 +1381,7 @@
         if (!snap.exists()) { persistSessionToCloud(true); return; }
         const data = snap.data();
         if ((data.updatedAt || 0) <= lastSessionCloudWriteMs) return;
-        if (data.prefs) { prefs = { ...prefs, ...data.prefs, activeTab: prefs.activeTab }; applyPrefsUI(); }
+        if (data.prefs) { prefs = { ...prefs, ...data.prefs, activeTab: prefs.activeTab }; if (!data.prefs.voiceV2) { prefs.wakeWordOn = false; prefs.voiceV2 = true; } applyPrefsUI(); }
         if (data.profile) profile = { ...profile, ...data.profile };
         if (data.nextFeedState) nextFeedState = { ...nextFeedState, ...data.nextFeedState };
         saveLocalFallbackState();
@@ -1802,7 +1804,7 @@
       document.getElementById('wakeLockLabel').textContent = prefs.keepScreenAwake ? 'Keep Awake: On' : 'Keep Awake: Off';
 
       document.getElementById('wakeWordIcon').innerHTML = ic(prefs.wakeWordOn ? 'shield' : 'mic');
-      document.getElementById('wakeWordLabel').textContent = prefs.wakeWordOn ? 'Wake Word "Nurture": On' : 'Wake Word: Direct Mode';
+      document.getElementById('wakeWordLabel').textContent = prefs.wakeWordOn ? 'Wake word "Nurture": On' : 'Wake word: Off';
 
       document.getElementById('spokenReplyIcon').innerHTML = ic(prefs.spokenReplyOn ? 'volume' : 'volume-off');
       document.getElementById('spokenReplyLabel').textContent = prefs.spokenReplyOn ? 'Spoken Reply: On' : 'Spoken Reply: Off';
@@ -1811,8 +1813,8 @@
       chips.classList.toggle('hidden', !prefs.cheatsheetVisible);
       const prefix = prefs.wakeWordOn ? 'Nurture ' : '';
       chips.innerHTML = [
-        `"${prefix}start left"`, `"${prefix}start right"`, `"${prefix}switch side"`, `"${prefix}pause"`,
-        `"${prefix}stop alarm"`, `"${prefix}set next feed 2.5 hours"`, `"${prefix}finish and log"`, `"${prefix}night mode"`
+        `"${prefix}start left"`, `"${prefix}start right"`, `"${prefix}switch"`, `"${prefix}pause"`, `"${prefix}resume"`,
+        `"${prefix}stop alarm"`, `"${prefix}next feed 2.5 hours"`, `"${prefix}done"`, `"${prefix}night mode"`
       ].map((c) => `<span class="voice-chip">${c}</span>`).join('');
 
       document.getElementById('shortcutToggleLabel').textContent = prefs.shortcutOn ? 'Shortcut on Finish: On' : 'Shortcut on Finish: Off';
@@ -1832,7 +1834,7 @@
       prefs.wakeWordOn = !prefs.wakeWordOn;
       applyPrefsUI();
       persistSessionToCloud(true);
-      showToast(prefs.wakeWordOn ? 'Wake-Word Guard ON: Say "Nurture" before commands' : 'Direct Voice Mode ON: Commands work without wake word');
+      showToast(prefs.wakeWordOn ? 'Say "Nurture" before each command' : 'Just say the command, e.g. "left" or "switch"');
     };
     window.toggleSpokenReply = function () { prefs.spokenReplyOn = !prefs.spokenReplyOn; applyPrefsUI(); persistSessionToCloud(true); };
     window.toggleVoiceCheatSheet = function () { prefs.cheatsheetVisible = !prefs.cheatsheetVisible; applyPrefsUI(); };
@@ -2637,14 +2639,17 @@
           return;
         }
         cmd = wakeMatch[1].trim();
+      } else {
+        cmd = cmd.replace(/^(?:hey\s+)?(?:nurture|okay|ok|please)\s+/, '').replace(/\s+please$/, '').trim();
+        if (cmd.split(' ').length > 6) { document.getElementById('heardTranscript').textContent = `Ignored: "${raw.trim()}"`; return; }
       }
 
       const now = Date.now();
       if (now - lastVoiceActionMs < 1500) return;
 
-      if (cmd.includes('start left') || cmd.includes('left breast') || cmd === 'left') {
+      if (/\bstart (the )?left\b/.test(cmd)) {
         lastVoiceActionMs = now; window.startSide('left'); speakText('Starting left breast.');
-      } else if (cmd.includes('start right') || cmd.includes('right breast') || cmd === 'right') {
+      } else if (/\bstart (the )?right\b/.test(cmd)) {
         lastVoiceActionMs = now; window.startSide('right'); speakText('Starting right breast.');
       } else if (cmd.includes('switch')) {
         lastVoiceActionMs = now; window.switchSide(); speakText(`Switched to ${activeSession.activeSide} breast.`);
@@ -2671,7 +2676,7 @@
         lastVoiceActionMs = now; window.togglePauseResume(); speakText('Resuming timer.');
       } else if (cmd.includes('restart') || cmd.includes('reset')) {
         lastVoiceActionMs = now; window.restartCurrentSide(); speakText('Current side restarted.');
-      } else if (cmd.includes('finish') || cmd.includes('log session') || cmd === 'log') {
+      } else if (cmd.includes('finish') || cmd.includes('log session') || cmd === 'log' || cmd === 'done' || cmd === 'all done' || cmd === 'log it') {
         lastVoiceActionMs = now; window.finishAndLogSession(true); speakText('Feeding logged.');
       } else if (cmd.includes('night mode') || cmd.includes('dark mode')) {
         lastVoiceActionMs = now; if (!prefs.nightMode) window.toggleNightMode(); speakText('Night mode enabled.');
