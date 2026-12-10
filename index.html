@@ -388,6 +388,32 @@
     .totals th:first-child, .totals td:first-child { text-align: left; }
     .totals tr.avg td { font-weight: 700; border-bottom: 0; background: var(--card-subtle); }
     .growth-latest { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+    .nf-pill { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border-radius: 14px; border: 1.5px solid var(--border);
+      background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; box-shadow: var(--shadow-sm); }
+    .nf-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; background: var(--card-subtle); color: var(--text-muted); }
+    .nf-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+    .nf-title { font-weight: 700; font-size: .95rem; letter-spacing: -.01em; }
+    .nf-sub { font-size: .8rem; color: var(--text-secondary); }
+    .nf-tag { font-size: .74rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; background: var(--card-subtle); color: var(--text-secondary); border: 1px solid var(--border); }
+    .nf-pill.on { border-color: var(--sage); background: var(--sage-soft); }
+    .nf-pill.on .nf-ico { background: var(--sage); color: #fff; }
+    .nf-pill.on .nf-tag { background: var(--sage); color: #fff; border-color: var(--sage); }
+    .nf-pill.due { border-color: var(--rose); background: var(--rose-soft); }
+    .nf-pill.due .nf-ico { background: var(--rose); color: #fff; }
+    .nf-pill.due .nf-tag { background: var(--rose); color: #fff; border-color: var(--rose); }
+    body.night-mode .nf-pill.on .nf-ico, body.night-mode .nf-pill.on .nf-tag, body.night-mode .nf-pill.due .nf-ico, body.night-mode .nf-pill.due .nf-tag { color: #12110f; }
+    .nf-pill.on .nf-ico { animation: nfGlow 2.4s infinite ease-in-out; }
+    @keyframes nfGlow { 0%,100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sage) 35%, transparent); } 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--sage) 0%, transparent); } }
+    .nf-pill { position: relative; overflow: hidden; }
+    .nf-count { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
+    .nf-clock { font-size: 1.3rem; font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+    .nf-pill.on .nf-clock { color: var(--sage-dark); } body.night-mode .nf-pill.on .nf-clock { color: var(--sage); }
+    .nf-pill.due .nf-clock { color: var(--rose); }
+    .nf-count.no-clock .nf-clock { display: none; }
+    .nf-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: color-mix(in srgb, var(--sage) 14%, transparent); }
+    .nf-bar span { display: block; height: 100%; width: 0; background: var(--sage); opacity: .7; transition: width 1s linear; }
+    .nf-pill.due .nf-bar span { background: var(--rose); }
+    @media (max-width: 599px) { .nf-tag { display: none; } .nf-clock { font-size: 1.15rem; } }
   </style>
 </head>
 
@@ -471,8 +497,8 @@
         </div>
         <div class="alarm-actions">
           <button type="button" class="btn btn-danger-solid btn-sm" onclick="stopActiveAlarm()"><svg class="i" aria-hidden="true"><use href="#i-bell-off"/></svg>Stop</button>
-          <button type="button" class="btn btn-sm" onclick="stopAlarmAndSwitch()"><svg class="i" aria-hidden="true"><use href="#i-swap"/></svg>Switch</button>
-          <button type="button" class="btn btn-ink btn-sm" onclick="finishAndLogSession()"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Finish</button>
+          <button id="alarmSwitchBtn" type="button" class="btn btn-sm" onclick="stopAlarmAndSwitch()"><svg class="i" aria-hidden="true"><use href="#i-swap"/></svg>Switch</button>
+          <button id="alarmFinishBtn" type="button" class="btn btn-ink btn-sm" onclick="finishAndLogSession()"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Finish</button>
         </div>
       </div>
       <div id="nextFeedRingingBanner" class="alarm-alert-banner hidden" role="alert">
@@ -489,6 +515,13 @@
           </div>
         </div>
     </div>
+
+    <button id="nextFeedPill" type="button" class="nf-pill" onclick="goToNextFeedCard()" aria-live="polite">
+      <span id="nfIco" class="nf-ico"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg></span>
+      <span class="nf-main"><span id="nfTitle" class="nf-title">Next feed not scheduled</span><span id="nfSub" class="nf-sub">Start a feed or set an interval</span></span>
+      <span class="nf-count"><span id="nfCount" class="nf-clock" aria-label="Time until next feed">0:00</span><span id="nfTag" class="nf-tag">Off</span></span>
+      <span class="nf-bar" aria-hidden="true"><span id="nfBar"></span></span>
+    </button>
 
     <nav class="tabbar" role="tablist" aria-label="Sections">
       <button type="button" class="tab-btn" data-tab="feed" onclick="setTab('feed')"><svg class="i" aria-hidden="true"><use href="#i-drop"/></svg><span>Feed</span></button>
@@ -585,7 +618,7 @@
       <div class="summary-card surface">
         <span class="summary-label">Feeds today</span>
         <span id="sumTotalFeeds" class="summary-value tabular-nums">0</span>
-        <span class="summary-sub">Logged sessions</span>
+        <span class="summary-sub">Each feed is both sides</span>
       </div>
       <div class="summary-card surface">
         <span class="summary-label">Since last feed</span>
@@ -596,7 +629,7 @@
 
     <div class="split-row">
       <!-- NEXT FEED -->
-      <section class="next-feed-card surface" aria-label="Next feed reminder">
+      <section id="nextFeedCard" class="next-feed-card surface" aria-label="Next feed reminder">
         <div class="next-feed-header">
           <div>
             <h2 class="section-heading"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Next feed</h2>
@@ -882,11 +915,30 @@
           <button type="button" class="btn btn-sm" onclick="stopActiveAlarm()"><svg class="i" aria-hidden="true"><use href="#i-bell-off"/></svg>Stop test</button>
         </div>
       </div>
+      <div class="panel-box">
+        <label style="display:flex;gap:12px;align-items:center;font-weight:600;font-size:.92rem;cursor:pointer;"><input id="autoSwitchInput" type="checkbox" style="width:22px;height:22px;flex-shrink:0;accent-color:var(--sage);" onchange="toggleAutoSwitch(this.checked)" />Switch sides automatically at 15:00</label>
+        <p style="color:var(--text-secondary);">One feed is left and right. When on, the timer moves to the second side by itself after the first side's 15 minutes. When off, the alarm rings and reminds you to switch.</p>
+      </div>
       <div class="panel-box tint">
         <div class="panel-title"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Keep the screen on</div>
         <p style="color:var(--text-secondary);">These sounds play while the app is open, and are set to keep playing in silent mode where iPadOS allows it. Leave <strong>Keep Awake</strong> on while nursing. The next-feed <strong>Clock alarm</strong> from the Shortcut rings with the app closed; its loudness follows <strong>Settings → Sounds → Ringtone and Alerts</strong>, so turn that slider all the way up.</p>
       </div>
       <div class="modal-actions"><button type="button" class="btn btn-ink" onclick="closeModal('alarmSettingsModal')">Done</button></div>
+    </div>
+  </div>
+
+  <div id="oneSideModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="oneSideHeading">
+    <div class="modal-dialog">
+      <div class="modal-top">
+        <h3 id="oneSideHeading" class="modal-heading">Switch sides first?</h3>
+        <button type="button" class="close-x" aria-label="Close" onclick="closeModal('oneSideModal')"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <p id="oneSideText" class="section-sub" style="font-size:.95rem;color:var(--text-secondary);">Only one breast has been timed.</p>
+      <div class="stack-btns">
+        <button id="oneSideSwitchBtn" type="button" class="btn btn-sage btn-control">Switch</button>
+        <button type="button" class="btn btn-control" onclick="finishOneSideAnyway()"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Log as one-side feed</button>
+      </div>
+      <div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="closeModal('oneSideModal')">Keep nursing</button></div>
     </div>
   </div>
 
@@ -925,6 +977,7 @@
 
   <div id="toastBanner" class="toast-msg hidden" role="status" aria-live="polite"></div>
 
+  <script>window.__firebase_config = { apiKey: "AIzaSyCOBX9WGVoiPqQqIIYW3i55NAlsSuvMP0c", authDomain: "nurturelog-7e640.firebaseapp.com", projectId: "nurturelog-7e640", storageBucket: "nurturelog-7e640.firebasestorage.app", messagingSenderId: "683055242965", appId: "1:683055242965:web:bfc4407371607583b4cc5c" };</script>
   <script>
     const TARGET_SECONDS = 15 * 60;
     const RING_CIRCUMFERENCE = 2 * Math.PI * 38;
@@ -1018,6 +1071,7 @@
       alarmTone: 'loud',
       alarmVolume: 1,
       keepScreenAwake: true,
+      autoSwitch: false,
       wakeWordOn: true,
       spokenReplyOn: true,
       cheatsheetVisible: false,
@@ -1567,6 +1621,7 @@
     }
 
     window.stopActiveAlarm = function (silent = false) {
+      setAlarmEmphasis(false, '');
       if (alarmRepeatTimer) { clearInterval(alarmRepeatTimer); alarmRepeatTimer = null; }
       activeAlarmType = null;
       document.getElementById('alarm15Banner').classList.add('hidden');
@@ -1578,6 +1633,7 @@
     window.testAlarmSound = function () { startContinuousAlarm('15min', 'Test Alarm — 15 Minutes Complete!'); };
 
     window.openAlarmSettingsModal = function () {
+      document.getElementById('autoSwitchInput').checked = !!prefs.autoSwitch;
       document.getElementById('alarmToneSelect').value = prefs.alarmTone || 'loud';
       const vol = prefs.alarmVolume == null ? 1 : prefs.alarmVolume;
       document.getElementById('alarmVolumeInput').value = vol;
@@ -1694,10 +1750,19 @@
 
           if (sideData.elapsedSeconds >= TARGET_SECONDS && !sideData.chime15Played) {
             sideData.chime15Played = true;
-            const sideName = activeSession.activeSide === 'left' ? 'Left' : 'Right';
-            startContinuousAlarm('15min', `15 Minutes Complete on ${sideName} Breast!`);
-            showToast(`15 minutes completed on ${sideName} Breast!`);
-            speakText(`15 minutes reached on ${sideName} breast.`);
+            const cur = activeSession.activeSide; const sideName = cur === 'left' ? 'Left' : 'Right';
+            const other = cur === 'left' ? 'right' : 'left'; const otherName = other === 'left' ? 'Left' : 'Right';
+            const firstSide = activeSession[other].elapsedSeconds === 0;
+            if (firstSide && prefs.autoSwitch) {
+              playSingleAlarmPhrase(null, false);
+              speakText(`15 minutes. Switching to ${otherName.toLowerCase()} breast.`);
+              setTimeout(() => { if (activeSession.isRunning && activeSession.activeSide === cur) { window.startSide(other); showToast(`15 minutes on ${sideName}. Switched to ${otherName} Breast`); } }, 0);
+            } else {
+              startContinuousAlarm('15min', firstSide ? `${sideName} side done. Switch to ${otherName}` : 'Both sides done. Finish & Log');
+              setAlarmEmphasis(firstSide, otherName);
+              showToast(firstSide ? `15 minutes on ${sideName}. Time to switch to ${otherName}.` : '15 minutes on both sides. Tap Finish & Log.');
+              speakText(firstSide ? `15 minutes. Switch to ${otherName.toLowerCase()} breast.` : 'Both sides done. Finish and log when ready.');
+            }
           }
 
           persistSessionToCloud(false);
@@ -1711,7 +1776,16 @@
     window.startSide = function (side) {
       const now = new Date();
       const clockStr = formatClock(now);
-      const isFreshSession = !activeSession.hasStarted;
+      let isFreshSession = !activeSession.hasStarted;
+      if (isFreshSession) {
+        const last = feeds[0];
+        const sideKey = side === 'left' ? 'leftDurationSec' : 'rightDurationSec';
+        const otherKey = side === 'left' ? 'rightDurationSec' : 'leftDurationSec';
+        if (last && Date.now() - (last.createdAt || 0) < 30 * 60000 && !(last[sideKey] > 0) && last[otherKey] > 0) {
+          reopenFeedForOtherSide(last);
+          isFreshSession = false;
+        }
+      }
       restoredPausedBanner = false;
 
       if (activeAlarmType) window.stopActiveAlarm(true);
@@ -1824,9 +1898,54 @@
       persistSessionToCloud(false);
     };
 
-    window.finishAndLogSession = async function () {
+    function reopenFeedForOtherSide(f) {
+      const s = createEmptySession();
+      s.hasStarted = true; s.dateISO = f.dateISO || getTodayISO();
+      s.sessionStartTime = f.startTime; s.sessionStartMs = f.startMs || feedStartMs(f);
+      s.sessionEndTime = f.endTime; s.note = f.note || ''; s.lastSideUsed = f.lastSideUsed;
+      ['left', 'right'].forEach((k) => {
+        const sec = f[k + 'DurationSec'] || 0;
+        s[k].elapsedSeconds = sec;
+        if (sec > 0) { s[k].startTime = f.startTime; s[k].endTime = f.endTime; s[k].chime15Played = sec >= TARGET_SECONDS; }
+      });
+      activeSession = s;
+      feeds = feeds.filter((x) => x.id !== f.id);
+      pushDelete('feeds', f.id);
+      document.getElementById('liveNoteInput').value = s.note;
+      setTimeout(() => showToast(`Continuing the ${f.startTime} feed as one feed`), 900);
+    }
+
+    function setAlarmEmphasis(firstSide, otherName) {
+      const sw = document.getElementById('alarmSwitchBtn'), fin = document.getElementById('alarmFinishBtn');
+      if (!sw || !fin) return;
+      sw.className = 'btn btn-sm ' + (firstSide ? 'btn-sage' : '');
+      fin.className = 'btn btn-sm ' + (firstSide ? '' : 'btn-ink');
+      sw.innerHTML = `${ic('swap')}${firstSide ? 'Switch to ' + otherName : 'Switch'}`;
+      document.getElementById('alarm15Sub').textContent = firstSide ? 'One feed is both sides. Switch when baby is ready.' : 'Both sides are done for this feed.';
+    }
+
+    window.toggleAutoSwitch = function (on) {
+      prefs.autoSwitch = !!on;
+      persistSessionToCloud(true);
+      showToast(on ? 'Sides will switch automatically at 15:00' : 'Auto-switch off: the alarm will remind you to switch');
+    };
+
+    window.finishOneSideAnyway = function () { window.closeModal('oneSideModal'); window.finishAndLogSession(true); };
+
+    window.finishAndLogSession = async function (force = false) {
       if (!activeSession.hasStarted || (activeSession.left.elapsedSeconds === 0 && activeSession.right.elapsedSeconds === 0)) {
         showToast('Start a breast timer before logging a session');
+        return;
+      }
+
+      const lDone = activeSession.left.elapsedSeconds, rDone = activeSession.right.elapsedSeconds;
+      if (force !== true && (lDone === 0 || rDone === 0)) {
+        const doneName = lDone > 0 ? 'left' : 'right', other = lDone > 0 ? 'right' : 'left', otherName = other === 'left' ? 'Left' : 'Right';
+        document.getElementById('oneSideText').textContent = `Only the ${doneName} breast has been timed. One feed is both sides, so switch to the ${other} now, or log this as a one-side feed.`;
+        const sw = document.getElementById('oneSideSwitchBtn');
+        sw.innerHTML = `${ic('swap')}Switch to ${otherName}`;
+        sw.onclick = () => { window.closeModal('oneSideModal'); window.stopActiveAlarm(true); window.startSide(other); showToast(`Nursing on ${otherName} Breast`); };
+        document.getElementById('oneSideModal').classList.remove('hidden');
         return;
       }
 
@@ -1885,6 +2004,7 @@
         nextSide: rec.label,
         csv: [feed.dateISO, feed.startTime, feed.endTime, lMin, rMin, feed.lastSideUsed, tMin, feed.note].map(csvCell).join(',')
       };
+      nextFeedState.shortcutAlarmMs = dueMs;
       saveLocalFallbackState();
       const url = 'shortcuts://run-shortcut?name=' + encodeURIComponent(prefs.shortcutName || 'NurtureLog Feed') +
         '&input=text&text=' + encodeURIComponent(JSON.stringify(payload));
@@ -1904,6 +2024,7 @@
     };
 
     function scheduleNextFeedAt(targetMs, anchorDesc = '') {
+      nextFeedState.scheduledAtMs = Date.now();
       nextFeedState.targetTimestampMs = targetMs;
       nextFeedState.anchorLabel = anchorDesc;
       nextFeedState.alarmTriggered = false;
@@ -1947,6 +2068,7 @@
       prefs.nextFeedEnabled = !prefs.nextFeedEnabled;
       if (!prefs.nextFeedEnabled && activeAlarmType === 'nextFeed') window.stopActiveAlarm(true);
       applyPrefsUI();
+      renderNextFeedCard();
       persistSessionToCloud(true);
       showToast(prefs.nextFeedEnabled ? 'Next feed alarm enabled' : 'Next feed alarm muted');
     };
@@ -1958,7 +2080,65 @@
       showToast(`Started next feed on ${rec.label}`);
     };
 
+    function renderNextFeedPill() {
+      const pill = document.getElementById('nextFeedPill'); if (!pill) return;
+      const t = nextFeedState.targetTimestampMs;
+      const set = (cls, icon, title, sub, tag) => {
+        pill.className = 'nf-pill ' + cls;
+        document.getElementById('nfIco').innerHTML = ic(icon);
+        document.getElementById('nfTitle').textContent = title;
+        document.getElementById('nfSub').textContent = sub;
+        document.getElementById('nfTag').textContent = tag;
+      };
+      if (!prefs.nextFeedEnabled) { set('', 'bell-off', 'Next-feed reminder is off', 'Tap to turn it on in the Next feed card', 'Off'); return; }
+      if (!t) { set('', 'bell', 'Next feed not scheduled', 'It sets itself when a feed starts or ends', 'Waiting'); return; }
+      const diff = t - Date.now();
+      const due = formatClock(new Date(t));
+      const clock = nextFeedState.shortcutAlarmMs && Math.abs(nextFeedState.shortcutAlarmMs - t) < 60000 ? ' · Clock alarm sent' : '';
+      const side = getRecommendedSide().label.replace(' Breast', '');
+      if (diff > 0) {
+        set('on', 'bell', `Next feed at ${due}`, `Start ${side}${clock}`, 'Reminder on');
+      } else {
+        const over = Math.floor(-diff / 60000);
+        set('due', 'bottle', over ? `Next feed was due ${due}` : 'Next feed is due now', `Start ${side}`, 'Overdue');
+      }
+      tickNextFeedCountdown();
+    }
+
+    function fmtCountdown(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+      return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
+    }
+
+    function tickNextFeedCountdown() {
+      const pill = document.getElementById('nextFeedPill'), cnt = document.getElementById('nfCount'), bar = document.getElementById('nfBar');
+      if (!pill || !cnt || !bar) return;
+      const t = nextFeedState.targetTimestampMs;
+      const live = prefs.nextFeedEnabled && t;
+      cnt.parentElement.classList.toggle('no-clock', !live);
+      bar.parentElement.style.display = live ? '' : 'none';
+      if (!live) return;
+      const now = Date.now(), diff = t - now;
+      if (diff > 0) {
+        if (!pill.classList.contains('on')) { renderNextFeedPill(); return; }
+        cnt.textContent = fmtCountdown(diff);
+        const total = Math.max(60000, t - (nextFeedState.scheduledAtMs || (t - (prefs.nextFeedIntervalMins || 150) * 60000)));
+        bar.style.width = `${Math.min(100, Math.max(0, (1 - diff / total) * 100))}%`;
+      } else {
+        if (!pill.classList.contains('due')) { renderNextFeedPill(); return; }
+        cnt.textContent = '+' + fmtCountdown(-diff);
+        bar.style.width = '100%';
+      }
+    }
+    setInterval(tickNextFeedCountdown, 1000);
+
+    window.goToNextFeedCard = function () {
+      if (prefs.activeTab !== 'feed') window.setTab('feed');
+      setTimeout(() => { const c = document.getElementById('nextFeedCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+    };
+
     function renderNextFeedCard() {
+      renderNextFeedPill();
       const clockEl = document.getElementById('nextFeedDueClock');
       const subEl = document.getElementById('nextFeedCountdownText');
       if (!clockEl || !subEl) return;
@@ -2384,7 +2564,7 @@
       } else if (cmd.includes('restart') || cmd.includes('reset')) {
         lastVoiceActionMs = now; window.restartCurrentSide(); speakText('Current side restarted.');
       } else if (cmd.includes('finish') || cmd.includes('log session') || cmd === 'log') {
-        lastVoiceActionMs = now; window.finishAndLogSession(); speakText('Feeding logged.');
+        lastVoiceActionMs = now; window.finishAndLogSession(true); speakText('Feeding logged.');
       } else if (cmd.includes('night mode') || cmd.includes('dark mode')) {
         lastVoiceActionMs = now; if (!prefs.nightMode) window.toggleNightMode(); speakText('Night mode enabled.');
       } else if (cmd.includes('day mode') || cmd.includes('light mode')) {
@@ -2995,7 +3175,7 @@
       renderAll();
       updateCloudBadge('offline', 'On this device', 'Instant local cache active. Checking cloud...');
       initFirebasePersistence(false);
-      setInterval(() => { renderSummaryStrip(); renderNextFeedCard(); }, 10000);
+      setInterval(() => { renderSummaryStrip(); renderNextFeedCard(); }, 5000);
     }
 
     if (document.readyState === 'loading') {
