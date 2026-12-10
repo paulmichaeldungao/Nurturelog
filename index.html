@@ -544,6 +544,9 @@
         <button id="chimeBtn" type="button" class="btn btn-ghost btn-sm" onclick="openAlarmSettingsModal()" title="Alarm sound">
           <span id="chimeIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg></span><span id="chimeLabel">Alarm: Loud</span>
         </button>
+        <button id="aiVoiceBtn" type="button" class="btn btn-ghost btn-sm" onclick="toggleSpokenReply()" title="Spoken replies in an Indian English voice">
+          <span id="aiVoiceIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-volume"/></svg></span><span id="aiVoiceLabel">AI voice: On</span>
+        </button>
         <button id="nightBtn" type="button" class="btn btn-ghost btn-sm" onclick="toggleNightMode()">
           <span id="nightIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></span><span id="nightLabel">Night Mode</span>
         </button>
@@ -667,8 +670,8 @@
       </div>
 
       <div class="controls-grid">
-        <button type="button" class="btn btn-sage btn-control span-3" onclick="startSide('left')"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Start Left</span></button>
-        <button type="button" class="btn btn-terracotta btn-control span-3" onclick="startSide('right')"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Start Right</span></button>
+        <button type="button" class="btn btn-sage btn-control span-3" onclick="uiStart('left')"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Start Left</span></button>
+        <button type="button" class="btn btn-terracotta btn-control span-3" onclick="uiStart('right')"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Start Right</span></button>
         <button id="pauseResumeBtn" type="button" class="btn btn-control" onclick="togglePauseResume()"><span id="pauseResumeLabel" style="display:contents"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg><span>Pause</span></span></button>
         <button id="switchSideBtn" type="button" class="btn btn-control" onclick="switchSide()"><span id="switchSideLabel" style="display:contents"><svg class="i" aria-hidden="true"><use href="#i-swap"/></svg><span>Switch Side</span></span></button>
         <button type="button" class="btn btn-control" onclick="openRestartModal()"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg><span>Restart</span></button>
@@ -768,7 +771,7 @@
           <div class="heard-pill" aria-live="polite"><span>Heard:</span><strong id="heardTranscript">Tap the mic to speak commands</strong></div>
           <div class="voice-right-group">
             <button type="button" class="btn btn-sm btn-ghost" onclick="toggleWakeWordMode()"><span id="wakeWordIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg></span><span id="wakeWordLabel">Wake word: Off</span></button>
-            <button type="button" class="btn btn-sm btn-ghost" onclick="toggleSpokenReply()"><span id="spokenReplyIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-volume"/></svg></span><span id="spokenReplyLabel">Spoken Reply: On</span></button>
+            <button type="button" class="btn btn-sm btn-ghost" onclick="toggleSpokenReply()"><span id="spokenReplyIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-volume"/></svg></span><span id="spokenReplyLabel">AI voice: On</span></button>
             <button type="button" class="btn btn-sm btn-ghost" onclick="toggleVoiceCheatSheet()"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Commands</button>
           </div>
         </div>
@@ -1656,7 +1659,7 @@
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return null;
       if (!sharedAudioCtx) sharedAudioCtx = new Ctx();
-      try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+      try { if (navigator.audioSession && !keepListening && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
       if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume().catch(() => {});
       return sharedAudioCtx;
     }
@@ -1933,7 +1936,9 @@
       document.getElementById('wakeWordLabel').textContent = prefs.wakeWordOn ? 'Wake word "Nurture": On' : 'Wake word: Off';
 
       document.getElementById('spokenReplyIcon').innerHTML = ic(prefs.spokenReplyOn ? 'volume' : 'volume-off');
-      document.getElementById('spokenReplyLabel').textContent = prefs.spokenReplyOn ? 'Spoken Reply: On' : 'Spoken Reply: Off';
+      document.getElementById('spokenReplyLabel').textContent = prefs.spokenReplyOn ? 'AI voice: On' : 'AI voice: Off';
+      document.getElementById('aiVoiceLabel').textContent = prefs.spokenReplyOn ? 'AI voice: On' : 'AI voice: Off';
+      document.getElementById('aiVoiceIcon').innerHTML = ic(prefs.spokenReplyOn ? 'volume' : 'volume-off');
 
       const chips = document.getElementById('voiceCheatSheet');
       chips.classList.toggle('hidden', !prefs.cheatsheetVisible);
@@ -1962,7 +1967,24 @@
       persistSessionToCloud(true);
       showToast(prefs.wakeWordOn ? 'Say "Nurture" before each command' : 'Just say the command, e.g. "left" or "switch"');
     };
-    window.toggleSpokenReply = function () { prefs.spokenReplyOn = !prefs.spokenReplyOn; applyPrefsUI(); persistSessionToCloud(true); };
+    window.toggleSpokenReply = function () {
+      prefs.spokenReplyOn = !prefs.spokenReplyOn;
+      applyPrefsUI(); persistSessionToCloud(true);
+      if (prefs.spokenReplyOn) speakText('AI voice on.');
+      else { try { window.speechSynthesis.cancel(); } catch (e) {} isSpeaking = false; }
+      showToast(prefs.spokenReplyOn ? 'AI voice replies on' : 'AI voice replies off');
+    };
+
+    // Speaks a confirmation for taps; voice commands already speak their own reply
+    function announce(text) {
+      if (!prefs.spokenReplyOn || Date.now() - lastVoiceActionMs < 500) return;
+      speakText(text);
+    }
+
+    window.uiStart = function (side) {
+      window.startSide(side);
+      announce(`Starting ${side} side.`);
+    };
     window.toggleVoiceCheatSheet = function () { prefs.cheatsheetVisible = !prefs.cheatsheetVisible; applyPrefsUI(); };
 
     function startTickLoop() {
@@ -2070,10 +2092,12 @@
       if (activeSession.isRunning) {
         window.pauseTimer();
         showToast('Timer paused');
+        announce('Paused.');
       } else {
         const target = activeSession.activeSide || getRecommendedSide().key;
         window.startSide(target);
         showToast(`Nursing on ${target === 'left' ? 'Left' : 'Right'} Breast`);
+        announce(`Resuming ${target} side.`);
       }
     };
 
@@ -2085,9 +2109,11 @@
       if (activeSession.activeSide === side && activeSession.isRunning) {
         window.pauseTimer();
         showToast(`${side === 'left' ? 'Left' : 'Right'} Breast paused`);
+        announce('Paused.');
       } else {
         window.startSide(side);
         showToast(`Nursing on ${side === 'left' ? 'Left' : 'Right'} Breast`);
+        announce(`Starting ${side} side.`);
       }
     };
 
@@ -2099,6 +2125,7 @@
       const next = activeSession.activeSide === 'left' ? 'right' : 'left';
       window.startSide(next);
       showToast(`Switched to ${next === 'left' ? 'Left' : 'Right'} Breast`);
+      announce(`Switching to ${next} side.`);
     };
 
     window.openRestartModal = function () {
@@ -2204,6 +2231,7 @@
       };
 
       feeds.unshift(finishedFeed);
+      announce('Feed logged. Well done!');
       restoredPausedBanner = false;
       activeSession = createEmptySession();
       document.getElementById('liveNoteInput').value = '';
@@ -2745,11 +2773,19 @@
     }
     if ('speechSynthesis' in window) { pickReplyVoice(); try { window.speechSynthesis.addEventListener('voiceschanged', pickReplyVoice); } catch (e) {} }
 
+    // iPadOS only lets a page speak after it has spoken once during a tap, so do a silent one on the first tap
+    let speechUnlocked = false;
+    function unlockSpeech() {
+      if (speechUnlocked || !('speechSynthesis' in window)) return;
+      try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.rate = 2; window.speechSynthesis.speak(u); speechUnlocked = true; } catch (e) {}
+    }
+    ['touchend', 'click'].forEach((evt) => document.addEventListener(evt, unlockSpeech, { passive: true }));
+
     function speakText(phrase) {
       if (!prefs.spokenReplyOn) return;
       try {
         if (!('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel();
+        const synth = window.speechSynthesis;
         const utter = new SpeechSynthesisUtterance(phrase);
         if (!replyVoice) pickReplyVoice();
         if (replyVoice) { utter.voice = replyVoice; utter.lang = replyVoice.lang; } else { utter.lang = 'en-IN'; }
@@ -2761,7 +2797,9 @@
         setTimeout(() => { isSpeaking = false; }, speakMs);
         utter.onend = () => { isSpeaking = false; speakCooldownUntilMs = Date.now() + 750; };
         utter.onerror = () => { isSpeaking = false; speakCooldownUntilMs = Date.now() + 750; };
-        window.speechSynthesis.speak(utter);
+        if (synth.speaking || synth.pending) { synth.cancel(); setTimeout(() => synth.speak(utter), 120); }
+        else synth.speak(utter);
+        if (synth.paused) synth.resume();
       } catch (e) { isSpeaking = false; }
     }
 
@@ -2916,17 +2954,18 @@
         if (speechRec) { try { speechRec.stop(); } catch (e) {} }
         updateVoiceButtonUI(false);
         setGlow('off'); setCaption('');
+        try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
         showToast('Voice control off');
         return;
       }
 
       keepListening = true;
-      speakText('Voice control on. Ready when you are.');
+      try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
+      unlockSpeech();
       if (!speechRec) {
         speechRec = new SpeechRecognitionAPI();
         speechRec.continuous = true;
         speechRec.interimResults = true;
-        try { speechRec.maxAlternatives = 5; } catch (e) {}
         speechRec.lang = 'en-US';
 
         speechRec.onstart = () => { recActive = true; voiceHandled = new Set(); updateVoiceButtonUI(true); };
@@ -2952,11 +2991,20 @@
           }
         };
         speechRec.onerror = (e) => {
-          if (e.error === 'not-allowed') {
+          const err = (e && e.error) || 'unknown';
+          if (err === 'no-speech' || err === 'aborted') return;
+          const help = {
+            'not-allowed': 'Microphone blocked. Allow the microphone for this site in Settings → Apps → Safari → Microphone, then try again.',
+            'service-not-allowed': 'Speech recognition is off. Turn on Settings → General → Keyboard → Enable Dictation, then try again.',
+            'audio-capture': 'The microphone is busy or unavailable. Close other apps using it and try again.',
+            'network': 'Speech recognition needs internet. Check the connection.'
+          }[err] || `Voice error: ${err}`;
+          document.getElementById('heardTranscript').textContent = help;
+          if (err === 'not-allowed' || err === 'service-not-allowed') {
             keepListening = false;
             updateVoiceButtonUI(false);
             setGlow('off');
-            showToast('Microphone access denied');
+            showToast(help);
           }
         };
         speechRec.onend = () => {
