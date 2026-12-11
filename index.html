@@ -628,6 +628,11 @@
     .pl-note { margin: 0; font-size: .8rem; color: var(--text-muted); }
     @media (max-width: 760px) { .pl-list { column-count: 1; } .pl-controls { grid-template-columns: 1fr 1fr; } .pl-controls .pl-field:last-child { grid-column: 1 / -1; } }
     @media (max-width: 420px) { .pl-hero { grid-template-columns: 1fr 1fr; } .pl-hero .pl-tile:last-child { grid-column: 1 / -1; } .pl-cmp { font-size: .85rem; } }
+    .pl-toggle { align-self: flex-start; gap: 6px; }
+    .pl-chev { display: inline-block; transition: transform .2s ease; }
+    .pl-toggle[aria-expanded="true"] .pl-chev { transform: rotate(180deg); }
+    .pl-list:not(.hidden) { animation: fadeUp .3s ease both; }
+    #planInfo:empty { display: none; }
   </style>
 </head>
 
@@ -4473,6 +4478,8 @@
       return { items, feeds: feedsT.length, dayInt, sleepMin, longest, wake, bed, nightInt: band.night };
     }
 
+    let planListOpen = false;
+    window.togglePlanList = function () { planListOpen = !planListOpen; renderFeedPlan(); };
     function renderFeedPlan() {
       const host = document.getElementById('planCard'); if (!host) return;
       const days = babyAgeDays();
@@ -4514,7 +4521,8 @@
         <div id="planFig" class="fig" aria-label="Suggested 24-hour schedule"></div>
         <div class="legend pl-legend"><span><i class="lg-bar" style="background:var(--c-nurse)"></i>Baby feeds</span><span><i class="lg-bar" style="background:var(--c-sleep)"></i>Mom sleeps</span><span><i class="lg-dot" style="background:var(--c-diaper)"></i>Mom eats</span></div>
         <div id="planInfo" class="fig-info"></div>
-        <ol class="pl-list">${list}</ol>
+        <button type="button" class="btn btn-sm pl-toggle" id="planToggle" aria-expanded="${planListOpen}" aria-controls="planList" onclick="togglePlanList()">${planListOpen ? 'Hide schedule' : `Show full schedule (${plan.items.length} times)`}<span class="pl-chev" aria-hidden="true">⌄</span></button>
+        <ol class="pl-list${planListOpen ? '' : ' hidden'}" id="planList">${list}</ol>
         <div class="pl-actions">
           <button type="button" class="btn btn-ink btn-sm" id="planUseBtn" onclick="usePlanInterval(${plan.dayInt})" ${gapNow === plan.dayInt ? 'disabled' : ''}>${gapNow === plan.dayInt ? `Reminders already every ${fmtMins(plan.dayInt)}` : `Use ${fmtMins(plan.dayInt)} for next-feed reminders`}</button>
         </div>
