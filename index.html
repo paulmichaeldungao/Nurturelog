@@ -562,6 +562,46 @@
     .voice-bar .voice-cheatsheet { padding-top: 8px; }
     @media (max-width: 599px) { .vb-mic { flex: 1 1 auto; } .vb-heard { flex-basis: 100%; order: 3; } }
     .nm-icon-btn.on { background: var(--rose); border-color: var(--rose); color: #fff; }
+    /* ===== v2 animations (all switched off by the reduced-motion rule above) ===== */
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes popIn { 0% { opacity: 0; transform: scale(.94); } 60% { opacity: 1; transform: scale(1.015); } 100% { transform: scale(1); } }
+    @keyframes breathe { 0%,100% { box-shadow: var(--shadow-md), 0 0 0 0 color-mix(in srgb, var(--sage) 45%, transparent); } 50% { box-shadow: var(--shadow-md), 0 0 0 10px color-mix(in srgb, var(--sage) 0%, transparent); } }
+    @keyframes breatheR { 0%,100% { box-shadow: var(--shadow-md), 0 0 0 0 color-mix(in srgb, var(--terracotta) 45%, transparent); } 50% { box-shadow: var(--shadow-md), 0 0 0 10px color-mix(in srgb, var(--terracotta) 0%, transparent); } }
+    @keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+    @keyframes wiggle { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(5deg); } }
+    @keyframes slideSwap { 0% { opacity: 0; transform: translateX(var(--swap-from, 40px)); } 100% { opacity: 1; transform: none; } }
+    @keyframes heartFloat { 0% { opacity: 0; transform: translate(0, 0) scale(.4); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(var(--s)) rotate(var(--rot)); } }
+    @keyframes ringDraw { from { stroke-dashoffset: 238.76; } }
+    @keyframes softBounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+    .tab-panel:not(.hidden) > * { animation: fadeUp .38s cubic-bezier(.2,.8,.2,1) both; }
+    .tab-panel:not(.hidden) > *:nth-child(2) { animation-delay: .05s; }
+    .tab-panel:not(.hidden) > *:nth-child(3) { animation-delay: .1s; }
+    .tab-panel:not(.hidden) > *:nth-child(4) { animation-delay: .15s; }
+    .tile-grid > .tile { animation: fadeUp .4s cubic-bezier(.2,.8,.2,1) both; }
+    .tile-grid > .tile:nth-child(2) { animation-delay: .04s; } .tile-grid > .tile:nth-child(3) { animation-delay: .08s; } .tile-grid > .tile:nth-child(4) { animation-delay: .12s; } .tile-grid > .tile:nth-child(5) { animation-delay: .16s; }
+    .tile:hover .tile-ico { animation: softBounce .5s ease; }
+    .btn { transition: transform .12s cubic-bezier(.2,.8,.2,1), background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .2s ease; }
+    @media (hover: hover) { .btn:hover { transform: translateY(-1px); } }
+    .btn:active, .nm-btn:active, .start-hero:active { transform: scale(.95); }
+    .start-hero { animation: breathe 3.2s ease-in-out infinite; }
+    .start-hero.right { animation-name: breatheR; }
+    .breast-card.is-running .linear-fill, .nm-track span { background-image: linear-gradient(90deg, transparent 0%, rgba(255,255,255,.55) 50%, transparent 100%); background-size: 200% 100%; animation: shimmer 2.2s linear infinite; }
+    .breast-card { transition: transform .2s cubic-bezier(.2,.8,.2,1), border-color .2s ease, box-shadow .25s ease, background-color .2s ease; }
+    .breast-card.is-running { transform: translateY(-2px); }
+    .ring-progress { animation: ringDraw .8s ease-out; }
+    .nf-pill.due .nf-ico .i { animation: wiggle 1.2s ease-in-out infinite; transform-origin: 50% 10%; }
+    .modal-dialog { animation: popIn .26s cubic-bezier(.2,.9,.3,1.2); }
+    @media (max-width: 599px) { .modal-dialog { animation: sheetUp .28s cubic-bezier(.2,.9,.3,1); } }
+    .toast-msg:not(.hidden), .action-toast:not(.hidden) { animation: fadeUp .28s cubic-bezier(.2,.8,.2,1); }
+    .nm-center.swap > * { animation: slideSwap .38s cubic-bezier(.2,.8,.2,1) both; }
+    .nm-center.swap > *:nth-child(2) { animation-delay: .03s; } .nm-center.swap > *:nth-child(3) { animation-delay: .06s; }
+    .nm-actions .nm-btn { animation: fadeUp .4s cubic-bezier(.2,.8,.2,1) both; }
+    .nm-actions .nm-btn:nth-child(2) { animation-delay: .05s; } .nm-actions .nm-btn:nth-child(3) { animation-delay: .1s; }
+    .nm-btn.hl { animation: popIn .35s cubic-bezier(.2,.9,.3,1.2); }
+    .tl-row, .med-row, .medlog-row { animation: fadeUp .3s ease both; }
+    .celebrate { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 2500; pointer-events: none; }
+    .celebrate span { position: absolute; left: 0; top: 0; font-size: var(--fs, 22px); line-height: 1; color: var(--c); animation: heartFloat var(--dur, 1.4s) cubic-bezier(.2,.7,.3,1) forwards; }
   </style>
 </head>
 
@@ -2407,7 +2447,7 @@
       if (prefs.shortcutOn) sendFeedToShortcut(finishedFeed);
       await persistFeedToCloud(finishedFeed);
       await persistSessionToCloud(true);
-      showToast(currentUser ? 'Feeding logged & synced' : 'Feeding logged & saved locally');
+      if (document.getElementById('actionToast').classList.contains('hidden')) showToast(currentUser ? 'Feeding logged & synced' : 'Feeding logged & saved locally');
     };
 
     function sendFeedToShortcut(feed) {
@@ -2946,16 +2986,69 @@
     }
     ['touchend', 'click'].forEach((evt) => document.addEventListener(evt, unlockSpeech, { passive: true }));
 
+    /* ---- Rishi's personality: varied, warm, fun lines with mood-based delivery ---- */
+    const PERSONA = [
+      [/^(okay, )?starting (left|right) side\.?$/i, (m) => ({ mood: 'happy', lines: m[2].toLowerCase() === 'left' ? [
+        'Achha, left side it is! Let’s go.', 'Left side, starting now. Happy feeding!', 'Okay, left side timer is running. Relax, I’ve got the clock.', 'Left side! Baby is ready, and so am I.'
+      ] : [
+        'Achha, right side it is! Let’s go.', 'Right side, starting now. Happy feeding!', 'Okay, right side timer is running. Sit back, I’ve got this.', 'Right side! Baby is ready, and so am I.'
+      ] })],
+      [/^switching to (left|right) side\.?$/i, (m) => ({ mood: 'happy', lines: [
+        `Over to the ${m[1]} side. Smooth move!`, `Switching to the ${m[1]} side. Nice and easy.`, `${m[1][0].toUpperCase() + m[1].slice(1)} side now. You’re doing great!`
+      ] })],
+      [/^(okay, )?paused\.?$/i, () => ({ mood: 'calm', lines: ['Paused. Take your time, no tension.', 'Okay, paused. I’ll wait right here.', 'Pausing. Burp break, maybe?'] })],
+      [/^resum(ing|e)/i, () => ({ mood: 'happy', lines: ['And we’re back! Resuming now.', 'Okay, the timer is running again.', 'Resuming. Let’s continue, slowly slowly.'] })],
+      [/^restarting this side/i, () => ({ mood: 'calm', lines: ['Restarting this side. Fresh start!', 'Okay, this side starts again from zero.'] })],
+      [/^feed logged\. well done/i, () => ({ mood: 'excited', lines: [
+        'Feed logged. Shabash! Great job.', 'All done! The feed is saved. Well done, mama.', 'Logged it! Baby is happy, and you are a superstar.', 'Done and saved. Very good, very good!'
+      ] })],
+      [/^feed logged automatically/i, () => ({ mood: 'happy', lines: ['I logged that feed for you automatically. No need to thank me!', 'Feed saved automatically. One less thing to worry about.'] })],
+      [/^15 minutes\. switch(?:ing)? to (left|right)/i, (m) => ({ mood: 'excited', lines: [
+        `Fifteen minutes done! Time to switch to the ${m[1]} side.`, `Ding ding! Fifteen minutes. Let’s switch to the ${m[1]} side.`, `Wah, fifteen minutes already! ${m[1][0].toUpperCase() + m[1].slice(1)} side next.`
+      ] })],
+      [/^both sides done/i, () => ({ mood: 'excited', lines: ['Both sides done! Tap done whenever baby is finished.', 'Wah, both sides complete! Log it when you’re ready.'] })],
+      [/^time for baby's next feed\. recommended side is (left|right)/i, (m) => ({ mood: 'happy', lines: [
+        `Arre, it’s feeding time! Start with the ${m[1].toLowerCase()} side.`, `Baby’s next feed is due now. ${m[1]} side first, okay?`, `Hungry baby alert! Let’s begin on the ${m[1].toLowerCase()} side.`
+      ] })],
+      [/^time for mom's (.+?)\.?$/i, (m) => ({ mood: 'calm', lines: [`Gentle reminder, it’s time for mom’s ${m[1]}.`, `Medicine time! Mama, please take your ${m[1]}.`, `Don’t forget, mom’s ${m[1]} is due now.`] })],
+      [/^ai voice on/i, () => ({ mood: 'excited', lines: ['Namaste! AI voice is on. I’m here to help.', 'Hello hello! I’m switched on and ready.', 'Hi! Your feeding buddy is back.'] })],
+      [/^okay, next feed in (.+?) hours/i, (m) => ({ mood: 'happy', lines: [`Okay! Next feed in ${m[1]} hours. I’ll remind you.`, `Done. Next feed set for ${m[1]} hours from now. Rest a little!`] })],
+      [/^alarm stopped/i, () => ({ mood: 'calm', lines: ['Alarm stopped. Peace and quiet!', 'Okay, alarm off.'] })],
+      [/^night mode on/i, () => ({ mood: 'calm', lines: ['Night mode on. Nice and cozy.', 'Lights down. Night mode on.'] })],
+      [/^day mode on/i, () => ({ mood: 'happy', lines: ['Day mode on. Good morning, sunshine!', 'Bright and fresh. Day mode on.'] })]
+    ];
+    const MOODS = { excited: { rate: 1.04, pitch: 1.12, volume: 1 }, happy: { rate: 1.0, pitch: 1.05, volume: 1 }, calm: { rate: 0.94, pitch: 1.0, volume: 0.95 }, plain: { rate: 1, pitch: 1, volume: 1 } };
+    const lastLineFor = {};
+    function personaLine(phrase) {
+      for (const [re, make] of PERSONA) {
+        const m = String(phrase).match(re);
+        if (!m) continue;
+        const { mood, lines } = make(m);
+        const key = re.source;
+        let pick = lines[Math.floor(Math.random() * lines.length)];
+        if (lines.length > 1 && pick === lastLineFor[key]) pick = lines[(lines.indexOf(pick) + 1) % lines.length];
+        lastLineFor[key] = pick;
+        return { text: pick, ...MOODS[mood] };
+      }
+      return { text: phrase, ...MOODS.plain };
+    }
+    function isNightHours() { const h = new Date().getHours(); return h >= 21 || h < 6; }
+
     function speakText(phrase) {
       if (!prefs.spokenReplyOn) return;
+      const line = personaLine(phrase);
+      phrase = line.text;
       try {
         if (!('speechSynthesis' in window)) return;
         const synth = window.speechSynthesis;
         const utter = new SpeechSynthesisUtterance(phrase);
         if (!replyVoice) pickReplyVoice();
         if (replyVoice) { utter.voice = replyVoice; utter.lang = replyVoice.lang; } else { utter.lang = 'en-IN'; }
-        utter.pitch = replyVoice && /rishi|aditya|aarav|arjun|ravi|male/i.test(replyVoice.name) ? 1 : 0.85;
-        utter.rate = 1.02;
+        const basePitch = replyVoice && /rishi|aditya|aarav|arjun|ravi|male/i.test(replyVoice.name) ? 1 : 0.85;
+        const night = isNightHours();
+        utter.pitch = Math.max(0.5, Math.min(2, basePitch * line.pitch * (night ? 0.97 : 1)));
+        utter.rate = Math.max(0.5, Math.min(1.5, line.rate * (night ? 0.95 : 1)));
+        utter.volume = Math.max(0.2, Math.min(1, line.volume * (night ? 0.8 : 1)));
         isSpeaking = true;
         const speakMs = Math.min(3200, 700 + phrase.length * 50);
         speakCooldownUntilMs = Date.now() + speakMs;
@@ -3461,6 +3554,7 @@
       window.closeModal('activityModal');
       renderAll();
       pushRecord('events', e);
+      if (type === 'note' && idx < 0) celebrate(null, 22);
       showToast(`${ACT[type].label} ${idx >= 0 ? 'updated' : 'logged'}`);
     };
 
@@ -3485,6 +3579,7 @@
       const rec = { id: 'act_' + Date.now(), type: 'diaper', ts: Date.now(), endMs: null, data: { kind }, note: '', updatedAt: Date.now() };
       events.push(rec);
       sortEvents(); renderAll(); pushRecord('events', rec);
+      celebrate(lastTapEl, 8);
       showToast(`${kind} diaper logged`);
     };
 
@@ -3817,6 +3912,7 @@
       pushRecord('events', rec);
       const next = medNextDue(m) || (when + (Number(m.everyHours) || 6) * 3600e3);
       showToast(`${medLabel(m)} ${skipped ? 'skipped' : 'logged as taken'}. Next dose at ${formatClock(new Date(next))}`);
+      if (!skipped) celebrate(lastTapEl, 10);
       if (prefs.medShortcutOn) setTimeout(sendMedsToShortcut, 300);
     };
 
@@ -4026,6 +4122,7 @@
       const side = activeSession.activeSide || String(activeSession.lastSideUsed || 'Left').toLowerCase();
       const other = side === 'left' ? 'right' : 'left';
       const Side = side === 'left' ? 'Left' : 'Right', Other = other === 'left' ? 'Left' : 'Right';
+      nmSwapAnim(side);
       const s = activeSession[side].elapsedSeconds, o = activeSession[other].elapsedSeconds;
       const over = s > TARGET_SECONDS, running = activeSession.isRunning;
       ov.classList.remove('left', 'right'); ov.classList.add(side); ov.classList.toggle('paused', !running);
@@ -4079,6 +4176,7 @@
         btn.onclick = () => { t.classList.add('hidden'); fn(); };
         wrap.appendChild(btn);
       });
+      document.getElementById('toastBanner').classList.add('hidden');
       t.classList.remove('hidden');
       clearTimeout(actionToastTimer);
       actionToastTimer = setTimeout(() => t.classList.add('hidden'), ms);
@@ -4164,6 +4262,7 @@
       }]], 10000);
     };
     function offerUndoFinish(feed, snapshot) {
+      celebrate(lastTapEl && document.body.contains(lastTapEl) ? lastTapEl : null, 18);
       showActionToast('Feed logged', [['Undo', () => {
         feeds = feeds.filter((f) => f.id !== feed.id);
         pushDelete('feeds', feed.id);
@@ -4211,6 +4310,41 @@
       persistSessionToCloud(true); applyPrefsUI(); renderAll();
       showToast(prefs.smartInterval ? `Next feeds will use baby’s usual gap (${fmtMins(s || 150)})` : 'Using your chosen interval');
     };
+
+    /* ---- Celebration hearts ---- */
+    function celebrate(originEl, count = 14) {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      let x = window.innerWidth / 2, y = window.innerHeight * 0.55;
+      if (originEl && originEl.getBoundingClientRect) { const r = originEl.getBoundingClientRect(); if (r.width) { x = r.left + r.width / 2; y = r.top + r.height / 2; } }
+      const box = document.createElement('div'); box.className = 'celebrate'; box.style.left = x + 'px'; box.style.top = y + 'px';
+      const colors = ['#f5b2a3', '#a9b8e8', '#e98a76', '#f3c9d1', '#7f95d4', '#f6d6cd'];
+      for (let i = 0; i < count; i++) {
+        const s = document.createElement('span');
+        s.textContent = Math.random() < 0.75 ? '♥' : '✦';
+        const ang = (Math.random() * 140 + 200) * Math.PI / 180, dist = 90 + Math.random() * 140;
+        s.style.setProperty('--dx', Math.cos(ang) * dist + 'px'); s.style.setProperty('--dy', Math.sin(ang) * dist - 40 + 'px');
+        s.style.setProperty('--s', (0.9 + Math.random() * 0.8).toFixed(2)); s.style.setProperty('--rot', (Math.random() * 60 - 30).toFixed(0) + 'deg');
+        s.style.setProperty('--c', colors[i % colors.length]); s.style.setProperty('--fs', (16 + Math.random() * 14).toFixed(0) + 'px');
+        s.style.setProperty('--dur', (1.1 + Math.random() * 0.7).toFixed(2) + 's'); s.style.animationDelay = (Math.random() * 0.12).toFixed(2) + 's';
+        box.appendChild(s);
+      }
+      document.body.appendChild(box);
+      setTimeout(() => box.remove(), 2200);
+    }
+    window.celebrate = celebrate;
+    let lastTapEl = null;
+    document.addEventListener('pointerdown', (e) => { lastTapEl = e.target && e.target.closest ? e.target.closest('button') : null; }, { passive: true, capture: true });
+
+    let nmLastSide = null;
+    function nmSwapAnim(side) {
+      const c = document.querySelector('#nursingMode .nm-center'); if (!c) return;
+      if (nmLastSide && side !== nmLastSide) {
+        c.style.setProperty('--swap-from', side === 'right' ? '48px' : '-48px');
+        c.classList.remove('swap'); void c.offsetWidth; c.classList.add('swap');
+        setTimeout(() => c.classList.remove('swap'), 600);
+      }
+      nmLastSide = side;
+    }
 
     function bootAppImmediately() {
       loadLocalFallbackState();
