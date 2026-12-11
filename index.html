@@ -602,6 +602,32 @@
     .tl-row, .med-row, .medlog-row { animation: fadeUp .3s ease both; }
     .celebrate { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 2500; pointer-events: none; }
     .celebrate span { position: absolute; left: 0; top: 0; font-size: var(--fs, 22px); line-height: 1; color: var(--c); animation: heartFloat var(--dur, 1.4s) cubic-bezier(.2,.7,.3,1) forwards; }
+
+    /* Feeding plan */
+    .plan-card { display: flex; flex-direction: column; gap: 14px; animation: fadeUp .4s ease both; }
+    .pl-hero { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+    .pl-tile { padding: 12px 14px; border-radius: 14px; background: var(--card-subtle); border: 1px solid var(--border); }
+    .pl-cmp td:first-child { font-weight: 600; color: var(--text); }
+    .pl-cmp td, .pl-cmp th { text-align: left; }
+    .pl-tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: .8rem; font-weight: 600; background: var(--card-subtle); color: var(--text-secondary); border: 1px solid var(--border); }
+    .pl-tag.pl-ok::before { content: "✓ "; } .pl-tag.pl-warn::before { content: "! "; }
+    .pl-tag.pl-ok { color: var(--text); } .pl-tag.pl-warn { color: var(--text); border-color: var(--c-diaper); }
+    .pl-controls { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 10px; align-items: end; }
+    .pl-field { display: flex; flex-direction: column; gap: 4px; }
+    .pl-seg button:disabled { opacity: .45; cursor: not-allowed; }
+    .pl-legend { margin-top: -6px; }
+    .pl-list { list-style: none; margin: 0; padding: 0; column-count: 2; column-gap: 18px; }
+    .pl-item { break-inside: avoid; margin-bottom: 5px; display: grid; grid-template-columns: 5.6em 1.6em 1fr; align-items: baseline; gap: 6px; padding: 7px 10px; border-radius: 10px; font-size: .9rem; color: var(--text); border-left: 3px solid var(--border); background: var(--card-subtle); }
+    .pl-item.pl-feed { border-left-color: var(--c-nurse); } .pl-item.pl-sleep { border-left-color: var(--c-sleep); } .pl-item.pl-meal { border-left-color: var(--c-diaper); }
+    .pl-time { font-weight: 700; white-space: nowrap; font-size: .85rem; } .pl-time small { display: block; font-weight: 500; font-size: .75rem; color: var(--text-muted); }
+    .pl-cmp td, .pl-cmp th { white-space: normal; }
+    .pl-lbl em { font-style: normal; color: var(--text-muted); font-size: .82rem; }
+    .pl-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pl-tips { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: .9rem; color: var(--text-secondary); }
+    .pl-tips strong { color: var(--text); }
+    .pl-note { margin: 0; font-size: .8rem; color: var(--text-muted); }
+    @media (max-width: 760px) { .pl-list { column-count: 1; } .pl-controls { grid-template-columns: 1fr 1fr; } .pl-controls .pl-field:last-child { grid-column: 1 / -1; } }
+    @media (max-width: 420px) { .pl-hero { grid-template-columns: 1fr 1fr; } .pl-hero .pl-tile:last-child { grid-column: 1 / -1; } .pl-cmp { font-size: .85rem; } }
   </style>
 </head>
 
@@ -967,6 +993,7 @@
     </div>
 
     <div class="tab-panel hidden" data-panel="trends">
+      <section class="surface card-pad plan-card" id="planCard" aria-label="Feeding plan and rest"></section>
       <section class="stat-row" id="trendStats" aria-label="7-day averages"></section>
       <section class="surface card-pad" aria-label="Daily pattern">
         <div class="card-head">
@@ -3745,6 +3772,7 @@
 
       drawPattern();
       renderGrowth();
+      renderFeedPlan();
     }
 
     let patternMarks = [];
@@ -4345,6 +4373,212 @@
       }
       nmLastSide = side;
     }
+
+
+    /* ---- Feeding plan: age-based interval, suggested day, mom's rest + meals ---- */
+    const PLAN_BANDS = [
+      { max: 14,  label: 'First 2 weeks', feeds: [8, 12], day: 150, dayTxt: 'every 2–3 hours', night: 180, later: 180, nightTxt: 'no more than 4 hours, even at night', wake: true, feedLen: 40 },
+      { max: 30,  label: '2–4 weeks',     feeds: [8, 12], day: 150, dayTxt: 'every 2–3 hours', night: 210, later: 180, nightTxt: 'up to about 4 hours at night', wake: false, feedLen: 40 },
+      { max: 61,  label: '1–2 months',    feeds: [7, 9],  day: 180, dayTxt: 'about every 3 hours', night: 240, later: 240, nightTxt: 'one longer 4-hour stretch is common', wake: false, feedLen: 35 },
+      { max: 122, label: '2–4 months',    feeds: [6, 8],  day: 180, dayTxt: 'about every 3 hours', night: 300, later: 300, nightTxt: 'a 4–5 hour stretch is common', wake: false, feedLen: 30 },
+      { max: 183, label: '4–6 months',    feeds: [6, 8],  day: 210, dayTxt: 'every 3–4 hours', night: 300, later: 300, nightTxt: 'longer night stretches as baby is ready', wake: false, feedLen: 30 },
+      { max: 1e9, label: '6 months+',     feeds: [5, 7],  day: 240, dayTxt: 'every 3–4 hours, alongside solids', night: 330, later: 330, nightTxt: 'many still wake once or twice', wake: false, feedLen: 25 }
+    ];
+    function babyAgeDays() {
+      if (!profile.birthISO) return null;
+      const [Y, M, D] = profile.birthISO.split('-').map(Number);
+      const now = new Date();
+      const d = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(Y, M - 1, D)) / 864e5);
+      return isNaN(d) || d < 0 ? null : d;
+    }
+    function planBand(days) { return PLAN_BANDS.find((b) => days < b.max) || PLAN_BANDS[PLAN_BANDS.length - 1]; }
+    function planSettings() {
+      const p = prefs.plan || {};
+      return { wake: p.wake || '07:00', bed: p.bed || '22:00', source: p.source || 'age' };
+    }
+    const hm2m = (s) => { const [h, m] = String(s).split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+    const m2clock = (m) => { m = ((Math.round(m) % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+    const round5 = (m) => Math.round(m / 5) * 5;
+
+    function babyPatternStats() {
+      const since = Date.now() - 7 * 864e5;
+      const starts = feeds.map(feedStartMs).filter((t) => t >= since).sort((a, b) => a - b);
+      const days = new Set(starts.map((t) => dayKey(t))).size;
+      const dayGaps = [], nightMax = {};
+      for (let i = 1; i < starts.length; i++) {
+        const g = (starts[i] - starts[i - 1]) / 60000; if (g < 30 || g > 600) continue;
+        const h = new Date(starts[i - 1]).getHours();
+        if (h >= 20 || h < 6) { const k = dayKey(starts[i - 1] - 6 * 36e5); nightMax[k] = Math.max(nightMax[k] || 0, g); }
+        else if (g <= 360) dayGaps.push(g);
+      }
+      dayGaps.sort((a, b) => a - b);
+      const med = dayGaps.length ? dayGaps[Math.floor(dayGaps.length / 2)] : null;
+      const nm = Object.values(nightMax);
+      return {
+        feedsPerDay: days ? starts.length / days : null,
+        dayGap: dayGaps.length >= 4 ? round5(med) : null,
+        nightStretch: nm.length ? round5(nm.reduce((a, b) => a + b, 0) / nm.length) : null,
+        enough: starts.length >= 8
+      };
+    }
+
+    function buildPlan(band, set, stats) {
+      let dayInt = band.day;
+      if (set.source === 'baby' && stats.dayGap) dayInt = Math.min(band.day + 45, Math.max(band.day - 45, stats.dayGap));
+      const wake = hm2m(set.wake); let bed = hm2m(set.bed); if (bed <= wake + 6 * 60) bed += 1440;
+      const items = [], fl = band.feedLen;
+      const feedsT = [];
+      for (let t = wake; t < bed - 45; t += dayInt) feedsT.push(t);
+      let B = bed - 30;
+      if (B - feedsT[feedsT.length - 1] < 60) B = feedsT.pop();
+      feedsT.push(B);
+      const nightStart = feedsT.length - 1;
+      const wake2 = wake + 1440, span = wake2 - B;
+      if (span > band.night) {
+        const first = B + band.night; feedsT.push(first);
+        const rest = wake2 - first, m = Math.ceil(rest / band.later);
+        for (let k = 1; k < m; k++) feedsT.push(round5(first + (rest * k) / m));
+      }
+      feedsT.forEach((t, i) => items.push({ kind: 'feed', t, end: t + fl, label: i === 0 ? 'Morning feed' : i === nightStart ? 'Bedtime feed (cluster feeding is normal now)' : i > nightStart ? 'Night feed — lights low, quick diaper, back to sleep' : 'Feed' }));
+      // Mom's sleep: right after bedtime feed, and between night feeds
+      const allF = feedsT.concat([wake2]);
+      for (let i = nightStart; i < allF.length - 1; i++) {
+        const s = allF[i] + fl + 10, e = allF[i + 1] - 5;
+        if (e - s >= 45) items.push({ kind: 'sleep', t: s, end: e, label: i === nightStart ? 'Mom’s core sleep — go to bed right after this feed' : 'Mom back to sleep' });
+      }
+      // Meals + snacks, right after a feed so mom eats with free hands
+      const used = new Set();
+      const pick = (target, kind, label) => {
+        let bi = -1, bd = 1e9;
+        feedsT.forEach((t, i) => { if (i > nightStart && kind !== 'nightsnack') return; const d = Math.abs((t % 1440) - target); if (d < bd && !used.has(i)) { bd = d; bi = i; } });
+        if (bi < 0) return; used.add(bi);
+        items.push({ kind: 'meal', sub: kind, t: feedsT[bi] + fl + 5, end: feedsT[bi] + fl + 30, label });
+      };
+      pick(wake % 1440, 'meal', 'Breakfast — protein + whole grains');
+      pick(12 * 60, 'meal', 'Lunch');
+      pick(18 * 60, 'meal', 'Dinner — early, before evening cluster feeds');
+      pick(10 * 60, 'snack', 'Snack — fruit, yogurt or nuts');
+      pick(15 * 60, 'snack', 'Snack — sandwich, oatmeal or boiled egg');
+      if (feedsT.length > nightStart + 1) { used.delete(nightStart + 1); const t = feedsT[nightStart + 1]; items.push({ kind: 'meal', sub: 'snack', t: t + 5, end: t + 20, label: 'Night snack — keep it by the bed (banana, crackers)' }); }
+      // Daytime nap: after the early-afternoon feed (and its snack), before the next feed
+      let napI = -1, napD = 1e9;
+      for (let i = 1; i < nightStart; i++) { const tm = feedsT[i] % 1440; if (tm >= 12 * 60 && tm <= 17 * 60) { const d = Math.abs(tm - 14 * 60); if (d < napD) { napD = d; napI = i; } } }
+      if (napI >= 0) {
+        const s0 = feedsT[napI] + fl + (used.has(napI) ? 30 : 5), e0 = Math.min(allF[napI + 1] - 10, s0 + 90);
+        if (e0 - s0 >= 40) items.push({ kind: 'sleep', t: s0, end: e0, label: 'Mom’s nap — sleep when baby sleeps' });
+      }
+      items.sort((a, b) => a.t - b.t);
+      const sleepMin = items.filter((x) => x.kind === 'sleep').reduce((s, x) => s + (x.end - x.t), 0);
+      const longest = Math.max(0, ...items.filter((x) => x.kind === 'sleep').map((x) => x.end - x.t));
+      return { items, feeds: feedsT.length, dayInt, sleepMin, longest, wake, bed, nightInt: band.night };
+    }
+
+    function renderFeedPlan() {
+      const host = document.getElementById('planCard'); if (!host) return;
+      const days = babyAgeDays();
+      if (days == null) {
+        host.innerHTML = `<div class="card-head"><div><h2 class="section-heading">Feeding plan &amp; rest</h2><p class="section-sub">A suggested day for baby and mom, based on age</p></div></div>
+          <div class="empty-note">Add baby’s birth date to see the right feeding interval and a suggested schedule.</div>
+          <div><button type="button" class="btn btn-ink btn-sm" onclick="openProfileModal && openProfileModal()">Add birth date</button></div>`;
+        return;
+      }
+      const band = planBand(days), set = planSettings(), st = babyPatternStats();
+      const plan = buildPlan(band, set, st);
+      const gapNow = effectiveIntervalMins();
+      const cmp = (val, lo, hi, fmt) => val == null ? '<span class="pl-tag">Not enough data yet</span>' : val < lo ? `<span class="pl-tag pl-warn">${fmt(val)} · below typical</span>` : val > hi ? `<span class="pl-tag pl-warn">${fmt(val)} · above typical</span>` : `<span class="pl-tag pl-ok">${fmt(val)} · in range</span>`;
+      const row = (k, typ, you) => `<tr><td>${k}</td><td>${typ}</td><td>${you}</td></tr>`;
+      const icon = { feed: '🤱', sleep: '😴', meal: '🍽️' };
+      const list = plan.items.map((x) => `<li class="pl-item pl-${x.kind}${x.sub === 'snack' ? ' pl-snack' : ''}"><span class="pl-time tabular-nums">${m2clock(x.t)}${x.kind === 'sleep' ? '<small>to ' + m2clock(x.end) + '</small>' : ''}</span><span class="pl-ico" aria-hidden="true">${x.kind === 'meal' && x.sub === 'snack' ? '🍎' : icon[x.kind]}</span><span class="pl-lbl">${escapeHTML(x.label)}${x.kind === 'sleep' ? ` <em>${fmtMins(Math.round(x.end - x.t))}</em>` : ''}</span></li>`).join('');
+      host.innerHTML = `
+        <div class="card-head">
+          <div><h2 class="section-heading">Feeding plan &amp; rest</h2><p class="section-sub">${escapeHTML(profile.name || 'Baby')} is ${escapeHTML(babyAgeText())} · ${band.label}</p></div>
+        </div>
+        <div class="pl-hero">
+          <div class="summary-card pl-tile"><span class="summary-label">Feed interval</span><span class="summary-value tabular-nums">${fmtMins(plan.dayInt)}</span><span class="summary-sub">Typical: ${band.dayTxt}</span></div>
+          <div class="summary-card pl-tile"><span class="summary-label">Feeds per day</span><span class="summary-value tabular-nums">${band.feeds[0]}–${band.feeds[1]}</span><span class="summary-sub">This plan: ${plan.feeds}</span></div>
+          <div class="summary-card pl-tile"><span class="summary-label">Mom’s sleep</span><span class="summary-value tabular-nums">${fmtMins(Math.round(plan.sleepMin))}</span><span class="summary-sub">Longest block ${fmtMins(Math.round(plan.longest))}</span></div>
+        </div>
+        <div class="table-wrapper"><table class="totals pl-cmp">
+          <thead><tr><th></th><th>Typical for age</th><th>${escapeHTML(profile.name || 'Baby')}, last 7 days</th></tr></thead><tbody>
+          ${row('Feeds per day', `${band.feeds[0]}–${band.feeds[1]}`, cmp(st.feedsPerDay, band.feeds[0], band.feeds[1], (v) => v.toFixed(1)))}
+          ${row('Daytime gap', band.dayTxt, cmp(st.dayGap, band.day - 45, band.day + 45, fmtMins))}
+          ${row('Longest night stretch', band.nightTxt, cmp(st.nightStretch, 60, band.wake ? 240 : band.night + 30, fmtMins))}
+          </tbody></table></div>
+        <div class="pl-controls">
+          <label class="pl-field"><span class="field-label">Day starts</span><input type="time" id="planWake" class="input-box" value="${set.wake}" onchange="setPlanPref('wake', this.value)"></label>
+          <label class="pl-field"><span class="field-label">Mom’s bedtime</span><input type="time" id="planBed" class="input-box" value="${set.bed}" onchange="setPlanPref('bed', this.value)"></label>
+          <div class="pl-field"><span class="field-label">Interval from</span><div class="seg pl-seg">
+            <button type="button" class="${set.source === 'age' ? 'on' : ''}" onclick="setPlanPref('source','age')">Age</button>
+            <button type="button" class="${set.source === 'baby' ? 'on' : ''}" ${st.dayGap ? '' : 'disabled title="Needs more feeds logged"'} onclick="setPlanPref('source','baby')">Baby’s pattern</button></div></div>
+        </div>
+        <div id="planFig" class="fig" aria-label="Suggested 24-hour schedule"></div>
+        <div class="legend pl-legend"><span><i class="lg-bar" style="background:var(--c-nurse)"></i>Baby feeds</span><span><i class="lg-bar" style="background:var(--c-sleep)"></i>Mom sleeps</span><span><i class="lg-dot" style="background:var(--c-diaper)"></i>Mom eats</span></div>
+        <div id="planInfo" class="fig-info"></div>
+        <ol class="pl-list">${list}</ol>
+        <div class="pl-actions">
+          <button type="button" class="btn btn-ink btn-sm" id="planUseBtn" onclick="usePlanInterval(${plan.dayInt})" ${gapNow === plan.dayInt ? 'disabled' : ''}>${gapNow === plan.dayInt ? `Reminders already every ${fmtMins(plan.dayInt)}` : `Use ${fmtMins(plan.dayInt)} for next-feed reminders`}</button>
+        </div>
+        <ul class="pl-tips">
+          <li><strong>Feed on cues, not the clock.</strong> Early signs: hands to mouth, lip smacking, rooting. Crying is a late sign. Use this as a guide, not a rule.</li>
+          ${band.wake ? '<li><strong>Wake baby to feed if it’s been 4 hours</strong>, day or night, until baby is back to birth weight (usually by 2 weeks).</li>' : ''}
+          <li><strong>Protect mom’s core sleep.</strong> Go to bed right after the bedtime feed. A partner can do diapers, burping and settling at night — or give pumped milk for one feed so mom gets a longer stretch.</li>
+          <li><strong>Eat and drink with every feed.</strong> Keep a water bottle and a snack where you nurse. Breastfeeding moms need a few hundred extra calories a day.</li>
+          <li>Growth spurts (around 1–2 weeks, 6 weeks, 3 months) mean extra feeds for a few days — normal and temporary.</li>
+        </ul>
+        <p class="pl-note">General guidance from the CDC, AAP and NHS. Premature babies, slow weight gain or medical conditions need a plan from your pediatrician.</p>`;
+      drawPlanFig(plan);
+    }
+
+    function drawPlanFig(plan) {
+      const host = document.getElementById('planFig'); if (!host || host.offsetParent === null) return;
+      const W = host.clientWidth || 600, narrow = W < 520, left = narrow ? 64 : 92, right = 10, top = 22, laneH = 30;
+      const lanes = [['Baby', 'feed'], ['Mom sleeps', 'sleep'], ['Mom eats', 'meal']];
+      const H = top + laneH * lanes.length + 6, pw = W - left - right, start = plan.wake;
+      const X = (m) => left + ((m - start) / 1440) * pw;
+      const css = getComputedStyle(document.body), col = (v) => css.getPropertyValue(v).trim();
+      const grid = col('--border'), muted = col('--text-muted'), surf = col('--card');
+      const color = { feed: col('--c-nurse'), sleep: col('--c-sleep'), meal: col('--c-diaper') };
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Suggested 24-hour schedule starting ${m2clock(start)}">`;
+      for (let h = 0; h <= 24; h += 6) {
+        const xx = left + (h / 24) * pw;
+        svg += `<line x1="${xx}" x2="${xx}" y1="${top - 4}" y2="${H - 4}" stroke="${grid}" stroke-width="1"/>`;
+        svg += `<text x="${xx}" y="12" font-size="11" fill="${muted}" text-anchor="${h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}">${m2clock(start + h * 60).replace(':00', '').replace(' AM', 'a').replace(' PM', 'p')}</text>`;
+      }
+      const marks = [];
+      lanes.forEach(([name, kind], i) => {
+        const y = top + i * laneH;
+        svg += `<text x="0" y="${y + laneH / 2 + 4}" font-size="12" fill="${muted}">${name}</text>`;
+        plan.items.filter((x) => x.kind === kind).forEach((x) => {
+          const id = marks.push(`${m2clock(x.t)}${kind === 'sleep' ? '–' + m2clock(x.end) : ''} · ${x.label}`) - 1;
+          if (kind === 'meal') {
+            const cx = X(x.t), r = x.sub === 'snack' ? 4 : 5.5;
+            svg += `<circle data-p="${id}" cx="${cx}" cy="${y + laneH / 2}" r="${r}" fill="${color.meal}" stroke="${surf}" stroke-width="2"/><circle data-p="${id}" cx="${cx}" cy="${y + laneH / 2}" r="13" fill="transparent"/>`;
+          } else {
+            const x1 = X(x.t), w = Math.max(4, X(x.end) - x1);
+            svg += `<rect data-p="${id}" x="${x1}" y="${y + laneH / 2 - 5}" width="${w}" height="10" rx="4" fill="${color[kind]}" stroke="${surf}" stroke-width="1"/><rect data-p="${id}" x="${x1 - 5}" y="${y + 2}" width="${w + 10}" height="${laneH - 4}" fill="transparent"/>`;
+          }
+        });
+      });
+      host.innerHTML = svg + '</svg>';
+      host.querySelector('svg').addEventListener('click', (ev) => {
+        const p = ev.target.getAttribute && ev.target.getAttribute('data-p');
+        document.getElementById('planInfo').textContent = p != null ? marks[+p] : '';
+      });
+    }
+
+    window.setPlanPref = function (k, v) {
+      prefs.plan = { ...planSettings(), [k]: v };
+      persistSessionToCloud(true); renderFeedPlan();
+    };
+    window.usePlanInterval = function (mins) {
+      const oldMins = effectiveIntervalMins();
+      prefs.smartInterval = false; prefs.nextFeedIntervalMins = mins;
+      if (nextFeedState.targetTimestampMs && !nextFeedState.alarmTriggered) {
+        nextFeedState.targetTimestampMs += (mins - oldMins) * 60000;
+      }
+      persistSessionToCloud(true); applyPrefsUI(); renderAll(); renderFeedPlan();
+      showToast(`Next-feed reminders set to every ${fmtMins(mins)}`);
+    };
 
     function bootAppImmediately() {
       loadLocalFallbackState();
