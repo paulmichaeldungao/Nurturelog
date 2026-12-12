@@ -678,6 +678,64 @@
     .td-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .td-btns .btn { margin-top: 0; }
     .mnf-proj { display: block; margin-top: 4px; font-weight: 500; color: var(--text-secondary); }
     .mnf-projline { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--card-subtle); border: 1px solid var(--border); font-size: .9rem; color: var(--text); }
+    .td-lock.on, #nfLockBtn.on { border-color: var(--ink, #4a5582); color: var(--text); background: var(--card); font-weight: 700; }
+    .td-locked, .td-locked-off { margin: -2px 0 2px; font-size: .85rem; color: var(--text-secondary); }
+    .td-warn { display: block; margin-top: 4px; color: var(--text); }
+    .td-lockchip { font-size: .9rem; vertical-align: middle; }
+    .next-choice { position: fixed; left: 12px; right: 12px; margin: 0 auto; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 1250; max-width: 560px; padding: 14px 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--border); box-shadow: 0 18px 48px rgba(40,44,80,.22); animation: popIn .25s ease both; }
+    .nc-head { display: flex; align-items: center; justify-content: space-between; color: var(--text); font-size: 1.02rem; }
+    .nc-text { margin: 4px 0 10px; font-size: .88rem; color: var(--text-secondary); }
+    .nc-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .nc-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--card-subtle); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+    .nc-opt.current { border-color: var(--ink, #4a5582); }
+    .nc-opt.current .nc-lbl::after { content: ' · current'; font-weight: 500; color: var(--text-muted); }
+    .nc-lbl { font-weight: 700; font-size: .9rem; } .nc-time { font-size: 1.35rem; font-weight: 800; } .nc-sub { font-size: .78rem; color: var(--text-muted); }
+    @media (max-width: 420px) { .nc-opts { grid-template-columns: 1fr; } }
+    /* nursing screen extras */
+    .nm-insight { align-self: center; display: flex; align-items: center; gap: 12px; width: min(620px, 100%); margin-top: 6px; padding: 12px 16px; border-radius: 16px; border: 1px solid var(--border); background: var(--card-subtle); color: var(--text); text-align: left; font: inherit; cursor: pointer; opacity: 0; transform: translateY(6px); transition: opacity .6s ease, transform .6s ease, box-shadow .6s ease; }
+    .nm-insight.in { opacity: 1; transform: none; }
+    .nm-insight.checkin { box-shadow: 0 0 0 2px var(--sage, #a9b8e8); }
+    .nmi-ico { font-size: 1.6rem; line-height: 1; flex: none; }
+    .nmi-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .nmi-kind { font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+    .nmi-text { font-size: .95rem; line-height: 1.35; color: var(--text-secondary); }
+    .nm-stage { position: relative; height: 0; pointer-events: none; }
+    .bb-walker { position: absolute; bottom: 4px; left: -70px; animation: bbWalk 16s linear forwards; opacity: .92; }
+    .bb-walker.rev { left: auto; right: -70px; animation-name: bbWalkRev; }
+    .bb-walker.rev .bb { transform: scaleX(-1); }
+    .bb-body { animation: bbBob .5s ease-in-out infinite alternate; transform-origin: 30px 70px; }
+    .bb-leg.l { animation: bbStep .5s ease-in-out infinite alternate; transform-origin: 25px 56px; }
+    .bb-leg.r { animation: bbStep .5s ease-in-out infinite alternate-reverse; transform-origin: 35px 56px; }
+    .bb-arm.l { animation: bbArm .5s ease-in-out infinite alternate; transform-origin: 13px 42px; }
+    .bb-arm.r { animation: bbArm .5s ease-in-out infinite alternate-reverse; transform-origin: 47px 42px; }
+    .bb-walker.wave .bb-arm.r { animation: bbWave .35s ease-in-out infinite alternate; }
+    .bb-balloon { position: absolute; top: -26px; left: 34px; font-size: 1.2rem; animation: bbFloat 1.6s ease-in-out infinite alternate; }
+    @keyframes bbWalk { from { transform: translateX(0); } to { transform: translateX(calc(100vw + 140px)); } }
+    @keyframes bbWalkRev { from { transform: translateX(0); } to { transform: translateX(calc(-100vw - 140px)); } }
+    @keyframes bbBob { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+    @keyframes bbStep { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+    @keyframes bbArm { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+    @keyframes bbWave { from { transform: rotate(-150deg); } to { transform: rotate(-110deg); } }
+    @keyframes bbFloat { from { transform: translateY(0) rotate(-6deg); } to { transform: translateY(-5px) rotate(6deg); } }
+    @media (prefers-reduced-motion: reduce) { .bb-walker { display: none; } .nm-insight { transition: none; } }
+    @media (max-height: 640px) { .nm-insight { padding: 8px 12px; } .nmi-text { font-size: .85rem; } }
+    .nursing-mode { overflow-x: hidden; }
+    body.night-mode .bb-walker { opacity: .7; }
+    .nm-baby-btn span { font-size: 1.15rem; line-height: 1; }
+    .nm-baby-btn span { opacity: .75; } .nm-baby-btn.bb-on { border-color: var(--sage, #a9b8e8); box-shadow: 0 0 0 2px color-mix(in srgb, var(--sage, #a9b8e8) 45%, transparent); } .nm-baby-btn.bb-on span { opacity: 1; }
+    .bb-walker.bye { opacity: 0 !important; transition: opacity .45s ease; }
+    .bb-walker.crawl { bottom: 2px; }
+    .bc-body { animation: bcRock .55s ease-in-out infinite alternate; transform-origin: 45px 50px; }
+    .bc-limb { transform-box: fill-box; transform-origin: 50% 0; }
+    .bc-limb.bl, .bc-limb.fa2 { animation: bcLimb .55s ease-in-out infinite alternate; }
+    .bc-limb.fa, .bc-limb.bl2 { animation: bcLimb .55s ease-in-out infinite alternate-reverse; }
+    .bc-head { animation: bcHead 1.1s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 30% 80%; }
+    @keyframes bcRock { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-1.5px) rotate(1.5deg); } }
+    @keyframes bcLimb { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+    @keyframes bcHead { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+    .nm-particles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+    .nursing-mode > *:not(.nm-particles):not(.nm-stage) { position: relative; z-index: 1; }
+    .nm-stage { z-index: 1; }
   </style>
 </head>
 
@@ -753,7 +811,7 @@
       </div>
       <div id="voiceOptions" class="vb-options hidden">
         <div class="vb-toggles">
-          <button type="button" class="btn btn-sm" onclick="toggleSpokenReply()"><span id="spokenReplyIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-volume"/></svg></span><span id="spokenReplyLabel">AI voice: On</span></button>
+          <button type="button" class="btn btn-sm" onclick="toggleSpokenReply()"><span id="spokenReplyIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-volume"/></svg></span><span id="spokenReplyLabel">Raj (AI voice): On</span></button>
           <button type="button" class="btn btn-sm" onclick="toggleWakeWordMode()"><span id="wakeWordIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg></span><span id="wakeWordLabel">Wake word: Off</span></button>
           <button type="button" class="btn btn-sm" onclick="toggleVoiceCheatSheet()"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Commands</button>
         </div>
@@ -948,6 +1006,7 @@
             </select>
             <button type="button" class="btn btn-sm" onclick="scheduleNextFeedFromNow()"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg>From now</button>
             <button id="nfManualBtn" type="button" class="btn btn-sm btn-ink" onclick="openManualNextFeed()"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Set time</button>
+            <button id="nfLockBtn" type="button" class="btn btn-sm" onclick="toggleLockSchedule()">🔓 Lock schedule</button>
           </div>
           <div id="nfcRow" class="nfc-row hidden" aria-live="off">
             <span class="nfc-chip"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span id="nfCount" class="nfc-time">0:00</span><span id="nfCountLbl" class="nfc-lbl">left</span></span>
@@ -1337,14 +1396,17 @@
   </div>
 
   <div id="nursingMode" class="nursing-mode hidden" role="dialog" aria-label="Nursing">
+    <canvas id="nmParticles" class="nm-particles" aria-hidden="true"></canvas>
     <div class="nm-top">
       <button type="button" class="nm-icon-btn" onclick="minimizeNursing()" aria-label="Show full app"><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
       <div class="nm-title"><span>Feeding</span><span id="nmStarted" class="nm-started"></span></div>
       <span style="display:flex;gap:8px;">
+        <button id="nmBabyBtn" type="button" class="nm-icon-btn nm-baby-btn" onclick="toggleNmBaby()" aria-label="Show or hide the walking baby" aria-pressed="true"><span aria-hidden="true">👶</span></button>
         <button id="nmMicBtn" type="button" class="nm-icon-btn" onclick="toggleVoiceRecognition()" aria-label="Voice control"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></button>
-        <button type="button" class="nm-icon-btn" onclick="toggleSpokenReply()" aria-label="AI voice"><span id="nmVoiceIco" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-volume"/></svg></span></button>
+        <button type="button" class="nm-icon-btn" onclick="toggleSpokenReply()" aria-label="Raj, the AI voice"><span id="nmVoiceIco" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-volume"/></svg></span></button>
       </span>
     </div>
+    <button id="nmInsight" type="button" class="nm-insight" onclick="nmNextInsight(true)" aria-live="polite"><span id="nmInsightIco" class="nmi-ico" aria-hidden="true">✨</span><span class="nmi-body"><span id="nmInsightKind" class="nmi-kind">Did you know?</span><span id="nmInsightText" class="nmi-text"></span></span></button>
     <div class="nm-center">
       <div id="nmSide" class="nm-side"><span class="nm-dot"></span><span id="nmSideText">Left</span></div>
       <div id="nmClock" class="nm-clock">15:00</div>
@@ -1363,6 +1425,7 @@
         </span>
       </div>
     </div>
+    <div id="nmStage" class="nm-stage" aria-hidden="true"></div>
     <div class="nm-actions">
       <button id="nmSwitch" type="button" class="nm-btn" onclick="nmSwitch()"><svg class="i" aria-hidden="true"><use href="#i-swap"/></svg><span id="nmSwitchText">Switch to Right</span></button>
       <button id="nmPause" type="button" class="nm-btn" onclick="togglePauseResume()"><span id="nmPauseInner" style="display:contents"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg><span>Pause</span></span></button>
@@ -1371,6 +1434,15 @@
     </div>
   </div>
   <button id="nursingPill" type="button" class="nursing-pill hidden" onclick="openNursing()"><span class="np-dot"></span><span id="nursingPillText">Left 12:00</span><span class="np-open">Open</span></button>
+
+  <div id="nextChoice" class="next-choice hidden" role="dialog" aria-labelledby="ncTitle">
+    <div class="nc-head"><strong id="ncTitle">Next feed</strong><button type="button" class="close-x" aria-label="Decide later" onclick="hideNextFeedChoice()"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <p id="ncText" class="nc-text"></p>
+    <div class="nc-opts">
+      <button id="ncFollow" type="button" class="nc-opt"><span class="nc-lbl">Follow this feed</span><span id="ncFollowTime" class="nc-time tabular-nums"></span><span id="ncFollowSub" class="nc-sub"></span></button>
+      <button id="ncKeep" type="button" class="nc-opt"><span class="nc-lbl">🔒 Keep schedule</span><span id="ncKeepTime" class="nc-time tabular-nums"></span><span id="ncKeepSub" class="nc-sub"></span></button>
+    </div>
+  </div>
 
   <div id="actionToast" class="action-toast hidden" role="status">
     <span id="actionToastText"></span>
@@ -1391,7 +1463,7 @@
           <span id="chimeIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg></span><span id="chimeLabel">Alarm: Loud</span>
         </button>
         <button id="aiVoiceBtn" type="button" class="btn set-row" onclick="toggleSpokenReply()" title="Spoken replies in an Indian English voice">
-          <span id="aiVoiceIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-volume"/></svg></span><span id="aiVoiceLabel">AI voice: On</span>
+          <span id="aiVoiceIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-volume"/></svg></span><span id="aiVoiceLabel">Raj (AI voice): On</span>
         </button>
         <button id="nightBtn" type="button" class="btn set-row" onclick="toggleNightMode()">
           <span id="nightIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></span><span id="nightLabel">Night Mode</span>
@@ -2254,8 +2326,8 @@
       document.getElementById('wakeWordLabel').textContent = prefs.wakeWordOn ? 'Wake word "Nurture": On' : 'Wake word: Off';
 
       document.getElementById('spokenReplyIcon').innerHTML = ic(prefs.spokenReplyOn ? 'volume' : 'volume-off');
-      document.getElementById('spokenReplyLabel').textContent = prefs.spokenReplyOn ? 'AI voice: On' : 'AI voice: Off';
-      document.getElementById('aiVoiceLabel').textContent = prefs.spokenReplyOn ? 'AI voice: On' : 'AI voice: Off';
+      document.getElementById('spokenReplyLabel').textContent = prefs.spokenReplyOn ? 'Raj (AI voice): On' : 'Raj (AI voice): Off';
+      document.getElementById('aiVoiceLabel').textContent = prefs.spokenReplyOn ? 'Raj (AI voice): On' : 'Raj (AI voice): Off';
       document.getElementById('aiVoiceIcon').innerHTML = ic(prefs.spokenReplyOn ? 'volume' : 'volume-off');
 
       const chips = document.getElementById('voiceCheatSheet');
@@ -2290,7 +2362,7 @@
       applyPrefsUI(); persistSessionToCloud(true);
       if (prefs.spokenReplyOn) speakText('AI voice on.');
       else { try { window.speechSynthesis.cancel(); } catch (e) {} isSpeaking = false; }
-      showToast(prefs.spokenReplyOn ? 'AI voice replies on' : 'AI voice replies off');
+      showToast(prefs.spokenReplyOn ? 'Raj is on 🎙️' : 'Raj is off');
     };
 
     // Speaks a confirmation for taps; voice commands already speak their own reply
@@ -2610,6 +2682,7 @@
     };
 
     function scheduleNextFeedAt(targetMs, anchorDesc = '') {
+      if (prefs.lockedSchedule && anchorDesc !== 'manual input' && anchorDesc !== 'locked schedule' && window.lockedNextTarget) { const lt = window.lockedNextTarget(); if (lt) { targetMs = lt; anchorDesc = 'locked schedule'; } }
       nextFeedState.scheduledAtMs = Date.now();
       nextFeedState.manual = anchorDesc === 'manual input';
       nextFeedState.targetTimestampMs = targetMs;
@@ -2685,7 +2758,7 @@
       const side = getRecommendedSide().label.replace(' Breast', '');
       if (diff > 0) {
         const pj = nextFeedState.manual && window.projectedNextFeedMs ? window.projectedNextFeedMs() : null;
-        set('on' + (nextFeedState.manual ? ' manual' : ''), 'bell', `Next feed at ${due}${nextFeedState.manual ? ' (manual input)' : ''}`, `${nextFeedState.manual && pj ? 'Projected ' + formatClock(new Date(pj)) + ' · ' : ''}Start ${side}${clock}`, nextFeedState.manual ? '✎ Edit' : 'Reminder on');
+        set('on' + (nextFeedState.manual ? ' manual' : ''), 'bell', `Next feed at ${due}${nextFeedState.manual ? ' (manual input)' : ''}`, `${nextFeedState.manual && pj ? (prefs.lockedSchedule ? 'Scheduled ' : 'Projected ') + formatClock(new Date(pj)) + ' · ' : ''}${prefs.lockedSchedule && !nextFeedState.manual ? 'Locked schedule · ' : ''}Start ${side}${clock}`, nextFeedState.manual ? '✎ Edit' : prefs.lockedSchedule ? '🔒 Locked' : 'Reminder on');
       } else {
         const over = Math.floor(-diff / 60000);
         const pj2 = nextFeedState.manual && window.projectedNextFeedMs ? window.projectedNextFeedMs() : null;
@@ -2757,7 +2830,7 @@
         const remText = h > 0 ? `${h}h ${m}m` : `${m}m`;
         subEl.textContent = `Due in ${remText} (${nextFeedState.anchorLabel || 'scheduled'})`;
         clockEl.textContent = `${dueStr}${nextFeedState.manual ? ' (manual)' : ''} • Start ${rec.label}`;
-        { const mb = document.getElementById('nfManualBtn'); if (mb) mb.lastChild.textContent = nextFeedState.manual ? 'Edit time' : 'Set time'; }
+        { const mb = document.getElementById('nfManualBtn'); if (mb) mb.lastChild.textContent = nextFeedState.manual ? 'Edit time' : 'Set time'; } { const lb = document.getElementById('nfLockBtn'); if (lb) { lb.textContent = prefs.lockedSchedule ? '🔒 Locked · Unlock' : '🔓 Lock schedule'; lb.classList.toggle('on', !!prefs.lockedSchedule); } }
         if (nextFeedState.manual && window.projectedNextFeedMs && window.projectedNextFeedMs()) subEl.textContent += ` · projected ${formatClock(new Date(window.projectedNextFeedMs()))}`;
       } else {
         const overdueMins = Math.floor(Math.abs(diffMs) / 60000);
@@ -3112,38 +3185,40 @@
     }
     ['touchend', 'click'].forEach((evt) => document.addEventListener(evt, unlockSpeech, { passive: true }));
 
-    /* ---- Rishi's personality: varied, warm, fun lines with mood-based delivery ---- */
+    /* ---- Raj: the feeding buddy's personality — warm, playful, a little nerdy; original lines, mood-based delivery ---- */
     const PERSONA = [
-      [/^(okay, )?starting (left|right) side\.?$/i, (m) => ({ mood: 'happy', lines: m[2].toLowerCase() === 'left' ? [
-        'Achha, left side it is! Let’s go.', 'Left side, starting now. Happy feeding!', 'Okay, left side timer is running. Relax, I’ve got the clock.', 'Left side! Baby is ready, and so am I.'
-      ] : [
-        'Achha, right side it is! Let’s go.', 'Right side, starting now. Happy feeding!', 'Okay, right side timer is running. Sit back, I’ve got this.', 'Right side! Baby is ready, and so am I.'
-      ] })],
+      [/^(okay, )?starting (left|right) side\.?$/i, (m) => { const S = m[2].toLowerCase(); return { mood: 'happy', lines: [
+        `${S[0].toUpperCase() + S.slice(1)} side, starting now. Timer is running, I’m watching it like a hawk.`,
+        `Okay! ${S[0].toUpperCase() + S.slice(1)} side. Lab notes: baby looks very motivated today.`,
+        `Achha, ${S} side it is. Relax, I’ve got the numbers covered.`,
+        `${S[0].toUpperCase() + S.slice(1)} side, go! Honestly, this is the best part of my day.`,
+        `Starting the ${S} side. Experiment number “yummy” has begun.`
+      ] }; }],
       [/^switching to (left|right) side\.?$/i, (m) => ({ mood: 'happy', lines: [
-        `Over to the ${m[1]} side. Smooth move!`, `Switching to the ${m[1]} side. Nice and easy.`, `${m[1][0].toUpperCase() + m[1].slice(1)} side now. You’re doing great!`
+        `Over to the ${m[1]} side. Very smooth. Ten out of ten.`, `Switching to ${m[1]}. Perfect symmetry, I love it.`, `${m[1][0].toUpperCase() + m[1].slice(1)} side now. You make this look easy, I promise you.`, `And… switch! ${m[1][0].toUpperCase() + m[1].slice(1)} side. Textbook.`
       ] })],
-      [/^(okay, )?paused\.?$/i, () => ({ mood: 'calm', lines: ['Paused. Take your time, no tension.', 'Okay, paused. I’ll wait right here.', 'Pausing. Burp break, maybe?'] })],
-      [/^resum(ing|e)/i, () => ({ mood: 'happy', lines: ['And we’re back! Resuming now.', 'Okay, the timer is running again.', 'Resuming. Let’s continue, slowly slowly.'] })],
-      [/^restarting this side/i, () => ({ mood: 'calm', lines: ['Restarting this side. Fresh start!', 'Okay, this side starts again from zero.'] })],
+      [/^(okay, )?paused\.?$/i, () => ({ mood: 'calm', lines: ['Paused. Take your time, I’m not going anywhere.', 'Okay, paused. Burp break? Excellent science.', 'Pausing. I will just… quietly wait here. Like a good timer.'] })],
+      [/^resum(ing|e)/i, () => ({ mood: 'happy', lines: ['And we’re back! Resuming now.', 'Timer running again. I missed it, honestly.', 'Resuming. Slowly slowly, no rush.'] })],
+      [/^restarting this side/i, () => ({ mood: 'calm', lines: ['Restarting this side. Fresh data, fresh start.', 'Okay, back to zero on this side.'] })],
       [/^feed logged\. well done/i, () => ({ mood: 'excited', lines: [
-        'Feed logged. Shabash! Great job.', 'All done! The feed is saved. Well done, mama.', 'Logged it! Baby is happy, and you are a superstar.', 'Done and saved. Very good, very good!'
+        'Feed logged! Shabash! That was a statistically excellent feed.', 'Saved! Honestly, mama, you are a superstar. I’m a little emotional.', 'All done and logged. Baby is happy, data is happy, I am happy.', 'Logged it! If there was a trophy for this, you would win it. Every time.', 'Done! Another beautiful data point for the chart.'
       ] })],
-      [/^feed logged automatically/i, () => ({ mood: 'happy', lines: ['I logged that feed for you automatically. No need to thank me!', 'Feed saved automatically. One less thing to worry about.'] })],
+      [/^feed logged automatically/i, () => ({ mood: 'happy', lines: ['I logged that feed for you automatically. Don’t mention it. Okay, you can mention it a little.', 'Feed saved automatically. One less thing on your plate.'] })],
       [/^15 minutes\. switch(?:ing)? to (left|right)/i, (m) => ({ mood: 'excited', lines: [
-        `Fifteen minutes done! Time to switch to the ${m[1]} side.`, `Ding ding! Fifteen minutes. Let’s switch to the ${m[1]} side.`, `Wah, fifteen minutes already! ${m[1][0].toUpperCase() + m[1].slice(1)} side next.`
+        `Fifteen minutes done! Time to switch to the ${m[1]} side.`, `Ding ding! Fifteen minutes. ${m[1][0].toUpperCase() + m[1].slice(1)} side, please.`, `Wah, fifteen minutes already! Time flies when you’re cute. ${m[1][0].toUpperCase() + m[1].slice(1)} side next.`
       ] })],
-      [/^both sides done/i, () => ({ mood: 'excited', lines: ['Both sides done! Tap done whenever baby is finished.', 'Wah, both sides complete! Log it when you’re ready.'] })],
+      [/^both sides done/i, () => ({ mood: 'excited', lines: ['Both sides done! Tap done whenever baby is finished.', 'Both sides complete! Full marks. Log it when you’re ready.'] })],
       [/^time for baby's next feed\. recommended side is (left|right)/i, (m) => ({ mood: 'happy', lines: [
-        `Arre, it’s feeding time! Start with the ${m[1].toLowerCase()} side.`, `Baby’s next feed is due now. ${m[1]} side first, okay?`, `Hungry baby alert! Let’s begin on the ${m[1].toLowerCase()} side.`
+        `Arre, feeding time! My calculations say: ${m[1].toLowerCase()} side first.`, `Baby’s next feed is due now. ${m[1]} side to start, okay?`, `Hungry baby alert! The ${m[1].toLowerCase()} side is up.`
       ] })],
-      [/^time for mom's (.+?)\.?$/i, (m) => ({ mood: 'calm', lines: [`Gentle reminder, it’s time for mom’s ${m[1]}.`, `Medicine time! Mama, please take your ${m[1]}.`, `Don’t forget, mom’s ${m[1]} is due now.`] })],
-      [/^ai voice on/i, () => ({ mood: 'excited', lines: ['Namaste! AI voice is on. I’m here to help.', 'Hello hello! I’m switched on and ready.', 'Hi! Your feeding buddy is back.'] })],
-      [/^okay, next feed in (.+?) hours/i, (m) => ({ mood: 'happy', lines: [`Okay! Next feed in ${m[1]} hours. I’ll remind you.`, `Done. Next feed set for ${m[1]} hours from now. Rest a little!`] })],
-      [/^alarm stopped/i, () => ({ mood: 'calm', lines: ['Alarm stopped. Peace and quiet!', 'Okay, alarm off.'] })],
-      [/^night mode on/i, () => ({ mood: 'calm', lines: ['Night mode on. Nice and cozy.', 'Lights down. Night mode on.'] })],
-      [/^day mode on/i, () => ({ mood: 'happy', lines: ['Day mode on. Good morning, sunshine!', 'Bright and fresh. Day mode on.'] })]
+      [/^time for mom's (.+?)\.?$/i, (m) => ({ mood: 'calm', lines: [`Gentle reminder, mama. It’s time for your ${m[1]}.`, `Vitamin time! Your ${m[1]}, please. Doctor Raj’s orders. I’m not a doctor.`, `Don’t forget your ${m[1]}. You take care of baby, I take care of reminding you.`] })],
+      [/^ai voice on/i, () => ({ mood: 'excited', lines: ['Namaste! It’s Raj. I’m on, and I’m very excited about it.', 'Hello hello! Raj here. Your feeding buddy is back.', 'Hi! Raj reporting for duty. Timers ready, jokes ready.'] })],
+      [/^okay, next feed in (.+?) hours/i, (m) => ({ mood: 'happy', lines: [`Okay! Next feed in ${m[1]} hours. I’ll remind you, promise.`, `Done. ${m[1]} hours from now. Go rest a little, I’ll keep watch.`] })],
+      [/^alarm stopped/i, () => ({ mood: 'calm', lines: ['Alarm stopped. Ah, peace and quiet.', 'Okay, alarm off. Sorry about the noise.'] })],
+      [/^night mode on/i, () => ({ mood: 'calm', lines: ['Night mode on. I’ll whisper.', 'Lights down. Cozy mode activated.'] })],
+      [/^day mode on/i, () => ({ mood: 'happy', lines: ['Day mode on. Good morning, sunshine!', 'Bright and fresh. Day mode on. Coffee for mama?'] })]
     ];
-    const MOODS = { excited: { rate: 1.04, pitch: 1.12, volume: 1 }, happy: { rate: 1.0, pitch: 1.05, volume: 1 }, calm: { rate: 0.94, pitch: 1.0, volume: 0.95 }, plain: { rate: 1, pitch: 1, volume: 1 } };
+    const MOODS = { excited: { rate: 1.07, pitch: 1.16, volume: 1 }, happy: { rate: 1.02, pitch: 1.08, volume: 1 }, calm: { rate: 0.95, pitch: 1.02, volume: 0.95 }, plain: { rate: 1, pitch: 1, volume: 1 } };
     const lastLineFor = {};
     function personaLine(phrase) {
       for (const [re, make] of PERSONA) {
@@ -4359,6 +4434,7 @@
         }],
         ['Set Clock alarm', () => sendLastFeedToShortcut(), 'btn-sage']
       ]);
+      setTimeout(() => offerNextFeedChoice(feed), 400);
     }
 
     let bothDoneAtMs = null;
@@ -4426,6 +4502,7 @@
         persistSessionToCloud(true); renderAll();
         showToast('Feed reopened. Tap Resume to continue.');
       }]], 12000);
+      setTimeout(() => offerNextFeedChoice(feed), 400);
     }
 
     /* ---- #7 Smart next-feed interval from baby's own pattern ---- */
@@ -4527,7 +4604,7 @@
     window.openManualNextFeed = function () {
       const base = nextFeedState.targetTimestampMs && nextFeedState.targetTimestampMs > Date.now() ? nextFeedState.targetTimestampMs : Date.now() + effectiveIntervalMins() * 60000;
       document.getElementById('mnfTime').value = hhmm(base);
-      const pj0 = projectedNextFeedMs(); document.getElementById('mnfProjLine').textContent = pj0 ? `Projected by the app: ${formatClock(new Date(pj0))} (last feed start + ${fmtMins(effectiveIntervalMins())})` : 'No projection yet — log a feed first.';
+      const pj0 = projectedNextFeedMs(); document.getElementById('mnfProjLine').textContent = pj0 ? `${prefs.lockedSchedule ? 'Locked schedule' : 'Projected by the app'}: ${formatClock(new Date(pj0))}${prefs.lockedSchedule ? '' : ` (last feed start + ${fmtMins(effectiveIntervalMins())})`}` : 'No projection yet — log a feed first.';
       document.getElementById('mnfStep1').classList.remove('hidden');
       document.getElementById('mnfStep2').classList.add('hidden');
       const editing = !!(nextFeedState.manual && nextFeedState.targetTimestampMs);
@@ -4588,6 +4665,7 @@
     function projectedNextFeedMs() {
       const running = activeSession && activeSession.hasStarted && activeSession.sessionStartMs;
       const last = running ? activeSession.sessionStartMs : (feeds.length ? Math.max(...feeds.map(feedStartMs)) : null);
+      if (prefs.lockedSchedule && window.lockedNextTarget) return window.lockedNextTarget();
       return last ? last + effectiveIntervalMins() * 60000 : null;
     }
     window.projectedNextFeedMs = projectedNextFeedMs;
@@ -4596,7 +4674,7 @@
     window.useProjectedNextFeed = function () {
       const pj = projectedNextFeedMs(); if (!pj) return;
       const prevT = nextFeedState.targetTimestampMs;
-      scheduleNextFeedAt(pj, 'from session start');
+      scheduleNextFeedAt(pj, prefs.lockedSchedule ? 'locked schedule' : 'from session start');
       persistSessionToCloud(true);
       window.closeModal('manualNfModal');
       renderAll(); if (typeof renderToday === 'function') renderToday();
@@ -4604,6 +4682,281 @@
         scheduleNextFeedAt(prevT, 'manual input'); persistSessionToCloud(true); renderAll(); if (typeof renderToday === 'function') renderToday();
       }]], 10000);
     };
+
+    /* ---- After a feed: follow this feed, or keep the schedule ---- */
+    const PREFEED_KEY = 'nurturelog_prefeed_v1';
+    function snapshotPreFeedSchedule() {
+      try {
+        if (typeof buildPlan !== 'function' || babyAgeDays() == null) return;
+        const p = buildPlan(planBand(babyAgeDays()), planSettings(), babyPatternStats(), Date.now(), { ignoreLock: true });
+        const mins = [...new Set(p.items.filter((x) => x.kind === 'feed' && x.predicted && !x.due).map((x) => { const d = new Date(x.t); return Math.round((d.getHours() * 60 + d.getMinutes()) / 5) * 5 % 1440; }))].sort((a, b) => a - b);
+        if (mins.length >= 3) localStorage.setItem(PREFEED_KEY, JSON.stringify({ mins, at: Date.now() }));
+      } catch (e) {}
+    }
+    const _startSide = window.startSide;
+    window.startSide = function () { if (!activeSession.hasStarted && !prefs.lockedSchedule) snapshotPreFeedSchedule(); return _startSide.apply(this, arguments); };
+
+    let choiceTimer = null;
+    function offerNextFeedChoice(feed) {
+      if (!feed || !prefs.nextFeedEnabled) return;
+      const followMs = feedStartMs(feed) + effectiveIntervalMins() * 60000;
+      let keepMs = null, keepMins = null;
+      if (prefs.lockedSchedule) keepMs = window.lockedNextTarget ? window.lockedNextTarget() : null;
+      else {
+        let snap = null; try { snap = JSON.parse(localStorage.getItem(PREFEED_KEY)); } catch (e) {}
+        if (snap && Date.now() - snap.at < 6 * 36e5) {
+          keepMins = snap.mins;
+          const saved = prefs.lockedSchedule; prefs.lockedSchedule = { mins: keepMins, at: snap.at };
+          keepMs = window.lockedNextTarget(); prefs.lockedSchedule = saved; if (!saved) delete prefs.lockedSchedule;
+        }
+      }
+      if (!keepMs || Math.abs(keepMs - followMs) < 10 * 60000) return; // nothing to choose between
+      const el = document.getElementById('nextChoice');
+      const fmt = (ms) => formatClock(new Date(ms));
+      const gapKeep = Math.round((keepMs - feedStartMs(feed)) / 60000);
+      document.getElementById('ncText').textContent = `This feed started at ${fmt(feedStartMs(feed))}. When should the next one be?`;
+      document.getElementById('ncFollowTime').textContent = fmt(followMs);
+      document.getElementById('ncFollowSub').textContent = `${fmtMins(effectiveIntervalMins())} after this feed${prefs.lockedSchedule ? ' · unlocks the schedule' : ''}`;
+      document.getElementById('ncKeepTime').textContent = fmt(keepMs);
+      document.getElementById('ncKeepSub').textContent = `${prefs.lockedSchedule ? 'Locked schedule' : 'Original schedule · locks it'} · ${fmtMins(gapKeep)} after this feed`;
+      const cur = prefs.lockedSchedule ? 'keep' : 'follow';
+      document.getElementById('ncFollow').classList.toggle('current', cur === 'follow');
+      document.getElementById('ncKeep').classList.toggle('current', cur === 'keep');
+      document.getElementById('ncFollow').onclick = () => {
+        if (prefs.lockedSchedule) delete prefs.lockedSchedule;
+        scheduleNextFeedAt(followMs, 'from session start');
+        persistSessionToCloud(true); renderAll(); if (typeof renderFeedPlan === 'function') renderFeedPlan();
+        hideNextFeedChoice(); showToast(`Next feed ${fmt(followMs)} — following this feed`);
+      };
+      document.getElementById('ncKeep').onclick = () => {
+        if (!prefs.lockedSchedule && keepMins) prefs.lockedSchedule = { mins: keepMins, at: Date.now() };
+        scheduleNextFeedAt(keepMs, 'locked schedule');
+        persistSessionToCloud(true); renderAll(); if (typeof renderFeedPlan === 'function') renderFeedPlan();
+        hideNextFeedChoice(); showToast(`Next feed ${fmt(keepMs)} — keeping the schedule 🔒`);
+      };
+      el.classList.remove('hidden');
+      clearTimeout(choiceTimer); choiceTimer = setTimeout(hideNextFeedChoice, 90000);
+    }
+    window.offerNextFeedChoice = offerNextFeedChoice;
+    function hideNextFeedChoice() { const el = document.getElementById('nextChoice'); if (el) el.classList.add('hidden'); clearTimeout(choiceTimer); }
+    window.hideNextFeedChoice = hideNextFeedChoice;
+
+    /* ---- Nursing screen: rotating insights, night stay-awake tips, the occasional walking baby ---- */
+    const NM_TRIVIA = [
+      ['👃', 'Newborns can recognise their mother’s smell within the first days of life.'],
+      ['🍒', 'On day one a newborn’s stomach is tiny — about the size of a cherry. It grows fast.'],
+      ['👀', 'Newborns see best at about 20–30 cm — roughly the distance to your face while nursing.'],
+      ['🥛', 'Milk changes during a feed: the milk later in the feed is richer in fat.'],
+      ['🔁', 'Supply follows demand — the more milk is removed, the more the body makes.'],
+      ['🤲', 'Hands to mouth, lip smacking and rooting are early hunger cues. Crying comes late.'],
+      ['😚', 'The rooting reflex makes babies turn toward a touch on the cheek — built-in GPS for feeding.'],
+      ['🫶', 'Skin-to-skin contact helps babies keep warm and settle their breathing and heartbeat.'],
+      ['📈', 'Growth spurts bring extra-hungry days. They pass in a few days.'],
+      ['🫧', 'A quick burp when switching sides can help a baby who gulps air.'],
+      ['🎶', 'Babies already know your voice from the womb — humming while feeding is comforting for them.'],
+      ['💤', 'Waking at night to feed is normal for the first months.']
+    ];
+    const NM_NIGHT = [
+      ['🪑', 'Feeling sleepy? Sit upright in bed or a firm chair — avoid the sofa or a soft armchair.'],
+      ['🛏️', 'Before you start, move pillows and blankets away from baby, just in case you doze.'],
+      ['💡', 'Keep a small warm light on — enough to see baby’s face without waking everyone up.'],
+      ['💧', 'Sip cold water. It helps you stay alert, and you need the fluids anyway.'],
+      ['🎵', 'Talk or hum softly to baby. Your voice keeps you both present.'],
+      ['🙆‍♀️', 'Roll your shoulders slowly and circle your ankles while baby feeds.'],
+      ['🌬️', 'Try a few breaths: in for 4, out for 6. Calm, but awake.'],
+      ['🔢', 'Count baby’s swallows for one minute — it keeps your mind busy.'],
+      ['📝', 'Plan the next steps: burp, diaper if needed, then back to the bassinet.'],
+      ['🛌', 'If you fall asleep while feeding, put baby back in their own sleep space as soon as you wake.'],
+      ['🤝', 'On the hard nights, ask your partner to check on you during the feed.'],
+      ['🎙️', 'Hands busy? Say “pause” or “switch” — Voice can do it for you.']
+    ];
+    const isNightNow = () => { const h = new Date().getHours(); return h >= 21 || h < 6; };
+    function nmDataInsights() {
+      const out = [], now = Date.now();
+      try {
+        const t0 = dayBounds(getTodayISO())[0];
+        const starts = feeds.map(feedStartMs).sort((a, b) => b - a);
+        const today = starts.filter((t) => t >= t0).length;
+        out.push(['🍼', `This is feed #${today + 1} today.`]);
+        const cur = activeSession.sessionStartMs || now, prev = starts.find((t) => t < cur - 5 * 60000);
+        if (prev) out.push(['⏱️', `This feed started ${fmtMins(Math.round((cur - prev) / 60000))} after the last one.`]);
+        const wk = feeds.filter((f) => feedStartMs(f) > now - 7 * 864e5);
+        if (wk.length >= 3) {
+          const avg = wk.reduce((s, f) => s + ((f.leftDurationSec || 0) + (f.rightDurationSec || 0)), 0) / wk.length / 60;
+          out.push(['⌛', `Feeds lately last about ${Math.round(avg)} minutes, both sides together.`]);
+          const L = wk.reduce((s, f) => s + (f.leftDurationSec || 0), 0), Rr = wk.reduce((s, f) => s + (f.rightDurationSec || 0), 0);
+          if (L + Rr > 0) { const lp = Math.round(L / (L + Rr) * 100); out.push(['↔️', `This week: left ${lp}% · right ${100 - lp}% of nursing time.${Math.abs(lp - 50) <= 10 ? ' Nicely balanced.' : ' Starting on the ' + (lp < 50 ? 'left' : 'right') + ' next time evens it out.'}`]); }
+        }
+        const st = typeof babyPatternStats === 'function' ? babyPatternStats() : null;
+        const days = typeof babyAgeDays === 'function' ? babyAgeDays() : null;
+        if (st && st.feedsPerDay) { const band = days != null ? planBand(days) : null; out.push(['📊', `About ${st.feedsPerDay.toFixed(1)} feeds a day lately${band ? (st.feedsPerDay >= band.feeds[0] && st.feedsPerDay <= band.feeds[1] ? ` — right in the ${band.feeds[0]}–${band.feeds[1]} range for age.` : '.') : '.'}`]); }
+        if (st && st.nightStretch) out.push(['🌙', `Longest night stretch lately: ${fmtMins(st.nightStretch)}.`]);
+        const dz = events.filter((e) => e.type === 'diaper' && e.ts >= t0);
+        if (dz.length) out.push(['🧷', `Diapers today: ${dz.filter((e) => e.data.kind !== 'Dirty').length} wet · ${dz.filter((e) => e.data.kind !== 'Wet').length} dirty.`]);
+        if (days != null) {
+          const name = profile.name || 'Baby';
+          out.push(['🎂', `${name} is ${days} day${days === 1 ? '' : 's'} old today.`]);
+          const toMonth = 30 - (days % 30); if (days < 365 && toMonth <= 7) out.push(['🎉', `${toMonth} day${toMonth === 1 ? '' : 's'} until ${name} turns ${Math.floor(days / 30) + 1} month${Math.floor(days / 30) ? 's' : ''}!`]);
+        }
+        const total = feeds.length + 1; if (total % 25 === 0 || total === 10) out.push(['🏅', `Feed number ${total} logged in NurtureLog. That’s a lot of love.`]);
+        if (typeof nextVitSlot === 'function') { const nv = nextVitSlot(); if (nv) out.push(['💊', `Next for mom: ${nv.slot.label} at ${formatClock(new Date(nv.t))}.`]); }
+        if (typeof buildPlan === 'function' && days != null) {
+          const p = buildPlan(planBand(days), planSettings(), babyPatternStats());
+          out.push(['😴', `Mom’s planned sleep in the next 24 hours: ${fmtMins(Math.round(p.sleepMin))}.`]);
+        }
+        const g = events.filter((e) => e.type === 'growth' && e.data && e.data.weightKg).sort((a, b) => a.ts - b.ts);
+        if (g.length >= 2) { const d = Math.round((g[g.length - 1].data.weightKg - g[0].data.weightKg) * 1000); if (d > 0) out.push(['⚖️', `Weight is up ${d} g since ${fmtDayLabel(dayKey(g[0].ts))}.`]); }
+      } catch (e) {}
+      return out;
+    }
+    let nmLast = '', nmTimer = null, nmCheckAt = 0;
+    function pickInsight() {
+      const night = isNightNow();
+      const r = Math.random();
+      let pool, kind;
+      if (night && r < 0.45) { pool = NM_NIGHT; kind = 'Staying awake'; }
+      else if (r < (night ? 0.8 : 0.62)) { pool = nmDataInsights(); kind = 'Your data'; }
+      else { pool = NM_TRIVIA; kind = 'Did you know?'; }
+      if (!pool.length) { pool = NM_TRIVIA; kind = 'Did you know?'; }
+      let it, g = 0; do { it = pool[Math.floor(Math.random() * pool.length)]; } while (it[1] === nmLast && g++ < 6);
+      nmLast = it[1];
+      return { ico: it[0], text: it[1], kind };
+    }
+    window.nmNextInsight = function (manual) {
+      const box = document.getElementById('nmInsight'); if (!box) return;
+      let it = pickInsight();
+      // gentle silent check-in about every 10 minutes during night feeds
+      if (!manual && isNightNow() && Date.now() >= nmCheckAt && activeSession.hasStarted && Date.now() - (activeSession.sessionStartMs || Date.now()) > 8 * 60000) {
+        it = { ico: '👋', text: 'Still with us? Tap here. If you’re fading, sit up and take a sip of water.', kind: 'Check-in' };
+        nmCheckAt = Date.now() + 10 * 60000; box.classList.add('checkin');
+      } else box.classList.remove('checkin');
+      box.classList.remove('in'); void box.offsetWidth;
+      document.getElementById('nmInsightIco').textContent = it.ico;
+      document.getElementById('nmInsightKind').textContent = it.kind;
+      document.getElementById('nmInsightText').textContent = it.text;
+      box.classList.add('in');
+      clearTimeout(nmTimer); nmTimer = setTimeout(() => window.nmNextInsight(false), 28000 + Math.random() * 20000);
+    };
+
+    // A little walking baby: original SVG, shows up now and then, never during alarms
+    const BABY_SVG = (onesie) => `<svg viewBox="0 0 60 80" width="54" height="72" class="bb">
+      <g class="bb-body">
+        <ellipse cx="30" cy="77" rx="14" ry="2.5" fill="rgba(0,0,0,.12)"/>
+        <g class="bb-leg l"><rect x="22" y="55" width="7" height="14" rx="3.5" fill="#f5c9a8"/><ellipse cx="25" cy="70" rx="5" ry="3" fill="#fff"/></g>
+        <g class="bb-leg r"><rect x="31" y="55" width="7" height="14" rx="3.5" fill="#f5c9a8"/><ellipse cx="35" cy="70" rx="5" ry="3" fill="#fff"/></g>
+        <path d="M17 42 Q30 34 43 42 L45 58 Q30 64 15 58 Z" fill="${onesie}"/>
+        <circle cx="30" cy="50" r="2" fill="#fff" opacity=".8"/>
+        <g class="bb-arm l"><rect x="10" y="41" width="6" height="13" rx="3" fill="#f5c9a8" transform="rotate(20 13 42)"/></g>
+        <g class="bb-arm r"><rect x="44" y="41" width="6" height="13" rx="3" fill="#f5c9a8" transform="rotate(-20 47 42)"/></g>
+        <circle cx="30" cy="24" r="16" fill="#f8d4b6"/>
+        <path d="M27 9 q3 -5 6 0" stroke="#7a5a48" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M22 24 q2.5 2.5 5 0 M33 24 q2.5 2.5 5 0" stroke="#4a3a34" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <circle cx="20" cy="29" r="2.6" fill="#f3a3a0" opacity=".7"/><circle cx="40" cy="29" r="2.6" fill="#f3a3a0" opacity=".7"/>
+        <path d="M27 31 q3 2.5 6 0" stroke="#c96a6a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      </g></svg>`;
+    // Crawling pose (side view, facing right)
+    const BABY_CRAWL_SVG = (onesie) => `<svg viewBox="0 0 90 60" width="76" height="51" class="bb bb-crawl">
+      <ellipse cx="45" cy="57" rx="28" ry="2.5" fill="rgba(0,0,0,.12)"/>
+      <g class="bc-body">
+        <g class="bc-limb bl"><rect x="22" y="36" width="7" height="17" rx="3.5" fill="#f5c9a8"/><ellipse cx="25" cy="53" rx="5" ry="2.6" fill="#fff"/></g>
+        <g class="bc-limb fa"><rect x="54" y="36" width="6" height="17" rx="3" fill="#f5c9a8"/></g>
+        <ellipse cx="40" cy="34" rx="22" ry="12" fill="${onesie}"/>
+        <circle cx="30" cy="31" r="2" fill="#fff" opacity=".8"/>
+        <g class="bc-limb bl2"><rect x="16" y="36" width="7" height="17" rx="3.5" fill="#efbf9c"/><ellipse cx="19" cy="53" rx="5" ry="2.6" fill="#f3f3f3"/></g>
+        <g class="bc-limb fa2"><rect x="60" y="36" width="6" height="17" rx="3" fill="#efbf9c"/></g>
+        <g class="bc-head">
+          <circle cx="68" cy="22" r="14" fill="#f8d4b6"/>
+          <path d="M64 9 q3 -5 6 0" stroke="#7a5a48" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M70 21 q2.5 2.5 5 0" stroke="#4a3a34" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <circle cx="76" cy="27" r="2.4" fill="#f3a3a0" opacity=".7"/>
+          <path d="M72 30 q2.5 2 5 -.5" stroke="#c96a6a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          <circle cx="55" cy="22" r="2.5" fill="#f3c2a2"/>
+        </g>
+      </g></svg>`;
+    const babyOn = () => true; // random visits always continue; the 👶 button calls or hides one on demand
+    function syncBabyBtn() { const btn = document.getElementById('nmBabyBtn'), st = document.getElementById('nmStage'); if (!btn || !st) return; const vis = !!st.querySelector('.bb-walker:not(.bye)'); btn.classList.toggle('bb-on', vis); btn.setAttribute('aria-pressed', String(vis)); btn.setAttribute('aria-label', vis ? 'Hide the baby' : 'Show the baby'); }
+    window.toggleNmBaby = function () {
+      const stage = document.getElementById('nmStage'); if (!stage) return;
+      const live = stage.querySelectorAll('.bb-walker:not(.bye)');
+      if (live.length) { live.forEach((w) => { w.classList.add('bye'); setTimeout(() => { w.remove(); syncBabyBtn(); }, 480); }); }
+      else nmMaybeWalk(true);
+      syncBabyBtn();
+    };
+    let nmWalkAt = 0;
+    function nmMaybeWalk(force) {
+      const stage = document.getElementById('nmStage'); if (!stage) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (activeAlarmType || stage.childElementCount || (!force && Date.now() < nmWalkAt)) return;
+      nmWalkAt = Date.now() + (150 + Math.random() * 240) * 1000;
+      if (!force && Math.random() < 0.25) return; // sometimes, not always
+      const colors = ['#a9b8e8', '#f5b2a3', '#b9dccb', '#f2d58c', '#d7c2f0'];
+      const variant = Math.random();
+      const w = document.createElement('div');
+      const rev = Math.random() < 0.5, dur = 14 + Math.random() * 7;
+      const crawl = Math.random() < 0.4;
+      w.className = 'bb-walker' + (rev ? ' rev' : '') + (crawl ? ' crawl' : variant < 0.3 ? ' wave' : '');
+      w.style.animationDuration = (crawl ? dur * 1.35 : dur) + 's';
+      w.innerHTML = (crawl ? BABY_CRAWL_SVG : BABY_SVG)(colors[Math.floor(Math.random() * colors.length)]) + (variant > 0.75 ? '<span class="bb-balloon">' + (isNightNow() ? '🌙' : ['💛', '🎈', '⭐', '💗'][Math.floor(Math.random() * 4)]) + '</span>' : '');
+      stage.appendChild(w);
+      w.addEventListener('animationend', (e) => { if (e.target === w) { w.remove(); syncBabyBtn(); } });
+      setTimeout(() => { w.remove(); syncBabyBtn(); }, (dur * 1.4 + 1) * 1000);
+      syncBabyBtn();
+    }
+    let nmWasOpen = false;
+    setInterval(() => {
+      const nm = document.getElementById('nursingMode');
+      const open = nm && !nm.classList.contains('hidden');
+      if (open && !nmWasOpen) { syncBabyBtn(); nmCheckAt = Date.now() + 10 * 60000; nmWalkAt = Date.now() + (60 + Math.random() * 90) * 1000; window.nmNextInsight(false); }
+      if (!open && nmWasOpen) { clearTimeout(nmTimer); const st = document.getElementById('nmStage'); if (st) st.innerHTML = ''; }
+      nmWasOpen = !!open;
+      if (open) nmMaybeWalk();
+    }, 1500);
+
+    /* ---- Nursing screen: soft particles drifting up while a feed is running ---- */
+    (function () {
+      const cv = document.getElementById('nmParticles'); if (!cv) return;
+      const ctx = cv.getContext('2d');
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+      let parts = [], raf = 0, last = 0, W = 0, H = 0, dpr = 1, alpha = 0;
+      const resize = () => { dpr = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+      const spawn = (initial) => ({ x: Math.random() * W, y: initial ? Math.random() * H : H + 10, r: 1.5 + Math.random() * 4.5, v: 8 + Math.random() * 18, sway: Math.random() * Math.PI * 2, sw: 0.4 + Math.random() * 0.8, a: 0.3 + Math.random() * 0.5, heart: Math.random() < 0.06 });
+      function color() {
+        const css = getComputedStyle(document.body);
+        const side = activeSession.activeSide === 'right' ? '--terracotta' : '--sage';
+        return css.getPropertyValue(side).trim() || '#a9b8e8';
+      }
+      function drawHeart(x, y, s) { ctx.beginPath(); ctx.moveTo(x, y + s * .3); ctx.bezierCurveTo(x, y, x - s, y, x - s, y + s * .35); ctx.bezierCurveTo(x - s, y + s * .8, x, y + s * 1.05, x, y + s * 1.3); ctx.bezierCurveTo(x, y + s * 1.05, x + s, y + s * .8, x + s, y + s * .35); ctx.bezierCurveTo(x + s, y, x, y, x, y + s * .3); ctx.fill(); }
+      function frame(t) {
+        raf = requestAnimationFrame(frame);
+        if (t - last < 33) return; // ~30 fps is plenty, easier on the battery
+        const dt = Math.min(0.1, (t - last) / 1000); last = t;
+        const nm = document.getElementById('nursingMode');
+        const visible = nm && !nm.classList.contains('hidden');
+        const running = visible && activeSession.isRunning && !(reduce && reduce.matches);
+        alpha += ((running ? 1 : 0) - alpha) * Math.min(1, dt * 1.5); // fade in/out smoothly
+        if (!visible || alpha < 0.01 && !running) { ctx.clearRect(0, 0, W, H); if (!visible) { cancelAnimationFrame(raf); raf = 0; } return; }
+        if (cv.clientWidth !== W || cv.clientHeight !== H) resize();
+        const target = Math.round(Math.min(46, W * H / 22000));
+        const fresh = !parts.length;
+        while (parts.length < target) parts.push(spawn(fresh));
+        if (parts.length > target) parts.length = target;
+        ctx.clearRect(0, 0, W, H);
+        const night = document.body.classList.contains('night-mode');
+        ctx.fillStyle = color();
+        for (const p of parts) {
+          p.y -= p.v * dt * (running ? 1 : 0.4); p.sway += dt * p.sw; const x = p.x + Math.sin(p.sway) * 10;
+          if (p.y < -12) Object.assign(p, spawn(false));
+          const fadeTop = Math.min(1, p.y / (H * 0.35));
+          ctx.globalAlpha = p.a * alpha * Math.max(0, fadeTop) * (night ? 0.6 : 0.9);
+          if (p.heart) drawHeart(x, p.y, p.r * 1.3); else { ctx.beginPath(); ctx.arc(x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+        }
+        ctx.globalAlpha = 1;
+      }
+      const start = () => { if (!raf) { resize(); parts = []; last = performance.now(); raf = requestAnimationFrame(frame); } };
+      window.addEventListener('resize', () => { if (raf) resize(); });
+      setInterval(() => { const nm = document.getElementById('nursingMode'); if (nm && !nm.classList.contains('hidden') && activeSession.isRunning) start(); }, 1000);
+      document.addEventListener('visibilitychange', () => { if (document.hidden && raf) { cancelAnimationFrame(raf); raf = 0; } });
+    })();
 
 
     /* ---- Feeding plan: age-based ranges + live next-24h forecast from actual feeds, with mom's sleep ---- */
@@ -4673,7 +5026,7 @@
     }
 
     // Forecast the next 24h from the last real feed (or the feed in progress)
-    function buildPlan(band, set, st, nowMs = Date.now()) {
+    function buildPlan(band, set, st, nowMs = Date.now(), opts = {}) {
       const dayGap = st.dayGap ? clamp(st.dayGap, band.day - 60, band.day + 60) : band.day;
       const longStretch = st.nightStretch ? clamp(st.nightStretch, dayGap, band.maxStretch) : band.night;
       const nightGap = st.nightGap ? clamp(st.nightGap, 90, longStretch) : Math.min(band.later, longStretch);
@@ -4698,6 +5051,22 @@
       if (t == null) { t = nowMs; items.push({ kind: 'feed', t, end: t + fl * 60000, label: 'Feed when baby shows hunger cues', predicted: true }); }
       else items.push({ kind: 'feed', t, end: t + fl * 60000, label: running ? 'Feeding now' : 'Last feed (logged)', actual: true });
       let guard = 0;
+      const locked = prefs.lockedSchedule && !opts.ignoreLock ? prefs.lockedSchedule : null;
+      if (locked) {
+        // Fixed daily routine: feed at the locked clock times no matter when feeds actually start
+        let firstUp = true;
+        lockedSlots(nowMs - 60 * 60000, horizon).forEach((slot) => {
+          if (slotFulfilled(slot)) return;
+          let tt = slot, due = false;
+          if (slot < nowMs) { tt = nowMs; due = true; }
+          if (manualT && firstUp && !running) { tt = manualT; due = false; usedManual = true; }
+          firstUp = false;
+          const nightK = gapAfter(slot).kind;
+          items.push({ kind: 'feed', t: tt, end: tt + fl * 60000, predicted: true, due, locked: true, manual: usedManual && tt === manualT,
+            label: due ? `Due now (scheduled ${ms2clock(slot)})` : (usedManual && tt === manualT) ? `Next feed (manual input · scheduled ${ms2clock(slot)})` : nightK === 'bedtime' ? 'Bedtime feed (locked) — then mom sleeps' : nightK === 'night' ? 'Night feed (locked) — lights low, back to sleep' : 'Scheduled feed (locked)' });
+        });
+        guard = 99;
+      }
       while (guard++ < 40) {
         const g = gapAfter(t);
         if (g.kind === 'bedtime') usedLong.add(g.bed);
@@ -4746,7 +5115,7 @@
       const all = items.concat(sleeps, extras).sort((a, b) => a.t - b.t);
       const sleepMin = sleeps.reduce((s, x) => s + (x.end - x.t) / 60000, 0);
       const longest = Math.max(0, ...sleeps.map((x) => (x.end - x.t) / 60000));
-      return { items: all, extras, feeds: feedsF.filter((x) => x.predicted).length, dayGap, longStretch, nightGap, sleepMin, longest, blocks: sleeps.length, nowMs, horizon, personal };
+      return { items: all, extras, locked: !!locked, feeds: feedsF.filter((x) => x.predicted).length, dayGap, longStretch, nightGap, sleepMin, longest, blocks: sleeps.length, nowMs, horizon, personal };
     }
 
 
@@ -4955,6 +5324,47 @@
     };
     window.planTookVit = function (keys, skipped) { logVitSlot(keys.split(','), !!skipped); };
 
+
+    /* ---- Locked schedule: keep the projected times as a fixed daily routine ---- */
+    function lockedSlots(fromMs, toMs) {
+      const L = prefs.lockedSchedule; if (!L || !L.mins || !L.mins.length) return [];
+      const out = [], d0 = new Date(fromMs); let day = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime() - 864e5;
+      for (let k = 0; k < 4; k++, day += 864e5) L.mins.forEach((m) => { const t = new Date(new Date(day).getFullYear(), new Date(day).getMonth(), new Date(day).getDate(), Math.floor(m / 60), m % 60).getTime(); if (t >= fromMs && t <= toMs) out.push(t); });
+      return out.sort((a, b) => a - b);
+    }
+    function slotFulfilled(slot) {
+      const starts = feeds.map(feedStartMs);
+      if (activeSession && activeSession.hasStarted && activeSession.sessionStartMs) starts.push(activeSession.sessionStartMs);
+      return starts.some((t) => t >= slot - 60 * 60000 && t <= slot + 45 * 60000);
+    }
+    function lockedNextTarget(nowMs = Date.now()) {
+      return lockedSlots(nowMs - 60 * 60000, nowMs + 30 * 36e5).find((t) => !slotFulfilled(t)) || null;
+    }
+    window.lockedNextTarget = lockedNextTarget;
+    window.toggleLockSchedule = function () {
+      const prev = prefs.lockedSchedule || null, prevT = nextFeedState.targetTimestampMs, prevLbl = nextFeedState.anchorLabel, prevManual = nextFeedState.manual;
+      if (prefs.lockedSchedule) {
+        delete prefs.lockedSchedule;
+        const pj = window.projectedNextFeedMs ? window.projectedNextFeedMs() : null;
+        if (pj && !nextFeedState.manual) scheduleNextFeedAt(pj, 'from session start');
+      } else {
+        const days = babyAgeDays(); if (days == null) { showToast('Add baby’s birth date first'); return; }
+        const p = buildPlan(planBand(days), planSettings(), babyPatternStats(), Date.now(), { ignoreLock: true });
+        const mins = [...new Set(p.items.filter((x) => x.kind === 'feed' && x.predicted && !x.due).map((x) => round5(minOfDay(x.t))))].sort((a, b) => a - b);
+        if (mins.length < 3) { showToast('Not enough of a schedule to lock yet'); return; }
+        prefs.lockedSchedule = { mins, at: Date.now() };
+        const lt = lockedNextTarget(); if (lt && !nextFeedState.manual) scheduleNextFeedAt(lt, 'locked schedule');
+      }
+      persistSessionToCloud(true); renderAll(); renderFeedPlan();
+      const on = !!prefs.lockedSchedule;
+      showActionToast(on ? `Schedule locked: ${prefs.lockedSchedule.mins.length} feeds a day at fixed times` : 'Schedule unlocked — times follow actual feeds again', [['Undo', () => {
+        if (prev) prefs.lockedSchedule = prev; else delete prefs.lockedSchedule;
+        if (prevT) { scheduleNextFeedAt(prevT, prevLbl || ''); nextFeedState.manual = !!prevManual; }
+        persistSessionToCloud(true); renderAll(); renderFeedPlan();
+      }]], 10000);
+    };
+    const lockedTimesText = () => (prefs.lockedSchedule ? (() => { const w = hm2m(planSettings().wake) - 60; return prefs.lockedSchedule.mins.slice().sort((a, b) => ((a - w + 1440) % 1440) - ((b - w + 1440) % 1440)); })().map((m) => { const h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}:${String(mm).padStart(2, '0')}${h < 12 ? 'a' : 'p'}`; }).join(' · ') : '');
+
     let planListOpen = false;
     window.togglePlanList = function () { planListOpen = !planListOpen; renderFeedPlan(); };
     const PLAN_ICON = { feed: '🤱', sleep: '😴', meal: '🍽️', vit: '💊', sun: '☀️', move: '🚶‍♀️' };
@@ -5028,6 +5438,12 @@
       const diapersToday = events.filter((e) => e.type === 'diaper' && e.ts >= t0).length;
       const vitDone = VIT_SLOTS.filter((sl) => { const s0 = slotStatusToday(sl.keys); return s0 && s0.done && !s0.skipped; }).length;
       const coming = plan.items.filter((x) => !x.actual && x.end > now);
+      const lockGapWarn = (() => {
+        if (!prefs.lockedSchedule || !lastF) return '';
+        const nf = plan.items.find((x) => x.kind === 'feed' && x.predicted); if (!nf) return '';
+        const gap = (nf.t - lastF) / 60000, lim = band.wake ? 240 : band.maxStretch;
+        return gap > lim ? `<strong class="td-warn">Heads up: that’s ${fmtMins(Math.round(gap))} since the last feed started — feed sooner if baby shows hunger cues.</strong>` : '';
+      })();
       const shortList = coming.slice(0, 6).map(planLi).join('');
       const restList = coming.slice(6).map(planLi).join('');
       // Vitamins
@@ -5048,7 +5464,7 @@
         </div>
         <div class="td-next">
           <div class="summary-card td-tile td-feed"><span class="summary-label">${running ? 'Feeding now' : 'Next feed'}</span>
-            <span class="summary-value tabular-nums">${running ? escapeHTML(activeSession.sessionStartTime || '') : nfT ? ms2clock(nfT) : '—'}</span>
+            <span class="summary-value tabular-nums">${running ? escapeHTML(activeSession.sessionStartTime || '') : nfT ? ms2clock(nfT) : '—'}${prefs.lockedSchedule && !running ? ' <span class="td-lockchip">🔒</span>' : ''}</span>
             <span class="summary-sub">${running ? 'Tap Feed to see the timer' : nfT ? `${inMins(nfT)}${side ? ' · start ' + escapeHTML(side) : ''}${target && nextFeedState.manual ? ` · manual input (projected ${window.projectedNextFeedMs && window.projectedNextFeedMs() ? ms2clock(window.projectedNextFeedMs()) : '—'})` : ''}` : 'Log a feed to start'}</span>
             ${running ? `<button type="button" class="btn btn-sm" onclick="openNursing ? openNursing() : setTab('feed')">Open timer</button>` : `<span class="td-btns"><button type="button" class="btn btn-sm btn-sage" onclick="startRecommendedFeed()">${ic('play')}Start feed</button><button type="button" class="btn btn-sm" onclick="openManualNextFeed()">${ic('clock')}${nextFeedState.manual && target ? 'Edit' : 'Change'}</button></span>`}</div>
           <div class="summary-card td-tile td-vit"><span class="summary-label">Next vitamins</span>
@@ -5063,7 +5479,8 @@
           <span><strong>${vitDone}/${VIT_SLOTS.length}</strong> vitamins</span>
           <span><strong>${diapersToday}</strong> diaper${diapersToday === 1 ? '' : 's'}</span>
         </div>
-        <div class="pl-sub td-coming"><div class="pl-sub-head"><h3>Coming up</h3></div>
+        <div class="pl-sub td-coming"><div class="pl-sub-head"><h3>Coming up</h3><button type="button" id="lockBtn" class="btn btn-sm td-lock ${prefs.lockedSchedule ? 'on' : ''}" onclick="toggleLockSchedule()" aria-pressed="${!!prefs.lockedSchedule}">${prefs.lockedSchedule ? '🔒 Locked · Unlock' : '🔓 Lock schedule'}</button></div>
+          ${prefs.lockedSchedule ? `<p class="td-locked">Fixed daily times: ${lockedTimesText()}. Early or late feeds don’t move them. ${lockGapWarn}</p>` : `<p class="td-locked-off">Times follow actual feeds. Lock to keep them fixed every day.</p>`}
           <ol class="pl-list pl-list-1">${shortList || '<li class="empty-note">Nothing planned yet.</li>'}</ol>
           ${restList ? `<button type="button" class="btn btn-sm pl-toggle" id="planToggle" aria-expanded="${planListOpen}" aria-controls="planList" onclick="togglePlanList()">${planListOpen ? 'Show less' : `Show the rest of the day (${coming.length - 6} more)`}<span class="pl-chev" aria-hidden="true">⌄</span></button>
           <div class="${planListOpen ? '' : 'hidden'}" id="planList"><ol class="pl-list pl-list-1">${restList}</ol>
