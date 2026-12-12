@@ -5990,10 +5990,13 @@
     window.parseHealthDate = parseHealthDate;
     // Text from the Shortcut: "start|end|value; start|end|value; ..." (also accepts new lines)
     function importMomSleepText(text) {
-      const segs = String(text || '').split(/[;\n]+/).map((l) => l.split('|').map((x) => x.trim())).filter((p) => p.length >= 2)
-        .filter((p) => !/in\s*bed|awake/i.test(p[2] || ''))
-        .map((p) => [parseHealthDate(p[0]), parseHealthDate(p[1])]).filter(([a, b]) => a && b && b > a && b - a < 16 * 36e5)
-        .sort((x, y) => x[0] - y[0]);
+      // Some bands (e.g. Xiaomi via Mi Fitness) only write "In Bed" periods — use them when no "Asleep" stages exist
+      const rows = String(text || '').split(/[;\n\r]+/).map((l) => l.split('|').map((x) => x.trim())).filter((p) => p.length >= 2)
+        .map((p) => ({ a: parseHealthDate(p[0]), b: parseHealthDate(p[1]), v: (p[2] || '').toLowerCase() }))
+        .filter((r) => r.a && r.b && r.b > r.a && r.b - r.a < 16 * 36e5);
+      const asleep = rows.filter((r) => !/in\s*bed|awake/.test(r.v));
+      const use = asleep.length ? asleep : rows.filter((r) => /in\s*bed/.test(r.v) || !r.v);
+      const segs = use.map((r) => [r.a, r.b]).sort((x, y) => x[0] - y[0]);
       if (!segs.length) { showToast('No sleep found in that data. Check the Shortcut steps (Settings → Mom’s sleep → How to connect).'); return 0; }
       // merge stages into blocks (gaps up to 15 min count as the same sleep)
       const blocks = [];
