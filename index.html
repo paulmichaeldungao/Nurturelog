@@ -743,6 +743,31 @@
     .push-status[data-state="on"]::before { content: '✓ '; } .push-status[data-state="off"] { color: var(--text-secondary); font-weight: 500; }
     .push-btns { display: flex; flex-wrap: wrap; gap: 8px; }
     .push-note { margin: 0; font-size: .8rem; color: var(--text-muted); }
+    .td-momsleep { gap: 8px; }
+    .ms-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+    .ms-now { margin: 0; font-weight: 600; color: var(--text); font-size: .9rem; }
+    .ms-stats { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .88rem; color: var(--text-secondary); }
+    .ms-stats strong { color: var(--text); }
+    .ms-strip { width: 100%; height: 44px; display: block; }
+    .ms-axis { display: flex; justify-content: space-between; align-items: center; font-size: .75rem; color: var(--text-muted); gap: 8px; }
+    .ms-axis i { display: inline-block; vertical-align: middle; margin: 0 4px 0 8px; }
+    .ms-tip { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--card); border-left: 3px solid var(--c-sleep); font-size: .88rem; color: var(--text); }
+    .ms-src { margin: 0; font-size: .78rem; color: var(--text-muted); }
+    .ms-help summary { cursor: pointer; list-style: none; } .ms-help ol { margin: 6px 0 0; padding-left: 18px; font-size: .86rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 6px; }
+    .ms-help ul { margin: 4px 0 0; padding-left: 16px; } .ms-help code { font-size: .78rem; background: var(--card); padding: 1px 4px; border-radius: 4px; word-break: break-all; }
+    #msImportText { width: 100%; font-family: ui-monospace, monospace; font-size: .8rem; }
+    .td-momsleep .pl-sub-head { flex-wrap: wrap; } .td-momsleep .pl-sub-head h3 { white-space: nowrap; }
+    .td-adapt { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--card); border-left: 3px solid var(--c-move); font-size: .86rem; color: var(--text); }
+    .ms-check { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .86rem; color: var(--text-secondary); }
+    .ms-check > span { margin-right: 4px; font-weight: 600; color: var(--text); }
+    .ms-mood.on { border-color: var(--c-move); background: var(--card); color: var(--text); font-weight: 700; box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-move) 30%, transparent); }
+    .band-dialog { max-height: 88vh; overflow-y: auto; }
+    .band-status { margin: 0 0 6px; padding: 8px 12px; border-radius: 10px; background: var(--card-subtle); border: 1px solid var(--border); font-weight: 600; font-size: .9rem; color: var(--text); }
+    .band-steps { margin: 8px 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: .9rem; color: var(--text-secondary); }
+    .band-steps strong { color: var(--text); } .band-steps ol { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+    .band-steps code { background: var(--card-subtle); padding: 1px 5px; border-radius: 4px; }
+    .band-link { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; } .band-link input { flex: 1; font-size: .8rem; }
+    .linkish { background: none; border: none; padding: 0; color: var(--text); text-decoration: underline; font: inherit; cursor: pointer; }
   </style>
 </head>
 
@@ -1333,6 +1358,47 @@
     </div>
   </div>
 
+  <div id="bandSetupModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bandHeading">
+    <div class="modal-dialog band-dialog">
+      <div class="modal-top"><h3 id="bandHeading" class="modal-heading">⌚ Connect the Mi Band</h3><button type="button" class="close-x" aria-label="Close" onclick="closeModal('bandSetupModal')"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+      <p id="bandStatus" class="band-status"></p>
+      <p class="section-sub">Do this once, on mom’s iPhone (the one with Mi Fitness). The band’s sleep goes Mi Band → Mi Fitness → Apple Health → Shortcut → NurtureLog.</p>
+      <ol class="band-steps">
+        <li><strong>Mi Fitness → Apple Health.</strong> Mi Fitness → <em>Profile</em> → <em>Third-party data</em> → <em>Health</em> → turn on → allow <em>Sleep</em>. Check: Health app → Browse → Sleep shows last night.</li>
+        <li><strong>Sign in here in Safari.</strong> Open this NurtureLog link in Safari on the iPhone and sign in to sync (the Shortcut opens Safari).</li>
+        <li><strong>New Shortcut</strong> “NurtureLog Sleep” with these actions:
+          <ol type="a">
+            <li><em>Find Health Samples</em> → filter <em>Type is Sleep</em>, add filter <em>Start Date is in the last 1 days</em>.</li>
+            <li><em>Repeat with Each</em> (Health Samples).</li>
+            <li>Inside: <em>Text</em> → insert <em>Repeat Item › Start Date</em>, type <code>|</code>, insert <em>Repeat Item › End Date</em>, type <code>|</code>, insert <em>Repeat Item › Value</em>. Tip: tap each date → Date Format → <em>ISO 8601</em> + include time.</li>
+            <li>After <em>End Repeat</em>: <em>Combine Text</em> → Repeat Results → Custom <code>;</code></li>
+            <li><em>URL Encode</em> → Combined Text.</li>
+            <li><em>Text</em> → paste the link below, then insert <em>URL Encoded Text</em> right after it.</li>
+            <li><em>Open URLs</em> → that Text.</li>
+          </ol></li>
+        <li><strong>Run it once.</strong> Safari opens NurtureLog and shows “Imported … sleep blocks”.</li>
+        <li><strong>Make it automatic.</strong> Shortcuts → Automation → + → <em>Time of Day</em> 8:00 AM, Daily → <em>Run Immediately</em> → NurtureLog Sleep. Add a second one at 6:00 PM to pick up naps.</li>
+      </ol>
+      <label class="field-label" for="bandLinkBox">Link for step 3f</label>
+      <div class="band-link"><input id="bandLinkBox" class="input-box" readonly value="https://paulmichaeldungao.github.io/Nurturelog/#momsleep="><button type="button" class="btn btn-ink btn-sm" onclick="copyBandLink()">Copy</button></div>
+      <p class="push-note">Using the Home Screen app instead of Safari? Replace steps e–g with <em>Copy to Clipboard</em> (Combined Text), then tap <strong>⌚ From band</strong> on the Today tab.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="testBandImport()">Test the import</button>
+        <button type="button" class="btn" onclick="closeModal('bandSetupModal'); document.getElementById('msImportText').value=''; document.getElementById('momSleepImportModal').classList.remove('hidden');">Paste data</button>
+        <button type="button" class="btn btn-ink" onclick="closeModal('bandSetupModal')">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="momSleepImportModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="msImportHeading">
+    <div class="modal-dialog">
+      <div class="modal-top"><h3 id="msImportHeading" class="modal-heading">Import mom’s sleep</h3><button type="button" class="close-x" aria-label="Close" onclick="closeModal('momSleepImportModal')"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+      <p class="section-sub">Run the “NurtureLog Sleep” Shortcut with Copy to Clipboard, then paste here.</p>
+      <textarea id="msImportText" class="input-box" rows="5" placeholder="2026-12-12T01:10:00+08:00|2026-12-12T03:05:00+08:00|Core; …"></textarea>
+      <div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="closeModal('momSleepImportModal')">Cancel</button><button type="button" class="btn btn-ink" onclick="importMomSleepFromBox()">Import</button></div>
+    </div>
+  </div>
+
   <div id="oneSideModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="oneSideHeading">
     <div class="modal-dialog">
       <div class="modal-top">
@@ -1482,6 +1548,7 @@
         <p style="color:var(--text-secondary);">When a feed is paused for 10 minutes, or both sides are done and nobody taps for 10 minutes, the app logs it for you and shows Undo.</p>
       </div>
         <label style="display:flex;gap:12px;align-items:center;font-weight:600;cursor:pointer;margin-top:4px;"><input id="rajTipsLabel" type="checkbox" style="width:22px;height:22px;accent-color:var(--sage);" onchange="if (this.checked !== !!(prefs.rajTips && prefs.spokenReplyOn)) toggleRajTips()" />Raj reads the tips and trivia during feeds (💬 on the nursing screen)</label>
+      <div class="push-box"><h4>⌚ Mom’s sleep from the Mi Band</h4><p class="push-note">Bring the band’s sleep into NurtureLog through Apple Health and a Shortcut (iPhone).</p><div class="push-btns"><button type="button" class="btn btn-sm btn-ink" onclick="closeModal('settingsModal'); openBandSetup()">Set up / check connection</button></div></div>
       <div class="push-box">
         <h4>🔔 Lock-screen reminders</h4>
         <p id="pushStatus" class="push-status" data-state="off">Off for this device.</p>
@@ -3594,7 +3661,8 @@
       growth: { label: 'Growth', icon: 'ruler', color: 'var(--c-growth)' },
       health: { label: 'Health', icon: 'heart', color: 'var(--c-health)' },
       note: { label: 'Milestone', icon: 'star', color: 'var(--c-note)' },
-      med: { label: 'Mom’s meds', icon: 'pill', color: 'var(--c-health)' }
+      med: { label: 'Mom’s meds', icon: 'pill', color: 'var(--c-health)' },
+      momsleep: { label: 'Mom’s sleep', icon: 'moon', color: 'var(--c-sleep)' }
     };
     const VISIBLE_TYPES = ['med', 'diaper', 'pump', 'growth', 'note'];
     const HEALTH_KINDS = ['Medicine', 'Vitamin', 'Temperature', 'Bath', 'Doctor visit', 'Vaccination'];
@@ -3630,6 +3698,7 @@
         case 'bottle': return `${fmtVol(d.ml || 0)} · ${d.kind || 'Breast milk'}`;
         case 'diaper': return d.kind || 'Wet';
         case 'sleep': return e.endMs ? `${fmtDur(e.endMs - e.ts)} · until ${formatClock(new Date(e.endMs))}` : 'In progress';
+        case 'momsleep': return `${fmtDur(e.endMs - e.ts)} · until ${formatClock(new Date(e.endMs))}${d.source === 'health' ? ' · from the band' : ''}`;
         case 'pump': return `L ${toDisplayVol(d.leftMl || 0)} · R ${toDisplayVol(d.rightMl || 0)} · total ${fmtVol((d.leftMl || 0) + (d.rightMl || 0))}`;
         case 'growth': return [d.weightKg ? `${d.weightKg} kg` : '', d.lengthCm ? `${d.lengthCm} cm` : '', d.headCm ? `head ${d.headCm} cm` : ''].filter(Boolean).join(' · ') || 'Measurement';
         case 'health': return d.kind + (d.value ? `: ${d.value}` : '');
@@ -3706,6 +3775,7 @@
         case 'diaper':
           return timeField('actTime', 'Time', ts) + `<div><span class="field-label">Type</span>${seg('actKindSeg', ['Wet', 'Dirty', 'Mixed'], d.kind || 'Wet')}</div>`;
         case 'sleep':
+        case 'momsleep':
           return timeField('actTime', 'Fell asleep', ts) + timeField('actEnd', 'Woke up', e && e.endMs ? e.endMs : Date.now());
         case 'pump':
           return timeField('actTime', 'Time', ts) + `<div class="grid-2">${num('actLeft', `Left (${volUnit()})`, d.leftMl ? toDisplayVol(d.leftMl) : '')}${num('actRight', `Right (${volUnit()})`, d.rightMl ? toDisplayVol(d.rightMl) : '')}</div>`;
@@ -3748,7 +3818,7 @@
         e.data = { ml: fromDisplayVol(amt), kind: segValue('actKindSeg') || 'Breast milk' };
       } else if (type === 'diaper') {
         e.data = { kind: segValue('actKindSeg') || 'Wet' };
-      } else if (type === 'sleep') {
+      } else if (type === 'sleep' || type === 'momsleep') {
         const end = fromLocalInput(val('actEnd'));
         if (!end || end <= ts) { showToast('Wake-up time must be after the start'); return; }
         e.endMs = end;
@@ -4815,6 +4885,7 @@
         const days = typeof babyAgeDays === 'function' ? babyAgeDays() : null;
         if (st && st.feedsPerDay) { const band = days != null ? planBand(days) : null; out.push(['📊', `About ${st.feedsPerDay.toFixed(1)} feeds a day lately${band ? (st.feedsPerDay >= band.feeds[0] && st.feedsPerDay <= band.feeds[1] ? ` — right in the ${band.feeds[0]}–${band.feeds[1]} range for age.` : '.') : '.'}`]); }
         if (st && st.nightStretch) out.push(['🌙', `Longest night stretch lately: ${fmtMins(st.nightStretch)}.`]);
+        if (typeof momSleepIn === 'function' && momSleeps().some((e) => e.endMs > now - 864e5)) { const ms = momSleepIn(now - 864e5, now); out.push(['😴', `Mom slept ${fmtMins(Math.round(ms))} in the last 24 hours.${ms < 360 ? ' Grab a nap when you can.' : ''}`]); }
         const dz = events.filter((e) => e.type === 'diaper' && e.ts >= t0);
         if (dz.length) out.push(['🧷', `Diapers today: ${dz.filter((e) => e.data.kind !== 'Dirty').length} wet · ${dz.filter((e) => e.data.kind !== 'Wet').length} dirty.`]);
         if (days != null) {
@@ -5084,7 +5155,38 @@
     }
 
     // Forecast the next 24h from the last real feed (or the feed in progress)
+
+    /* ---- What mom needs today: actual sleep (band/manual) + her check-in + partner help ---- */
+    function momNeeds(nowMs = Date.now()) {
+      const out = { level: 0, debt: 0, actual: null, state: null, earlyBed: 0, napMax: 90, secondNap: false, noExercise: false, partner: false, reasons: [] };
+      try {
+        if (typeof momSleeps === 'function' && momSleeps().some((e) => e.endMs > nowMs - 30 * 36e5)) { out.actual = momSleepIn(nowMs - 864e5, nowMs); out.debt = Math.max(0, 420 - out.actual); }
+      } catch (e) {}
+      const ms = prefs.momState; if (ms && ms.at && dayKey(ms.at) === dayKey(nowMs)) out.state = ms.v;
+      let lvl = 0;
+      if (out.debt >= 60 || out.state === 'tired') lvl = 1;
+      if (out.debt >= 150 || out.state === 'unwell' || (out.state === 'tired' && out.debt >= 60)) lvl = 2;
+      if (out.state === 'good' && out.debt < 150) lvl = Math.min(lvl, out.debt >= 90 ? 1 : 0);
+      out.level = lvl;
+      if (lvl >= 1) { out.earlyBed = lvl === 2 ? 60 : 30; out.napMax = 120; }
+      if (lvl >= 2) { out.secondNap = true; out.noExercise = true; }
+      if (out.state === 'unwell') out.noExercise = true;
+      out.partner = lvl >= 1 && !!prefs.partnerHelp;
+      if (out.actual != null && out.debt >= 60) out.reasons.push(`slept ${fmtMins(Math.round(out.actual))} in the last 24h`);
+      if (out.state === 'tired') out.reasons.push('feeling tired'); if (out.state === 'unwell') out.reasons.push('not feeling well');
+      return out;
+    }
+    window.momNeeds = momNeeds;
+    window.setMomState = function (v) {
+      prefs.momState = prefs.momState && prefs.momState.v === v && dayKey(prefs.momState.at) === getTodayISO() ? null : { v, at: Date.now() };
+      persistSessionToCloud(true); renderFeedPlan(); if (window.pushSyncSoon) pushSyncSoon(0); if (window.nativeSyncSoon) nativeSyncSoon(0);
+      const msg = { good: 'Love that! Plan stays as is 💪', tired: 'Got it — earlier bedtime and a longer nap added 💜', unwell: 'Take it easy, mama. Rest comes first today 💜' };
+      if (prefs.momState) { showToast(msg[v]); if (prefs.spokenReplyOn) speakText(v === 'good' ? 'Wonderful! Keep going, superstar.' : v === 'tired' ? 'Okay, I have moved things around so you can rest more.' : 'Please rest, mama. I have cleared the schedule for naps.'); }
+    };
+    window.togglePartnerHelp = function () { prefs.partnerHelp = !prefs.partnerHelp; persistSessionToCloud(true); renderFeedPlan(); showToast(prefs.partnerHelp ? 'Partner help on — on tired days they take one night feed' : 'Partner help off'); };
     function buildPlan(band, set, st, nowMs = Date.now(), opts = {}) {
+      const need = opts.ignoreNeeds ? { level: 0, earlyBed: 0, napMax: 90, secondNap: false, noExercise: false, partner: false, reasons: [] } : momNeeds(nowMs);
+      if (need.earlyBed) { const b = (hm2m(set.bed) - need.earlyBed + 1440) % 1440; set = { ...set, bed: `${String(Math.floor(b / 60)).padStart(2, '0')}:${String(b % 60).padStart(2, '0')}` }; }
       const dayGap = st.dayGap ? clamp(st.dayGap, band.day - 60, band.day + 60) : band.day;
       const longStretch = st.nightStretch ? clamp(st.nightStretch, dayGap, band.maxStretch) : band.night;
       const nightGap = st.nightGap ? clamp(st.nightGap, 90, longStretch) : Math.min(band.later, longStretch);
@@ -5141,10 +5243,17 @@
         t = next;
       }
       const feedsF = items.filter((x) => x.kind === 'feed');
-      // Mom's sleep: inside her night window, between feeds; plus one afternoon nap
+      // On tired days a partner can take one night feed (pumped milk) so mom sleeps through it
+      if (need.partner) {
+        const bi = feedsF.findIndex((f) => /Bedtime/.test(f.label));
+        const pf = feedsF.find((f, i) => i > bi && bi >= 0 && /Night feed/.test(f.label));
+        if (pf) { pf.partner = true; pf.label = 'Partner feed — pumped milk; mom sleeps through it'; feedsF[bi].label = 'Bedtime feed — then pump a bottle for the partner feed'; }
+      }
+      const feedsMom = feedsF.filter((f) => !f.partner);
+      // Mom's sleep: inside her night window, between the feeds she does; plus naps
       const sleeps = [];
-      for (let i = 0; i < feedsF.length; i++) {
-        const a = feedsF[i].end + 10 * 60000, b = (i + 1 < feedsF.length ? feedsF[i + 1].t : horizon) - 5 * 60000;
+      for (let i = 0; i < feedsMom.length; i++) {
+        const a = feedsMom[i].end + 10 * 60000, b = (i + 1 < feedsMom.length ? feedsMom[i + 1].t : horizon) - 5 * 60000;
         for (const [bed, wake] of nightsAround(a, set).concat(nightsAround(b, set))) {
           const s = Math.max(a, bed - 15 * 60000, nowMs), e = Math.min(b, wake + 30 * 60000, horizon);
           if (e - s >= 40 * 60000 && !sleeps.some((x) => x.t === s)) sleeps.push({ kind: 'sleep', t: s, end: e });
@@ -5157,23 +5266,36 @@
         const h = new Date(feedsF[i].t).getHours(); if (h < 11 || h > 16 || inNight(feedsF[i].t, set)) continue;
         let s = Math.max(feedsF[i].end + 5 * 60000, nowMs);
         busy.forEach((b) => { if (b.t < s + 40 * 60000 && b.end > s) s = b.end + 5 * 60000; });
-        const e = Math.min(feedsF[i + 1].t - 10 * 60000, s + 90 * 60000);
+        const e = Math.min(feedsF[i + 1].t - 10 * 60000, s + need.napMax * 60000);
         if (e - s >= 40 * 60000 && (!nap || e - s > nap.end - nap.t)) nap = { kind: 'sleep', t: s, end: e, nap: true };
       }
       if (nap && !sleeps.some((x) => x.t < nap.end && x.end > nap.t)) sleeps.push(nap);
+      if (need.secondNap) {
+        let n2 = null;
+        for (let i = 0; i < feedsF.length - 1; i++) {
+          const h = new Date(feedsF[i].t).getHours(); if (h < 8 || h > 10 || inNight(feedsF[i].t, set)) continue;
+          let s = Math.max(feedsF[i].end + 5 * 60000, nowMs);
+          busy.forEach((b) => { if (b.t < s + 40 * 60000 && b.end > s) s = b.end + 5 * 60000; });
+          const e = Math.min(feedsF[i + 1].t - 10 * 60000, s + 90 * 60000);
+          if (e - s >= 40 * 60000 && !sleeps.some((x) => x.t < e && x.end > s) && (!n2 || e - s > n2.end - n2.t)) n2 = { kind: 'sleep', t: s, end: e, nap: true, extra: true };
+        }
+        if (n2) sleeps.push(n2);
+      }
       sleeps.sort((a, b) => a.t - b.t);
-      const move = planMoveWindow(feedsF, busy.concat(sleeps), set, nowMs);
+      const move = need.noExercise ? null : planMoveWindow(feedsF, busy.concat(sleeps), set, nowMs);
       if (move) extras.push(move);
       const bedFeeds = feedsF.filter((f) => /Bedtime|Last feed|Feeding now/.test(f.label) && inNight(f.t + 60 * 60000, set));
+      const firstOfNight = new Set(); const seenNight = new Set();
+      sleeps.filter((x) => !x.nap).forEach((x) => { const k = dayKey(x.t - 12 * 36e5); if (!seenNight.has(k)) { seenNight.add(k); if (x.end - x.t >= 60 * 60000) firstOfNight.add(x); } });
       sleeps.forEach((x) => {
-        const after = bedFeeds.some((f) => x.t - f.end >= 0 && x.t - f.end <= 30 * 60000);
+        const after = firstOfNight.has(x) || bedFeeds.some((f) => x.t - f.end >= 0 && x.t - f.end <= 30 * 60000);
         const nextF = feedsF.find((f) => f.t >= x.end);
-        x.label = x.nap ? 'Mom’s nap — sleep when baby sleeps' : after ? 'Mom’s core sleep — go to bed right after the feed' : nextF && /Bedtime/.test(nextF.label) ? 'Early rest before the bedtime feed' : 'Mom back to sleep';
+        x.label = x.nap ? (x.extra ? 'Extra nap — you need it today' : need.level ? 'Mom’s nap — longer today, phone down' : 'Mom’s nap — sleep when baby sleeps') : (after && need.earlyBed) ? `Mom’s core sleep — early night tonight` : after ? 'Mom’s core sleep — go to bed right after the feed' : nextF && /Bedtime/.test(nextF.label) ? 'Early rest before the bedtime feed' : 'Mom back to sleep';
       });
       const all = items.concat(sleeps, extras).sort((a, b) => a.t - b.t);
       const sleepMin = sleeps.reduce((s, x) => s + (x.end - x.t) / 60000, 0);
       const longest = Math.max(0, ...sleeps.map((x) => (x.end - x.t) / 60000));
-      return { items: all, extras, locked: !!locked, feeds: feedsF.filter((x) => x.predicted).length, dayGap, longStretch, nightGap, sleepMin, longest, blocks: sleeps.length, nowMs, horizon, personal };
+      return { items: all, extras, need, bedUsed: set.bed, locked: !!locked, feeds: feedsF.filter((x) => x.predicted).length, dayGap, longStretch, nightGap, sleepMin, longest, blocks: sleeps.length, nowMs, horizon, personal };
     }
 
 
@@ -5551,7 +5673,9 @@
           <span><strong>${vitDone}/${VIT_SLOTS.length}</strong> vitamins</span>
           <span><strong>${diapersToday}</strong> diaper${diapersToday === 1 ? '' : 's'}</span>
         </div>
+        <div class="pl-sub td-momsleep" id="todayMomSleep"></div>
         <div class="pl-sub td-coming"><div class="pl-sub-head"><h3>Coming up</h3><button type="button" id="lockBtn" class="btn btn-sm td-lock ${prefs.lockedSchedule ? 'on' : ''}" onclick="toggleLockSchedule()" aria-pressed="${!!prefs.lockedSchedule}">${prefs.lockedSchedule ? '🔒 Locked · Unlock' : '🔓 Lock schedule'}</button></div>
+          ${plan.need && plan.need.level ? `<p class="td-adapt">💜 <strong>Adapted for mom</strong>${plan.need.reasons.length ? ` (${escapeHTML(plan.need.reasons.join(', '))})` : ''}: ${[plan.need.earlyBed ? `earlier bedtime ${escapeHTML((() => { const [h, m] = plan.bedUsed.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; })())}` : '', 'longer nap', plan.need.secondNap ? 'an extra morning nap' : '', plan.need.noExercise ? 'rest instead of exercise' : '', plan.items.some((x) => x.partner) ? `partner takes the ${ms2clock(plan.items.find((x) => x.partner).t)} feed` : (prefs.partnerHelp ? '' : '')].filter(Boolean).join(' · ')}.</p>` : ''}
           ${prefs.lockedSchedule ? `<p class="td-locked">Fixed daily times: ${lockedTimesText()}. Early or late feeds don’t move them. ${lockGapWarn}</p>` : `<p class="td-locked-off">Times follow actual feeds. Lock to keep them fixed every day.</p>`}
           <ol class="pl-list pl-list-1">${shortList || '<li class="empty-note">Nothing planned yet.</li>'}</ol>
           ${restList ? `<button type="button" class="btn btn-sm pl-toggle" id="planToggle" aria-expanded="${planListOpen}" aria-controls="planList" onclick="togglePlanList()">${planListOpen ? 'Show less' : `Show the rest of the day (${coming.length - 6} more)`}<span class="pl-chev" aria-hidden="true">⌄</span></button>
@@ -5587,6 +5711,7 @@
         <p class="pl-note">General guidance from the CDC, AAP, NHS and Mayo Clinic. Premature babies, slow weight gain or medical conditions need a plan from your pediatrician. Vitamin doses: follow your doctor or the label.</p>
         </details>`;
       drawPlanFig(plan);
+      if (window.renderMomSleep) window.renderMomSleep();
     }
     setInterval(() => { if (prefs.activeTab === 'today' && document.visibilityState === 'visible') renderToday(); }, 30000);
 
@@ -5838,6 +5963,150 @@
     }
     setInterval(() => pushSyncSoon(0), 120000);
     document.addEventListener('visibilitychange', () => { if (document.hidden) pushSyncSoon(0); });
+
+
+    /* ---- Mom's actual sleep: manual log + import from Apple Health (Mi Band → Mi Fitness → Health → Shortcut) ---- */
+    const momSleeps = () => events.filter((e) => e.type === 'momsleep' && e.endMs).sort((a, b) => a.ts - b.ts);
+    function momSleepIn(fromMs, toMs) {
+      return momSleeps().reduce((s, e) => s + Math.max(0, Math.min(e.endMs, toMs) - Math.max(e.ts, fromMs)), 0) / 60000;
+    }
+    // Accepts ISO 8601 (recommended) and the iPhone's default formats, e.g. "Dec 12, 2026 at 1:10 AM" or "12 Dec 2026 at 01:10"
+    const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+    function parseHealthDate(s) {
+      s = String(s || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim(); if (!s) return NaN;
+      if (/^\d{4}-\d{2}-\d{2}T/.test(s)) { const t = Date.parse(s); if (!isNaN(t)) return t; }
+      const clean = s.replace(/\s+at\s+/i, ' ').replace(/,/g, '');
+      let mm = clean.match(/^([A-Za-z]{3})[a-z]*\.? (\d{1,2}) (\d{4}) (\d{1,2}):(\d{2})(?::(\d{2}))? ?([AaPp][Mm])?/);
+      let d = null;
+      if (mm) d = { mo: MON[mm[1].toLowerCase()], da: +mm[2], y: +mm[3], h: +mm[4], mi: +mm[5], ap: mm[7] };
+      else if ((mm = clean.match(/^(\d{1,2}) ([A-Za-z]{3})[a-z]*\.? (\d{4}) (\d{1,2}):(\d{2})(?::(\d{2}))? ?([AaPp][Mm])?/))) d = { mo: MON[mm[2].toLowerCase()], da: +mm[1], y: +mm[3], h: +mm[4], mi: +mm[5], ap: mm[7] };
+      else if ((mm = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4}) (\d{1,2}):(\d{2})(?::(\d{2}))? ?([AaPp][Mm])?/))) d = { mo: +mm[1] - 1, da: +mm[2], y: +mm[3] < 100 ? 2000 + +mm[3] : +mm[3], h: +mm[4], mi: +mm[5], ap: mm[7] };
+      if (d && d.mo != null) {
+        let h = d.h; if (d.ap) { const pm = /p/i.test(d.ap); if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; }
+        return new Date(d.y, d.mo, d.da, h, d.mi).getTime();
+      }
+      const t = Date.parse(s); return isNaN(t) ? NaN : t;
+    }
+    window.parseHealthDate = parseHealthDate;
+    // Text from the Shortcut: "start|end|value; start|end|value; ..." (also accepts new lines)
+    function importMomSleepText(text) {
+      const segs = String(text || '').split(/[;\n]+/).map((l) => l.split('|').map((x) => x.trim())).filter((p) => p.length >= 2)
+        .filter((p) => !/in\s*bed|awake/i.test(p[2] || ''))
+        .map((p) => [parseHealthDate(p[0]), parseHealthDate(p[1])]).filter(([a, b]) => a && b && b > a && b - a < 16 * 36e5)
+        .sort((x, y) => x[0] - y[0]);
+      if (!segs.length) { showToast('No sleep found in that data. Check the Shortcut steps (Settings → Mom’s sleep → How to connect).'); return 0; }
+      // merge stages into blocks (gaps up to 15 min count as the same sleep)
+      const blocks = [];
+      segs.forEach(([a, b]) => { const last = blocks[blocks.length - 1]; if (last && a - last[1] <= 15 * 60000) last[1] = Math.max(last[1], b); else blocks.push([a, b]); });
+      let added = 0, mins = 0;
+      blocks.filter(([a, b]) => b - a >= 10 * 60000).forEach(([a, b]) => {
+        // replace earlier Health imports that overlap; skip if a manual entry already covers most of it
+        const overl = momSleeps().filter((e) => e.ts < b && e.endMs > a);
+        if (overl.some((e) => (e.data || {}).source !== 'health' && (Math.min(e.endMs, b) - Math.max(e.ts, a)) > 0.5 * (b - a))) return;
+        overl.filter((e) => (e.data || {}).source === 'health').forEach((e) => { events = events.filter((x) => x.id !== e.id); pushDelete('events', e.id); });
+        const rec = { id: 'ms_' + a, type: 'momsleep', ts: a, endMs: b, data: { source: 'health' }, note: '', updatedAt: Date.now() };
+        events.push(rec); pushRecord('events', rec); added++; mins += (b - a) / 60000;
+      });
+      prefs.bandLastImport = Date.now(); persistSessionToCloud(true);
+      sortEvents(); saveLocalFallbackState(); renderAll(); if (typeof renderToday === 'function') renderToday();
+      showToast(added ? `Imported ${added} sleep block${added === 1 ? '' : 's'} (${fmtMins(Math.round(mins))}) from Apple Health` : 'Already up to date');
+      return added;
+    }
+    window.importMomSleepText = importMomSleepText;
+    function checkMomSleepHash() {
+      const h = location.hash || ''; const m = h.match(/^#momsleep=(.*)$/s); if (!m) return;
+      let txt = m[1]; try { txt = decodeURIComponent(txt); } catch (e) {}
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      setTimeout(() => { importMomSleepText(txt); try { window.setTab('today'); } catch (e) {} }, 1200);
+    }
+    window.addEventListener('hashchange', checkMomSleepHash);
+    setTimeout(checkMomSleepHash, 800);
+
+    const SHORTCUT_LINK = 'https://paulmichaeldungao.github.io/Nurturelog/#momsleep=';
+    window.openBandSetup = function () {
+      const st = document.getElementById('bandStatus');
+      if (st) st.textContent = prefs.bandLastImport ? `Connected ✓ Last import: ${fmtDayLabel(dayKey(prefs.bandLastImport))}, ${ms2clock(prefs.bandLastImport)}.` : 'Not connected yet. Follow the steps, then run the Shortcut once.';
+      document.getElementById('bandSetupModal').classList.remove('hidden');
+    };
+    window.copyBandLink = async function () {
+      try { await navigator.clipboard.writeText(SHORTCUT_LINK); showToast('Link copied — paste it into the Shortcut’s Text step'); }
+      catch (e) { const i = document.getElementById('bandLinkBox'); i.focus(); i.select(); showToast('Select the link and tap Copy'); }
+    };
+    window.testBandImport = function () {
+      const n = Date.now(), iso = (t) => new Date(t).toISOString();
+      const had = prefs.bandLastImport;
+      const sample = [[-7.5, -6.2, 'Asleep Core'], [-6.2, -5.9, 'Awake'], [-5.6, -4.1, 'Asleep Deep'], [-3.2, -1.6, 'Asleep REM']].map(([a, b, v]) => `${iso(n + a * 36e5)}|${iso(n + b * 36e5)}|${v}`).join(';');
+      const before = new Set(events.map((e) => e.id));
+      const added = importMomSleepText(sample);
+      const ids = events.filter((e) => !before.has(e.id) && e.type === 'momsleep').map((e) => e.id);
+      events = events.filter((e) => !ids.includes(e.id)); ids.forEach((id) => pushDelete('events', id));
+      if (had) prefs.bandLastImport = had; else delete prefs.bandLastImport;
+      persistSessionToCloud(true); renderAll(); if (typeof renderToday === 'function') renderToday();
+      showToast(added ? 'Test passed ✓ The app can read band data (sample removed). Now run the Shortcut.' : 'Test could not import — please tell Claude what you see.');
+    };
+    window.pasteMomSleep = async function () {
+      if (!prefs.bandLastImport && !momSleeps().some((e) => (e.data || {}).source === 'health')) { window.openBandSetup(); return; }
+      try {
+        const t = await navigator.clipboard.readText();
+        if (t && t.includes('|')) { importMomSleepText(t); return; }
+      } catch (e) {}
+      document.getElementById('msImportText').value = '';
+      document.getElementById('momSleepImportModal').classList.remove('hidden');
+    };
+    window.importMomSleepFromBox = function () { const n = importMomSleepText(document.getElementById('msImportText').value); if (n) window.closeModal('momSleepImportModal'); };
+    window.toggleMomSleeping = function () {
+      if (prefs.momSleepStart) {
+        const a = prefs.momSleepStart, b = Date.now(); delete prefs.momSleepStart;
+        if (b - a >= 5 * 60000) { const rec = { id: 'ms_' + a, type: 'momsleep', ts: a, endMs: b, data: { source: 'manual' }, note: '', updatedAt: Date.now() }; events.push(rec); pushRecord('events', rec); sortEvents(); }
+        showToast(b - a >= 5 * 60000 ? `Good morning, mama! Slept ${fmtMins(Math.round((b - a) / 60000))}` : 'Too short to log');
+      } else { prefs.momSleepStart = Date.now(); showToast('Sleep well, mama 🌙 Tap “Mom’s awake” when you get up.'); }
+      persistSessionToCloud(true); saveLocalFallbackState(); renderAll(); if (typeof renderToday === 'function') renderToday();
+    };
+    window.addMomSleep = function () { if (typeof openActivityModal === 'function') openActivityModal('momsleep'); };
+
+    function renderMomSleep() {
+      const host = document.getElementById('todayMomSleep'); if (!host) return;
+      const now = Date.now(), last24 = momSleepIn(now - 864e5, now);
+      const blocks = momSleeps().filter((e) => e.endMs > now - 864e5);
+      const longest = Math.max(0, ...blocks.map((e) => (Math.min(e.endMs, now) - Math.max(e.ts, now - 864e5)) / 60000));
+      const sleeping = prefs.momSleepStart;
+      const lastImport = momSleeps().filter((e) => (e.data || {}).source === 'health').pop();
+      let plan = null; try { const d = babyAgeDays(); if (d != null) plan = buildPlan(planBand(d), planSettings(), babyPatternStats()); } catch (e) {}
+      const nap = plan && plan.items.find((x) => x.kind === 'sleep' && x.nap);
+      const nightF = plan && plan.items.find((x) => x.kind === 'feed' && /Night feed/.test(x.label));
+      let tip = '';
+      const pf = plan && plan.items.find((x) => x.partner);
+      if (blocks.length && last24 < 360) tip = `Short on sleep — today’s plan is adjusted: ${nap ? `nap at ${ms2clock(nap.t)}` : 'nap when baby sleeps'}${pf ? `, partner takes the ${ms2clock(pf.t)} feed` : nightF && !prefs.partnerHelp ? `. Tap 🤝 if your partner can take a night feed` : ''}.`;
+      else if (blocks.length && last24 >= 420) tip = 'Nice — that’s a solid amount of rest for these weeks.';
+      // past-24h strip: actual sleep + feeds
+      const W = 600, H = 52, X = (t) => Math.max(0, Math.min(1, (t - (now - 864e5)) / 864e5)) * W;
+      const css = getComputedStyle(document.body), c = (v) => css.getPropertyValue(v).trim();
+      let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="ms-strip" role="img" aria-label="Mom’s sleep and baby’s feeds in the last 24 hours">`;
+      svg += `<rect x="0" y="6" width="${W}" height="16" rx="5" fill="${c('--card-subtle')}" stroke="${c('--border')}"/>`;
+      blocks.forEach((e) => { const a = X(e.ts), b = X(Math.min(e.endMs, now)); svg += `<rect x="${a}" y="6" width="${Math.max(3, b - a)}" height="16" rx="4" fill="${c('--c-sleep')}"/>`; });
+      if (sleeping) svg += `<rect x="${X(sleeping)}" y="6" width="${Math.max(3, W - X(sleeping))}" height="16" rx="4" fill="${c('--c-sleep')}" opacity=".5"/>`;
+      feeds.filter((f) => feedStartMs(f) > now - 864e5).forEach((f) => { svg += `<circle cx="${X(feedStartMs(f))}" cy="34" r="4" fill="${c('--c-nurse')}"/>`; });
+      svg += '</svg>';
+      host.innerHTML = `
+        <div class="pl-sub-head"><h3>Mom’s actual sleep</h3><span class="ms-btns">
+          <button type="button" class="btn btn-sm ${sleeping ? 'btn-ink' : ''}" onclick="toggleMomSleeping()">${sleeping ? '☀️ Mom’s awake' : '😴 Mom sleeping'}</button>
+          <button type="button" class="btn btn-sm" onclick="pasteMomSleep()">⌚ From band</button>
+          <button type="button" class="btn btn-sm" onclick="addMomSleep()">＋ Add</button></span></div>
+        <div class="ms-check"><span>How are you feeling?</span>
+          ${[['good', '😊 Good'], ['tired', '😴 Tired'], ['unwell', '🤒 Unwell']].map(([v, l]) => `<button type="button" class="btn btn-sm ms-mood ${prefs.momState && prefs.momState.v === v && dayKey(prefs.momState.at) === getTodayISO() ? 'on' : ''}" onclick="setMomState('${v}')">${l}</button>`).join('')}
+          <button type="button" class="btn btn-sm ms-mood ${prefs.partnerHelp ? 'on' : ''}" onclick="togglePartnerHelp()" aria-pressed="${!!prefs.partnerHelp}">🤝 Partner can help at night</button></div>
+        ${sleeping ? `<p class="ms-now">Sleeping since ${ms2clock(sleeping)} · ${fmtMins(Math.round((now - sleeping) / 60000))}</p>` : ''}
+        <div class="ms-stats">
+          <span><strong class="tabular-nums">${blocks.length ? fmtMins(Math.round(last24)) : '—'}</strong> slept, last 24h</span>
+          <span><strong>${blocks.length}</strong> block${blocks.length === 1 ? '' : 's'}${blocks.length ? ` · longest ${fmtMins(Math.round(longest))}` : ''}</span>
+          ${plan ? `<span>Planned next 24h: <strong>${fmtMins(Math.round(plan.sleepMin))}</strong></span>` : ''}
+        </div>
+        ${svg}
+        <div class="ms-axis"><span>24h ago</span><span><i class="lg-bar" style="background:var(--c-sleep)"></i>Mom slept <i class="lg-dot" style="background:var(--c-nurse)"></i>Feeds</span><span>Now</span></div>
+        ${tip ? `<p class="ms-tip">${escapeHTML(tip)}</p>` : ''}
+        <p class="ms-src"><button type="button" class="linkish" onclick="openBandSetup()">⌚ Mi Band setup</button> · ${lastImport ? `Last imported from the band: ${fmtDayLabel(dayKey(lastImport.endMs))}, ${ms2clock(lastImport.endMs)}.` : 'Connect the Mi Band through Apple Health with a Shortcut — see Settings → Mom’s sleep.'}</p>`;
+    }
+    window.renderMomSleep = renderMomSleep;
 
     function bootAppImmediately() {
       loadLocalFallbackState();
