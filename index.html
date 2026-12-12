@@ -315,7 +315,7 @@
     .tile-since { font-size: 1rem; }
     }
 
-    .tabbar { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; padding: 4px; border-radius: 14px;
+    .tabbar { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; padding: 4px; border-radius: 14px;
       background: var(--card-subtle); border: 1px solid var(--border); position: sticky; top: calc(8px + var(--sat)); z-index: 50; }
     .tab-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; border: 0; border-radius: 10px;
       background: transparent; color: var(--text-secondary); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; touch-action: manipulation; }
@@ -659,6 +659,19 @@
     .pl-vit-foot > span { margin-right: auto; }
     .nm-emoji { font-size: 1.5rem; line-height: 1; }
     .nursing-pill.on-break .np-dot { background: var(--c-sun); }
+    .pl-hero-2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .td-next { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+    .td-tile { padding: 12px 14px; border-radius: 14px; background: var(--card-subtle); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; }
+    .td-tile .btn { margin-top: 8px; align-self: flex-start; }
+    .td-feed { border-color: var(--c-nurse); } .td-vit { border-color: var(--c-bottle); }
+    .td-sofar { display: flex; flex-wrap: wrap; gap: 8px; }
+    .td-sofar span { padding: 6px 12px; border-radius: 999px; background: var(--card-subtle); border: 1px solid var(--border); font-size: .85rem; color: var(--text-secondary); }
+    .td-sofar strong { color: var(--text); }
+    .pl-list.pl-list-1 { column-count: 1; }
+    .td-tips summary { cursor: pointer; font-weight: 600; color: var(--text); padding: 6px 0; }
+    .td-tips[open] summary { margin-bottom: 8px; }
+    @media (max-width: 760px) { .td-next { grid-template-columns: 1fr 1fr; } .td-next .pl-sleep-tile { grid-column: 1 / -1; } }
+    .pl-hero.pl-hero-2 .pl-tile:last-child { grid-column: auto; }
   </style>
 </head>
 
@@ -795,6 +808,7 @@
 
     <nav class="tabbar" role="tablist" aria-label="Sections">
       <button type="button" class="tab-btn" data-tab="feed" onclick="setTab('feed')"><svg class="i" aria-hidden="true"><use href="#i-drop"/></svg><span>Feed</span></button>
+      <button type="button" class="tab-btn" data-tab="today" onclick="setTab('today')"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><span>Today</span></button>
       <button type="button" class="tab-btn" data-tab="activities" onclick="setTab('activities')"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg><span>Activities</span></button>
       <button type="button" class="tab-btn" data-tab="log" onclick="setTab('log')"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><span>Log</span></button>
       <button type="button" class="tab-btn" data-tab="trends" onclick="setTab('trends')"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span>Trends</span></button>
@@ -963,6 +977,10 @@
       </section>
     </div>
 
+    </div>
+
+    <div class="tab-panel hidden" data-panel="today">
+      <section class="surface card-pad plan-card" id="todayCard" aria-label="Today"></section>
     </div>
 
     <div class="tab-panel hidden" data-panel="activities">
@@ -3520,12 +3538,13 @@
 
     /* ---- Tabs ---- */
     window.setTab = function (tab) {
-      const valid = ['feed', 'activities', 'log', 'trends'];
+      const valid = ['feed', 'today', 'activities', 'log', 'trends'];
       const t = valid.includes(tab) ? tab : 'feed';
       prefs.activeTab = t;
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === t));
       document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('hidden', p.getAttribute('data-panel') !== t));
       if (t === 'trends') renderTrends();
+      if (t === 'today') renderToday();
       saveLocalFallbackState();
       window.scrollTo({ top: 0 });
     };
@@ -3902,6 +3921,7 @@
     window.addEventListener('resize', () => { clearTimeout(trendResizeTimer); trendResizeTimer = setTimeout(() => { if (prefs.activeTab === 'trends') renderTrends(); }, 150); });
 
     function renderActivitiesAll() {
+      if (prefs.activeTab === 'today' && typeof renderToday === 'function') setTimeout(renderToday, 0);
       renderBabyChip();
       renderActivityTiles();
       renderMedsCard();
@@ -4795,44 +4815,34 @@
 
     let planListOpen = false;
     window.togglePlanList = function () { planListOpen = !planListOpen; renderFeedPlan(); };
-    function renderFeedPlan() {
-      const host = document.getElementById('planCard'); if (!host) return;
-      const days = babyAgeDays();
-      if (days == null) {
-        host.innerHTML = `<div class="card-head"><div><h2 class="section-heading">Feeding plan &amp; rest</h2><p class="section-sub">Next 24 hours for baby and mom</p></div></div>
+    const PLAN_ICON = { feed: '🤱', sleep: '😴', meal: '🍽️', vit: '💊', sun: '☀️', move: '🚶‍♀️' };
+    const hasRange = (x) => x.kind === 'sleep' || x.kind === 'meal' || x.kind === 'sun' || x.kind === 'move';
+    const planLi = (x) => `<li class="pl-item pl-k-${x.kind}${x.actual ? ' pl-actual' : ''}${x.due ? ' pl-due' : ''}"><span class="pl-time tabular-nums">${ms2clock(x.t)}${hasRange(x) ? '<small>to ' + ms2clock(x.end) + '</small>' : ''}</span><span class="pl-ico" aria-hidden="true">${PLAN_ICON[x.kind]}</span><span class="pl-lbl">${escapeHTML(x.label)}${x.kind === 'sleep' ? ` <em>${fmtMins(Math.round((x.end - x.t) / 60000))}</em>` : ''}${x.why ? `<em class="pl-why">${escapeHTML(x.why)}</em>` : ''}</span></li>`;
+    const inMins = (ms) => { const m = Math.round((ms - Date.now()) / 60000); if (m <= 0) return 'now'; const h = Math.floor(m / 60); return 'in ' + (h ? `${h}h ${m % 60}m` : `${m}m`); };
+    const noBirth = (title) => `<div class="card-head"><div><h2 class="section-heading">${title}</h2><p class="section-sub">Next 24 hours for baby and mom</p></div></div>
           <div class="empty-note">Add baby’s birth date to see the right feeding interval and a live schedule.</div>
           <div><button type="button" class="btn btn-ink btn-sm" onclick="openProfileModal && openProfileModal()">Add birth date</button></div>`;
-        return;
-      }
+
+    function renderFeedPlan() { renderPlanTrends(); renderToday(); }
+
+    // Trends: how baby compares with what's typical, and the interval
+    function renderPlanTrends() {
+      const host = document.getElementById('planCard'); if (!host) return;
+      const days = babyAgeDays();
+      if (days == null) { host.innerHTML = noBirth('Feeding vs age'); return; }
       const band = planBand(days), set = planSettings(), st = babyPatternStats();
       const plan = buildPlan(band, set, st);
       const gapNow = effectiveIntervalMins();
       const cmp = (val, lo, hi, fmt) => val == null ? '<span class="pl-tag">Not enough data yet</span>' : val < lo ? `<span class="pl-tag pl-warn">${fmt(val)} · below typical</span>` : val > hi ? `<span class="pl-tag pl-warn">${fmt(val)} · above typical</span>` : `<span class="pl-tag pl-ok">${fmt(val)} · in range</span>`;
       const row = (k, typ, you) => `<tr><td>${k}</td><td>${typ}</td><td>${you}</td></tr>`;
-      const icon = { feed: '🤱', sleep: '😴', meal: '🍽️', vit: '💊', sun: '☀️', move: '🚶‍♀️' };
       const name = escapeHTML(profile.name || 'Baby');
-      const list = plan.items.map((x) => `<li class="pl-item pl-k-${x.kind}${x.actual ? ' pl-actual' : ''}${x.due ? ' pl-due' : ''}"><span class="pl-time tabular-nums">${ms2clock(x.t)}${x.kind === 'sleep' || x.kind === 'meal' || x.kind === 'sun' || x.kind === 'move' ? '<small>to ' + ms2clock(x.end) + '</small>' : ''}</span><span class="pl-ico" aria-hidden="true">${icon[x.kind]}</span><span class="pl-lbl">${escapeHTML(x.label)}${x.kind === 'sleep' ? ` <em>${fmtMins(Math.round((x.end - x.t) / 60000))}</em>` : ''}${x.why ? `<em class="pl-why">${escapeHTML(x.why)}</em>` : ''}</span></li>`).join('');
-
-      const vitRows = VIT_SLOTS.map((slot) => ({ slot, it: plan.items.find((x) => x.kind === 'vit' && x.keys[0] === slot.keys[0]) })).sort((p, q) => (p.it ? p.it.t : 9e15) - (q.it ? q.it.t : 9e15)).map(({ slot }) => {
-        const it = plan.items.find((x) => x.kind === 'vit' && x.keys[0] === slot.keys[0]);
-        const st = slotStatusToday(slot.keys);
-        const k = slot.keys.join(',');
-        const status = !st ? '' : st.done ? `<span class="pl-tag ${st.skipped ? 'pl-warn' : 'pl-ok'}">${st.skipped ? 'Skipped' : 'Taken'} ${formatClock(new Date(st.ts))}</span>`
-          : `<span class="pl-vit-btns"><button type="button" class="btn btn-sm" onclick="planTookVit('${k}', 1)">Skip</button><button type="button" class="btn btn-sm btn-med" onclick="planTookVit('${k}')">Took it</button></span>`;
-        return `<li class="pl-vit"><span class="pl-time tabular-nums">${it ? ms2clock(it.t) : '—'}</span><span class="pl-lbl"><strong>${slot.label}</strong><em class="pl-why">${slot.why}</em></span><span class="pl-vit-act">${status}</span></li>`;
-      }).join('');
-      seedVitamins();
-      const missingVits = PLAN_VITS.filter((v) => !vitMed(v.key)).length;
-      const wk = (() => { const since = Date.now() - 7 * 864e5; const ids = new Set(PLAN_VITS.map((v) => vitMed(v.key)).filter(Boolean).map((m) => m.id)); const ev = events.filter((e) => e.type === 'med' && e.data && ids.has(e.data.medId) && e.ts >= since); return { taken: ev.filter((e) => !e.data.skipped).length, skipped: ev.filter((e) => e.data.skipped).length }; })();
-      const basis = plan.personal ? `Based on ${name}’s last 7 days of feeds, within the normal range for age` : `Based on age — log a few more feeds and it adapts to ${name}’s pattern`;
       host.innerHTML = `
         <div class="card-head">
-          <div><h2 class="section-heading">Feeding plan &amp; rest</h2><p class="section-sub">${name} is ${escapeHTML(babyAgeText())} · ${band.label} · updates with every feed</p></div>
+          <div><h2 class="section-heading">Feeding vs age</h2><p class="section-sub">${name} is ${escapeHTML(babyAgeText())} · ${band.label}</p></div>
         </div>
-        <div class="pl-hero">
+        <div class="pl-hero pl-hero-2">
           <div class="summary-card pl-tile"><span class="summary-label">Feed interval</span><span class="summary-value tabular-nums">${fmtMins(plan.dayGap)}</span><span class="summary-sub">Typical: ${band.dayTxt}</span></div>
           <div class="summary-card pl-tile"><span class="summary-label">Longest night stretch</span><span class="summary-value tabular-nums">${fmtMins(plan.longStretch)}</span><span class="summary-sub">After the bedtime feed</span></div>
-          <div class="summary-card pl-tile pl-sleep-tile"><span class="summary-label">Mom’s total sleep, next 24h</span><span class="summary-value tabular-nums">${fmtMins(Math.round(plan.sleepMin))}</span><span class="summary-sub">${plan.blocks} block${plan.blocks === 1 ? '' : 's'} · longest ${fmtMins(Math.round(plan.longest))}</span></div>
         </div>
         <div class="table-wrapper"><table class="totals pl-cmp">
           <thead><tr><th></th><th>Typical for age</th><th>${name}, recent</th></tr></thead><tbody>
@@ -4840,11 +4850,86 @@
           ${row('Daytime gap', band.dayTxt, cmp(st.dayGap, band.day - 45, band.day + 45, fmtMins))}
           ${row('Longest night stretch', band.nightTxt, cmp(st.nightStretch, 60, band.wake ? 240 : band.maxStretch, fmtMins))}
           </tbody></table></div>
-        <div class="pl-controls">
-          <label class="pl-field"><span class="field-label">Mom’s bedtime</span><input type="time" id="planBed" class="input-box" value="${set.bed}" onchange="setPlanPref('bed', this.value)"></label>
-          <label class="pl-field"><span class="field-label">Mom wakes</span><input type="time" id="planWake" class="input-box" value="${set.wake}" onchange="setPlanPref('wake', this.value)"></label>
+        <div class="pl-actions">
+          <button type="button" class="btn btn-ink btn-sm" id="planUseBtn" onclick="usePlanInterval(${plan.dayGap})" ${gapNow === plan.dayGap ? 'disabled' : ''}>${gapNow === plan.dayGap ? `Reminders already every ${fmtMins(plan.dayGap)}` : `Use ${fmtMins(plan.dayGap)} for next-feed reminders`}</button>
+          <button type="button" class="btn btn-sm" onclick="setTab('today')">${ic('calendar')}Today’s schedule</button>
         </div>
-        <p class="pl-basis">${basis}</p>
+        <p class="pl-note">General guidance from the CDC, AAP and NHS. Premature babies, slow weight gain or medical conditions need a plan from your pediatrician.</p>`;
+    }
+
+    // Today: what's next, today's timeline, vitamins, mom's rest
+    function renderToday() {
+      const host = document.getElementById('todayCard'); if (!host) return;
+      if (host.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; // don't wipe a time picker mid-edit
+      const days = babyAgeDays();
+      if (days == null) { host.innerHTML = noBirth('Today'); return; }
+      const band = planBand(days), set = planSettings(), st = babyPatternStats();
+      const plan = buildPlan(band, set, st);
+      seedVitamins();
+      const name = escapeHTML(profile.name || 'Baby');
+      const now = Date.now();
+      // Up next
+      const predicted = plan.items.find((x) => x.kind === 'feed' && x.predicted);
+      const target = nextFeedState.targetTimestampMs && nextFeedState.targetTimestampMs > now - 3 * 36e5 ? nextFeedState.targetTimestampMs : null;
+      const running = activeSession && activeSession.hasStarted;
+      const nfT = target || (predicted && predicted.t);
+      let side = ''; try { side = getRecommendedSide().label; } catch (e) {}
+      const nextVit = (() => {
+        const due = plan.items.filter((x) => x.kind === 'vit').map((x) => { const s0 = slotStatusToday(x.keys); return { x, done: s0 && s0.done && dayKey(x.t) === getTodayISO() }; }).filter((v) => !v.done);
+        // a slot due earlier today and still open comes first
+        const open = VIT_SLOTS.map((slot) => { const k = getTodayISO() + '|' + slot.keys[0]; const t = vitState.due[k]; const s0 = slotStatusToday(slot.keys); return t && t <= now && s0 && !s0.done ? { x: { t, keys: slot.keys, label: slot.label }, overdue: true } : null; }).filter(Boolean)[0];
+        return open || due[0] || null;
+      })();
+      const t0 = dayBounds(getTodayISO())[0];
+      const feedsToday = feeds.filter((f) => feedStartMs(f) >= t0);
+      const lastF = feeds.length ? Math.max(...feeds.map(feedStartMs)) : null;
+      const diapersToday = events.filter((e) => e.type === 'diaper' && e.ts >= t0).length;
+      const vitDone = VIT_SLOTS.filter((sl) => { const s0 = slotStatusToday(sl.keys); return s0 && s0.done && !s0.skipped; }).length;
+      const coming = plan.items.filter((x) => !x.actual && x.end > now);
+      const shortList = coming.slice(0, 6).map(planLi).join('');
+      const restList = coming.slice(6).map(planLi).join('');
+      // Vitamins
+      const vitRows = VIT_SLOTS.map((slot) => ({ slot, it: plan.items.find((x) => x.kind === 'vit' && x.keys[0] === slot.keys[0]) })).sort((p, q) => (p.it ? p.it.t : 9e15) - (q.it ? q.it.t : 9e15)).map(({ slot, it }) => {
+        const s0 = slotStatusToday(slot.keys);
+        const k = slot.keys.join(',');
+        const status = !s0 ? '' : s0.done ? `<span class="pl-tag ${s0.skipped ? 'pl-warn' : 'pl-ok'}">${s0.skipped ? 'Skipped' : 'Taken'} ${formatClock(new Date(s0.ts))}</span>`
+          : `<span class="pl-vit-btns"><button type="button" class="btn btn-sm" onclick="planTookVit('${k}', 1)">Skip</button><button type="button" class="btn btn-sm btn-med" onclick="planTookVit('${k}')">Took it</button></span>`;
+        return `<li class="pl-vit"><span class="pl-time tabular-nums">${it ? ms2clock(it.t) : '—'}</span><span class="pl-lbl"><strong>${slot.label}</strong><em class="pl-why">${slot.why}</em></span><span class="pl-vit-act">${status}</span></li>`;
+      }).join('');
+      const missingVits = PLAN_VITS.filter((v) => !vitMed(v.key)).length;
+      const wk = (() => { const since = now - 7 * 864e5; const ids = new Set(PLAN_VITS.map((v) => vitMed(v.key)).filter(Boolean).map((m) => m.id)); const ev = events.filter((e) => e.type === 'med' && e.data && ids.has(e.data.medId) && e.ts >= since); return { taken: ev.filter((e) => !e.data.skipped).length, skipped: ev.filter((e) => e.data.skipped).length }; })();
+      const basis = plan.personal ? `Based on ${name}’s last 7 days of feeds, within the normal range for age.` : `Based on age — log a few more feeds and it adapts to ${name}’s pattern.`;
+      const nvBtn = nextVit && (nextVit.overdue || nextVit.x.t <= now + 15 * 60000) ? `<button type="button" class="btn btn-sm btn-med" onclick="planTookVit('${nextVit.x.keys.join(',')}')">Took it</button>` : '';
+      host.innerHTML = `
+        <div class="card-head">
+          <div><h2 class="section-heading">Today</h2><p class="section-sub">${escapeHTML(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }))} · ${name} is ${escapeHTML(babyAgeText())} · updates with every feed</p></div>
+        </div>
+        <div class="td-next">
+          <div class="summary-card td-tile td-feed"><span class="summary-label">${running ? 'Feeding now' : 'Next feed'}</span>
+            <span class="summary-value tabular-nums">${running ? escapeHTML(activeSession.sessionStartTime || '') : nfT ? ms2clock(nfT) : '—'}</span>
+            <span class="summary-sub">${running ? 'Tap Feed to see the timer' : nfT ? `${inMins(nfT)}${side ? ' · start ' + escapeHTML(side) : ''}` : 'Log a feed to start'}</span>
+            ${running ? `<button type="button" class="btn btn-sm" onclick="openNursing ? openNursing() : setTab('feed')">Open timer</button>` : `<button type="button" class="btn btn-sm btn-sage" onclick="startRecommendedFeed()">${ic('play')}Start feed</button>`}</div>
+          <div class="summary-card td-tile td-vit"><span class="summary-label">Next vitamins</span>
+            <span class="summary-value tabular-nums">${nextVit ? ms2clock(nextVit.x.t) : 'All done'}</span>
+            <span class="summary-sub">${nextVit ? `${escapeHTML(nextVit.x.label)} · ${nextVit.overdue ? 'due now' : inMins(nextVit.x.t)}` : 'Nothing left for today'}</span>${nvBtn}</div>
+          <div class="summary-card td-tile pl-sleep-tile"><span class="summary-label">Mom’s total sleep, next 24h</span>
+            <span class="summary-value tabular-nums">${fmtMins(Math.round(plan.sleepMin))}</span>
+            <span class="summary-sub">${plan.blocks} block${plan.blocks === 1 ? '' : 's'} · longest ${fmtMins(Math.round(plan.longest))}</span></div>
+        </div>
+        <div class="td-sofar" aria-label="So far today">
+          <span><strong>${feedsToday.length}</strong> feed${feedsToday.length === 1 ? '' : 's'}${lastF ? ` · last ${ms2clock(lastF)}` : ''}</span>
+          <span><strong>${vitDone}/${VIT_SLOTS.length}</strong> vitamins</span>
+          <span><strong>${diapersToday}</strong> diaper${diapersToday === 1 ? '' : 's'}</span>
+        </div>
+        <div class="pl-sub td-coming"><div class="pl-sub-head"><h3>Coming up</h3></div>
+          <ol class="pl-list pl-list-1">${shortList || '<li class="empty-note">Nothing planned yet.</li>'}</ol>
+          ${restList ? `<button type="button" class="btn btn-sm pl-toggle" id="planToggle" aria-expanded="${planListOpen}" aria-controls="planList" onclick="togglePlanList()">${planListOpen ? 'Show less' : `Show the rest of the day (${coming.length - 6} more)`}<span class="pl-chev" aria-hidden="true">⌄</span></button>
+          <div class="${planListOpen ? '' : 'hidden'}" id="planList"><ol class="pl-list pl-list-1">${restList}</ol>
+            <div class="pl-total"><span>😴 Mom’s total sleep</span><strong class="tabular-nums">${fmtMins(Math.round(plan.sleepMin))}</strong><span class="pl-total-sub">${plan.blocks} block${plan.blocks === 1 ? '' : 's'} in the next 24 hours</span></div></div>` : ''}
+        </div>
+        <div id="planFig" class="fig" aria-label="Next 24 hours: baby and mom"></div>
+        <div class="legend pl-legend"><span><i class="lg-bar" style="background:var(--c-nurse)"></i>Baby feeds</span><span><i class="lg-bar" style="background:var(--c-sleep)"></i>Mom sleeps</span><span><i class="lg-bar" style="background:var(--c-diaper)"></i>Mom eats</span><span><i class="lg-dot" style="background:var(--c-bottle)"></i>Vitamins</span><span><i class="lg-bar" style="background:var(--c-sun)"></i>Outdoor</span><span><i class="lg-bar" style="background:var(--c-move)"></i>Mom moves</span></div>
+        <div id="planInfo" class="fig-info"></div>
         <div class="pl-sub"><div class="pl-sub-head"><h3>Mom’s vitamins</h3><button type="button" class="btn btn-sm pl-vit-toggle ${vitOn() ? 'on' : ''}" onclick="toggleVitAlarms()" aria-pressed="${vitOn()}">${ic(vitOn() ? 'bell' : 'bell-off')}Reminders: ${vitOn() ? 'On' : 'Off'}</button></div>
           <p>Spaced out so calcium never sits with iron. Times move with the meal windows. ${vitOn() ? 'An alarm rings at each time with Took it, Snooze and Skip, and every answer is logged.' : ''}</p>
           <ol class="pl-vits">${vitRows}</ol>
@@ -4853,29 +4938,26 @@
             ${prefs.medShortcutOn ? '<button type="button" class="btn btn-sm" onclick="sendNextVitToShortcut()">Set Clock alarm for next</button>' : ''}
             ${missingVits ? `<button type="button" class="btn btn-sm" onclick="addPlanVitamins()">Re-add missing (${missingVits})</button>` : ''}</div>
         </div>
-        <div id="planFig" class="fig" aria-label="Next 24 hours: baby's feeds and mom's sleep"></div>
-        <div class="legend pl-legend"><span><i class="lg-bar" style="background:var(--c-nurse)"></i>Baby feeds</span><span><i class="lg-bar" style="background:var(--c-sleep)"></i>Mom sleeps</span><span><i class="lg-bar" style="background:var(--c-diaper)"></i>Mom eats</span><span><i class="lg-dot" style="background:var(--c-bottle)"></i>Vitamins</span><span><i class="lg-bar" style="background:var(--c-sun)"></i>Outdoor</span><span><i class="lg-bar" style="background:var(--c-move)"></i>Mom moves</span></div>
-        <div id="planInfo" class="fig-info"></div>
-        <button type="button" class="btn btn-sm pl-toggle" id="planToggle" aria-expanded="${planListOpen}" aria-controls="planList" onclick="togglePlanList()">${planListOpen ? 'Hide schedule' : `Show full schedule (${plan.items.length} times)`}<span class="pl-chev" aria-hidden="true">⌄</span></button>
-        <div class="${planListOpen ? '' : 'hidden'}" id="planList">
-          <ol class="pl-list">${list}</ol>
-          <div class="pl-total"><span>😴 Mom’s total sleep</span><strong class="tabular-nums">${fmtMins(Math.round(plan.sleepMin))}</strong><span class="pl-total-sub">${plan.blocks} block${plan.blocks === 1 ? '' : 's'} in the next 24 hours</span></div>
+        <div class="pl-controls">
+          <label class="pl-field"><span class="field-label">Mom’s bedtime</span><input type="time" id="planBed" class="input-box" value="${set.bed}" onchange="setPlanPref('bed', this.value)"></label>
+          <label class="pl-field"><span class="field-label">Mom wakes</span><input type="time" id="planWake" class="input-box" value="${set.wake}" onchange="setPlanPref('wake', this.value)"></label>
         </div>
-        <div class="pl-actions">
-          <button type="button" class="btn btn-ink btn-sm" id="planUseBtn" onclick="usePlanInterval(${plan.dayGap})" ${gapNow === plan.dayGap ? 'disabled' : ''}>${gapNow === plan.dayGap ? `Reminders already every ${fmtMins(plan.dayGap)}` : `Use ${fmtMins(plan.dayGap)} for next-feed reminders`}</button>
-        </div>
+        <p class="pl-basis">${basis} Outdoor time stays inside 7–9 AM.</p>
+        <details class="td-tips"><summary>Tips &amp; guidance</summary>
         <ul class="pl-tips">
           <li><strong>Feed on cues, not the clock.</strong> Early signs: hands to mouth, lip smacking, rooting. Crying is a late sign. Times shift as you log real feeds.</li>
           ${band.wake ? '<li><strong>Wake baby to feed if it’s been 4 hours</strong>, day or night, until baby is back to birth weight (usually by 2 weeks).</li>' : ''}
-          <li><strong>Eat in the window after a feed.</strong> Regular meals keep mom’s energy up; skipping meals or strict dieting isn’t recommended while breastfeeding. Milk supply mostly follows how often baby feeds, so a late meal won’t empty the next feed. Keep water where you nurse.</li>
+          <li><strong>Eat in the window after a feed.</strong> Regular meals keep mom’s energy up; skipping meals or strict dieting isn’t recommended while breastfeeding. Milk supply mostly follows how often baby feeds. Keep water where you nurse.</li>
           <li><strong>Mom’s movement:</strong> the window sits right after a feed, so breasts are comfortable. Start with something easy like a daily walk (a stroller walk in the shade counts). After a C-section or complications, wait for your doctor’s OK. Drink water, wear a supportive bra, and stop if anything hurts.</li>
-          <li><strong>Outdoor time:</strong> babies under 6 months should stay in the shade, out of direct sun. Keep it within 7–9 AM, short, and skip it if it’s already hot. Ask your pediatrician about vitamin D drops.</li>
+          <li><strong>Outdoor time:</strong> babies under 6 months should stay in the shade, out of direct sun. Keep it within 7–9 AM, short, and skip it if it’s already hot. Use “Outside break” on the nursing screen so the feed stays one feed. Ask your pediatrician about vitamin D drops.</li>
           <li><strong>Protect mom’s core sleep.</strong> Go to bed right after the bedtime feed. A partner can do diapers, burping and settling at night — or give pumped milk for one feed so mom gets a longer stretch.</li>
           <li>Growth spurts (around 1–2 weeks, 6 weeks, 3 months) mean extra feeds for a few days — normal and temporary.</li>
         </ul>
-        <p class="pl-note">General guidance from the CDC, AAP and NHS. Premature babies, slow weight gain or medical conditions need a plan from your pediatrician.</p>`;
+        <p class="pl-note">General guidance from the CDC, AAP, NHS and Mayo Clinic. Premature babies, slow weight gain or medical conditions need a plan from your pediatrician. Vitamin doses: follow your doctor or the label.</p>
+        </details>`;
       drawPlanFig(plan);
     }
+    setInterval(() => { if (prefs.activeTab === 'today' && document.visibilityState === 'visible') renderToday(); }, 30000);
 
     function drawPlanFig(plan) {
       const host = document.getElementById('planFig'); if (!host || host.offsetParent === null) return;
@@ -4926,7 +5008,6 @@
       showToast(`Next-feed reminders set to every ${fmtMins(mins)}`);
     };
     // keep the live forecast fresh while Trends is open
-    setInterval(() => { if (prefs.activeTab === 'trends' && document.visibilityState === 'visible') renderFeedPlan(); }, 5 * 60000);
 
     function bootAppImmediately() {
       loadLocalFallbackState();
