@@ -5997,7 +5997,12 @@
       const asleep = rows.filter((r) => !/in\s*bed|awake/.test(r.v));
       const use = asleep.length ? asleep : rows.filter((r) => /in\s*bed/.test(r.v) || !r.v);
       const segs = use.map((r) => [r.a, r.b]).sort((x, y) => x[0] - y[0]);
-      if (!segs.length) { showToast('No sleep found in that data. Check the Shortcut steps (Settings → Mom’s sleep → How to connect).'); return 0; }
+      if (!segs.length) {
+        const first = String(text || '').split(/[;\n\r]+/).find((l) => l.trim()) || '(empty)';
+        try { showToast('No sleep found in that data.'); } catch (e) {}
+        bandResult('No sleep found', 'The Shortcut sent data, but no sleep periods could be read from it. First line received: “' + first.slice(0, 120) + '”', 0, rows.length);
+        return 0;
+      }
       // merge stages into blocks (gaps up to 15 min count as the same sleep)
       const blocks = [];
       segs.forEach(([a, b]) => { const last = blocks[blocks.length - 1]; if (last && a - last[1] <= 15 * 60000) last[1] = Math.max(last[1], b); else blocks.push([a, b]); });
@@ -6010,25 +6015,57 @@
         const rec = { id: 'ms_' + a, type: 'momsleep', ts: a, endMs: b, data: { source: 'health' }, note: '', updatedAt: Date.now() };
         events.push(rec); pushRecord('events', rec); added++; mins += (b - a) / 60000;
       });
-      prefs.bandLastImport = Date.now(); persistSessionToCloud(true);
-      sortEvents(); saveLocalFallbackState(); renderAll(); if (typeof renderToday === 'function') renderToday();
-      showToast(added ? `Imported ${added} sleep block${added === 1 ? '' : 's'} (${fmtMins(Math.round(mins))}) from Apple Health` : 'Already up to date');
+      prefs.bandLastImport = Date.now();
+      const msg = added ? `Imported ${added} sleep block${added === 1 ? '' : 's'} (${fmtMins(Math.round(mins))}) from Apple Health` : 'Already up to date — no new sleep since the last sync';
+      const steps = [() => sortEvents(), () => saveLocalFallbackState(), () => persistSessionToCloud(true), () => renderAll(), () => { if (typeof renderToday === 'function') renderToday(); }];
+      const errs = [];
+      steps.forEach((f) => { try { const r = f(); if (r && r.catch) r.catch((e) => console.warn(e)); } catch (e) { errs.push(String(e && e.message || e)); console.error(e); } });
+      try { showToast(msg); } catch (e) {}
+      bandResult(added ? '✓ Mi Band connected' : '✓ Mi Band connected', msg + '.' + (errs.length ? ' (Display warning: ' + errs[0] + ')' : ''), blocks.length, rows.length);
       return added;
     }
     window.importMomSleepText = importMomSleepText;
-    function checkMomSleepHash() {
-      const h = location.hash || ''; const m = h.match(/^#momsleep=(.*)$/s); if (!m) return;
-      let txt = m[1]; try { txt = decodeURIComponent(txt); } catch (e) {}
-      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-      setTimeout(() => { importMomSleepText(txt); try { window.setTab('today'); } catch (e) {} }, 1200);
+    // A result box that stays on screen until tapped (toasts are easy to miss when Safari is still loading)
+    function bandResult(title, body, nBlocks, nRows) {
+      try {
+        let el = document.getElementById('bandResultBox');
+        if (!el) {
+          el = document.createElement('div'); el.id = 'bandResultBox';
+          el.style.cssText = 'position:fixed;left:12px;right:12px;top:max(14px,env(safe-area-inset-top));z-index:99999;background:#fff;color:#222;border-radius:16px;padding:16px 16px 12px;box-shadow:0 10px 40px rgba(0,0,0,.35);font:15px/1.4 -apple-system,system-ui,sans-serif';
+          document.body.appendChild(el);
+        }
+        el.innerHTML = '<div style="font-weight:700;font-size:17px;margin-bottom:6px"></div><div class="brb"></div><div style="font-size:12px;color:#777;margin-top:8px" class="brd"></div><button style="margin-top:12px;width:100%;padding:11px;border:0;border-radius:12px;background:#7c5cbf;color:#fff;font-weight:600;font-size:15px">OK</button>';
+        el.firstChild.textContent = title; el.querySelector('.brb').textContent = body;
+        el.querySelector('.brd').textContent = `Rows received: ${nRows} · Sleep blocks: ${nBlocks} · ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · build ${BAND_BUILD}`;
+        el.querySelector('button').onclick = () => el.remove();
+      } catch (e) { try { alert(title + '\n\n' + body); } catch (_) {} }
     }
+    const BAND_BUILD = 'ms3';
+    window.bandResult = bandResult;
+    function checkMomSleepHash() {
+      const h = location.hash || ''; const m = h.match(/^#momsleep=([\s\S]*)$/); if (!m) return;
+      let txt = m[1]; try { txt = decodeURIComponent(txt.replace(/\+/g, '%20')); } catch (e) { try { txt = decodeURI(txt); } catch (_) {} }
+      try { localStorage.setItem('nurturelog_band_pending', txt); } catch (e) {}
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      const run = (tries) => {
+        // wait for the app, and (if this device syncs) for sign-in, so the cloud copy doesn't overwrite the import
+        let waitCloud = false; try { waitCloud = !!resolveFirebaseConfig() && !cloudReady(); } catch (e) {}
+        if ((typeof events === 'undefined' || !Array.isArray(events) || waitCloud) && tries < 16) return setTimeout(() => run(tries + 1), 500);
+        try { importMomSleepText(txt); try { localStorage.removeItem('nurturelog_band_pending'); } catch (e) {} }
+        catch (e) { console.error(e); bandResult('Import error', 'Something went wrong reading the sleep data: ' + (e && e.message || e) + '. Please send a screenshot of this box.', 0, 0); }
+        try { window.setTab('today'); } catch (e) {}
+      };
+      setTimeout(() => run(0), 1200);
+    }
+    window.addEventListener('pageshow', () => setTimeout(checkMomSleepHash, 300));
     window.addEventListener('hashchange', checkMomSleepHash);
     setTimeout(checkMomSleepHash, 800);
 
     const SHORTCUT_LINK = 'https://paulmichaeldungao.github.io/Nurturelog/#momsleep=';
     window.openBandSetup = function () {
       const st = document.getElementById('bandStatus');
-      if (st) st.textContent = prefs.bandLastImport ? `Connected ✓ Last import: ${fmtDayLabel(dayKey(prefs.bandLastImport))}, ${ms2clock(prefs.bandLastImport)}.` : 'Not connected yet. Follow the steps, then run the Shortcut once.';
+      const lastB = prefs.bandLastImport || (momSleeps().filter((e) => (e.data || {}).source === 'health').map((e) => e.updatedAt || e.endMs).sort().pop());
+      if (st) st.textContent = lastB ? `Connected ✓ Last import: ${fmtDayLabel(dayKey(lastB))}, ${ms2clock(lastB)}.` : 'Not connected yet. Follow the steps, then run the Shortcut once.';
       document.getElementById('bandSetupModal').classList.remove('hidden');
     };
     window.copyBandLink = async function () {
