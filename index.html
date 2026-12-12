@@ -672,6 +672,10 @@
     .td-tips[open] summary { margin-bottom: 8px; }
     @media (max-width: 760px) { .td-next { grid-template-columns: 1fr 1fr; } .td-next .pl-sleep-tile { grid-column: 1 / -1; } }
     .pl-hero.pl-hero-2 .pl-tile:last-child { grid-column: auto; }
+    .mnf-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .mnf-preview { margin: 10px 0 0; font-size: .9rem; color: var(--text); font-weight: 600; min-height: 1.2em; }
+    .mnf-confirm { margin: 0 0 6px; font-size: 1.05rem; color: var(--text); }
+    .td-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .td-btns .btn { margin-top: 0; }
   </style>
 </head>
 
@@ -941,6 +945,7 @@
               <option value="end">From feed end</option>
             </select>
             <button type="button" class="btn btn-sm" onclick="scheduleNextFeedFromNow()"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg>From now</button>
+            <button id="nfManualBtn" type="button" class="btn btn-sm btn-ink" onclick="openManualNextFeed()"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Set time</button>
           </div>
           <div id="nfcRow" class="nfc-row hidden" aria-live="off">
             <span class="nfc-chip"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span id="nfCount" class="nfc-time">0:00</span><span id="nfCountLbl" class="nfc-lbl">left</span></span>
@@ -1223,6 +1228,38 @@
         <p style="color:var(--text-secondary);">These sounds play while the app is open, and are set to keep playing in silent mode where iPadOS allows it. Leave <strong>Keep Awake</strong> on while nursing. The next-feed <strong>Clock alarm</strong> from the Shortcut rings with the app closed; its loudness follows <strong>Settings → Sounds → Ringtone and Alerts</strong>, so turn that slider all the way up.</p>
       </div>
       <div class="modal-actions"><button type="button" class="btn btn-ink" onclick="closeModal('alarmSettingsModal')">Done</button></div>
+    </div>
+  </div>
+
+  <div id="manualNfModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="manualNfHeading">
+    <div class="modal-dialog">
+      <div class="modal-top">
+        <h3 id="manualNfHeading" class="modal-heading">Set next feed time</h3>
+        <button type="button" class="close-x" aria-label="Close" onclick="closeModal('manualNfModal')"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div id="mnfStep1">
+        <p class="section-sub" style="font-size:.95rem;color:var(--text-secondary);">Pick the time for the next feed. It replaces the automatic time until the next feed starts.</p>
+        <label class="pl-field"><span class="field-label">Next feed at</span><input type="time" id="mnfTime" class="input-box" oninput="previewManualNextFeed()"></label>
+        <div class="mnf-quick" role="group" aria-label="Quick adjust">
+          <button type="button" class="btn btn-sm" onclick="nudgeManualNextFeed(-15)">−15m</button>
+          <button type="button" class="btn btn-sm" onclick="nudgeManualNextFeed(15)">+15m</button>
+          <button type="button" class="btn btn-sm" onclick="nudgeManualNextFeed(30)">+30m</button>
+          <button type="button" class="btn btn-sm" onclick="nudgeManualNextFeed(60)">+1h</button>
+        </div>
+        <p id="mnfPreview" class="mnf-preview"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" onclick="closeModal('manualNfModal')">Cancel</button>
+          <button type="button" class="btn btn-ink" onclick="reviewManualNextFeed()">Next</button>
+        </div>
+      </div>
+      <div id="mnfStep2" class="hidden">
+        <p class="mnf-confirm"><strong>Are you sure?</strong></p>
+        <p id="mnfConfirmText" class="section-sub" style="font-size:.95rem;color:var(--text-secondary);"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" onclick="backManualNextFeed()">Go back</button>
+          <button id="mnfYes" type="button" class="btn btn-ink" onclick="confirmManualNextFeed()"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Yes, set it</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -2570,6 +2607,7 @@
 
     function scheduleNextFeedAt(targetMs, anchorDesc = '') {
       nextFeedState.scheduledAtMs = Date.now();
+      nextFeedState.manual = anchorDesc === 'manual input';
       nextFeedState.targetTimestampMs = targetMs;
       nextFeedState.anchorLabel = anchorDesc;
       nextFeedState.alarmTriggered = false;
@@ -2642,10 +2680,10 @@
       const clock = nextFeedState.shortcutAlarmMs && Math.abs(nextFeedState.shortcutAlarmMs - t) < 60000 ? ' · Clock alarm sent' : '';
       const side = getRecommendedSide().label.replace(' Breast', '');
       if (diff > 0) {
-        set('on', 'bell', `Next feed at ${due}`, `Start ${side}${clock}`, 'Reminder on');
+        set('on' + (nextFeedState.manual ? ' manual' : ''), 'bell', `Next feed at ${due}${nextFeedState.manual ? ' (manual input)' : ''}`, `Start ${side}${clock}`, nextFeedState.manual ? 'Manual' : 'Reminder on');
       } else {
         const over = Math.floor(-diff / 60000);
-        set('due', 'bottle', over ? `Next feed was due ${due}` : 'Next feed is due now', `Start ${side}`, 'Overdue');
+        set('due', 'bottle', (over ? `Next feed was due ${due}` : 'Next feed is due now') + (nextFeedState.manual ? ' (manual input)' : ''), `Start ${side}`, 'Overdue');
       }
       tickNextFeedCountdown();
     }
@@ -2711,6 +2749,7 @@
         const m = totalMins % 60;
         const remText = h > 0 ? `${h}h ${m}m` : `${m}m`;
         subEl.textContent = `Due in ${remText} (${nextFeedState.anchorLabel || 'scheduled'})`;
+        clockEl.textContent = `${dueStr}${nextFeedState.manual ? ' (manual)' : ''} • Start ${rec.label}`;
       } else {
         const overdueMins = Math.floor(Math.abs(diffMs) / 60000);
         subEl.textContent = overdueMins === 0 ? 'Due right now!' : `Overdue by ${overdueMins}m`;
@@ -4465,6 +4504,70 @@
       if (prefs.spokenReplyOn) speakText('Enjoy the sunshine. I will keep this feed open.');
     };
 
+    /* ---- Manual next-feed time, with confirmation ---- */
+    let mnfPendingMs = null;
+    function mnfFromInput() {
+      const val = document.getElementById('mnfTime').value; if (!val) return null;
+      const [h, m] = val.split(':').map(Number); const now = new Date();
+      let t = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m).getTime();
+      if (t < Date.now() - 60 * 60000) t += 864e5; // a time well in the past means tomorrow
+      return t;
+    }
+    const hhmm = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+    function relText(ms) { const m = Math.round((ms - Date.now()) / 60000); if (Math.abs(m) < 1) return 'right now'; const a = Math.abs(m), h = Math.floor(a / 60), s = h ? `${h}h ${a % 60}m` : `${a}m`; return m > 0 ? `in ${s}` : `${s} ago`; }
+    window.openManualNextFeed = function () {
+      const base = nextFeedState.targetTimestampMs && nextFeedState.targetTimestampMs > Date.now() ? nextFeedState.targetTimestampMs : Date.now() + effectiveIntervalMins() * 60000;
+      document.getElementById('mnfTime').value = hhmm(base);
+      document.getElementById('mnfStep1').classList.remove('hidden');
+      document.getElementById('mnfStep2').classList.add('hidden');
+      previewManualNextFeed();
+      document.getElementById('manualNfModal').classList.remove('hidden');
+    };
+    window.previewManualNextFeed = function () {
+      const t = mnfFromInput(), el = document.getElementById('mnfPreview');
+      if (!t) { el.textContent = ''; return; }
+      const last = feeds.length ? Math.max(...feeds.map(feedStartMs)) : null;
+      const gap = last ? Math.round((t - last) / 60000) : null;
+      el.textContent = `${formatClock(new Date(t))}${dayKey(t) !== getTodayISO() ? ' tomorrow' : ''} · ${relText(t)}${gap != null && gap > 0 ? ` · ${fmtMins(gap)} after the last feed started` : ''}`;
+    };
+    window.nudgeManualNextFeed = function (mins) {
+      const t = mnfFromInput() || Date.now();
+      document.getElementById('mnfTime').value = hhmm(t + mins * 60000);
+      previewManualNextFeed();
+    };
+    window.reviewManualNextFeed = function () {
+      const t = mnfFromInput();
+      if (!t) { showToast('Pick a time first'); return; }
+      if (t < Date.now() - 60000) { showToast('That time has already passed'); return; }
+      mnfPendingMs = t;
+      const last = feeds.length ? Math.max(...feeds.map(feedStartMs)) : null;
+      const gap = last ? Math.round((t - last) / 60000) : null;
+      let warn = '';
+      if (gap != null && gap > 240) warn = ` That’s ${fmtMins(gap)} after the last feed started — newborns usually shouldn’t go more than about 4 hours.`;
+      document.getElementById('mnfConfirmText').textContent = `Next feed will be at ${formatClock(new Date(t))}${dayKey(t) !== getTodayISO() ? ' tomorrow' : ''} (${relText(t)}). This replaces the automatic time and the reminder will ring then.${warn}`;
+      document.getElementById('mnfStep1').classList.add('hidden');
+      document.getElementById('mnfStep2').classList.remove('hidden');
+    };
+    window.backManualNextFeed = function () {
+      document.getElementById('mnfStep2').classList.add('hidden');
+      document.getElementById('mnfStep1').classList.remove('hidden');
+    };
+    window.confirmManualNextFeed = function () {
+      if (!mnfPendingMs) return;
+      const prevT = nextFeedState.targetTimestampMs, prevLbl = nextFeedState.anchorLabel, prevManual = nextFeedState.manual;
+      if (!prefs.nextFeedEnabled) { prefs.nextFeedEnabled = true; applyPrefsUI(); }
+      if (activeAlarmType === 'nextFeed') window.stopActiveAlarm(true);
+      scheduleNextFeedAt(mnfPendingMs, 'manual input');
+      persistSessionToCloud(true);
+      window.closeModal('manualNfModal');
+      renderAll(); if (typeof renderToday === 'function') renderToday();
+      showActionToast(`Next feed set to ${formatClock(new Date(mnfPendingMs))} (manual)`, [['Undo', () => {
+        if (prevT) { scheduleNextFeedAt(prevT, prevLbl || ''); nextFeedState.manual = !!prevManual; } else { nextFeedState.targetTimestampMs = null; nextFeedState.manual = false; }
+        persistSessionToCloud(true); renderAll(); if (typeof renderToday === 'function') renderToday(); showToast('Back to the previous time');
+      }]], 10000);
+      mnfPendingMs = null;
+    };
+
 
     /* ---- Feeding plan: age-based ranges + live next-24h forecast from actual feeds, with mom's sleep ---- */
     const PLAN_BANDS = [
@@ -4553,7 +4656,8 @@
         }
         return { gap: dayGap, kind: 'day' };
       };
-      let t = anchor, kind = 'day';
+      const manualT = nextFeedState.manual && nextFeedState.targetTimestampMs && nextFeedState.targetTimestampMs > nowMs - 15 * 60000 ? nextFeedState.targetTimestampMs : null;
+      let t = anchor, kind = 'day', usedManual = false;
       if (t == null) { t = nowMs; items.push({ kind: 'feed', t, end: t + fl * 60000, label: 'Feed when baby shows hunger cues', predicted: true }); }
       else items.push({ kind: 'feed', t, end: t + fl * 60000, label: running ? 'Feeding now' : 'Last feed (logged)', actual: true });
       let guard = 0;
@@ -4561,14 +4665,15 @@
         const g = gapAfter(t);
         if (g.kind === 'bedtime') usedLong.add(g.bed);
         let next = t + g.gap * 60000;
+        if (manualT && !usedManual && !running) { next = manualT; usedManual = true; }
         // don't jump over bedtime: add a bedtime top-up feed so the long stretch lines up with mom's night
         if (g.kind === 'day') for (const [bed] of nightsAround(t, set)) { if (!usedLong.has(bed) && t < bed - 100 * 60000 && next > bed + 90 * 60000) next = bed - 30 * 60000; }
         if (next < nowMs) next = Math.max(next, nowMs); // overdue → due now
         if (next > horizon) break;
         const gk = gapAfter(next).kind;
         const due = next <= nowMs + 60000;
-        items.push({ kind: 'feed', t: next, end: next + fl * 60000, predicted: true, due,
-          label: due ? 'Due now' : gk === 'bedtime' ? 'Bedtime feed — then mom sleeps' : gk === 'night' ? 'Night feed — lights low, back to sleep' : 'Next feed' });
+        items.push({ kind: 'feed', t: next, end: next + fl * 60000, predicted: true, due, manual: usedManual && next === manualT,
+          label: due ? 'Due now' : (usedManual && next === manualT) ? 'Next feed (manual input)' : gk === 'bedtime' ? 'Bedtime feed — then mom sleeps' : gk === 'night' ? 'Night feed — lights low, back to sleep' : 'Next feed' });
         t = next;
       }
       const feedsF = items.filter((x) => x.kind === 'feed');
@@ -4907,8 +5012,8 @@
         <div class="td-next">
           <div class="summary-card td-tile td-feed"><span class="summary-label">${running ? 'Feeding now' : 'Next feed'}</span>
             <span class="summary-value tabular-nums">${running ? escapeHTML(activeSession.sessionStartTime || '') : nfT ? ms2clock(nfT) : '—'}</span>
-            <span class="summary-sub">${running ? 'Tap Feed to see the timer' : nfT ? `${inMins(nfT)}${side ? ' · start ' + escapeHTML(side) : ''}` : 'Log a feed to start'}</span>
-            ${running ? `<button type="button" class="btn btn-sm" onclick="openNursing ? openNursing() : setTab('feed')">Open timer</button>` : `<button type="button" class="btn btn-sm btn-sage" onclick="startRecommendedFeed()">${ic('play')}Start feed</button>`}</div>
+            <span class="summary-sub">${running ? 'Tap Feed to see the timer' : nfT ? `${inMins(nfT)}${side ? ' · start ' + escapeHTML(side) : ''}${target && nextFeedState.manual ? ' · manual input' : ''}` : 'Log a feed to start'}</span>
+            ${running ? `<button type="button" class="btn btn-sm" onclick="openNursing ? openNursing() : setTab('feed')">Open timer</button>` : `<span class="td-btns"><button type="button" class="btn btn-sm btn-sage" onclick="startRecommendedFeed()">${ic('play')}Start feed</button><button type="button" class="btn btn-sm" onclick="openManualNextFeed()">${ic('clock')}Change</button></span>`}</div>
           <div class="summary-card td-tile td-vit"><span class="summary-label">Next vitamins</span>
             <span class="summary-value tabular-nums">${nextVit ? ms2clock(nextVit.x.t) : 'All done'}</span>
             <span class="summary-sub">${nextVit ? `${escapeHTML(nextVit.x.label)} · ${nextVit.overdue ? 'due now' : inMins(nextVit.x.t)}` : 'Nothing left for today'}</span>${nvBtn}</div>
