@@ -298,8 +298,8 @@
       box-shadow: var(--shadow-lg); max-width: calc(100vw - 32px); text-align: center; }
     body.night-mode .toast-msg { background: #f2ece3; color: #12110f; }
     /* ===== Activities, tabs, trends ===== */
-    :root { --c-nurse: #e98a76; --c-sleep: #6f86c9; --c-diaper: #d9a441; --c-bottle: #c2418a; --c-pump: #9aa0ad; --c-growth: #7f95d4; --c-health: #e0809a; --c-note: #c9a34e; }
-    body.night-mode { --c-nurse: #ee9a86; --c-sleep: #4b8ad8; --c-diaper: #c58a1e; --c-bottle: #d65fa0; --c-pump: #9a9086; --c-growth: #6fb08c; --c-health: #f07088; --c-note: #d6b25e; }
+    :root { --c-move: #8a6fd1; --c-sun: #3f9c7f; --c-nurse: #e98a76; --c-sleep: #6f86c9; --c-diaper: #d9a441; --c-bottle: #c2418a; --c-pump: #9aa0ad; --c-growth: #7f95d4; --c-health: #e0809a; --c-note: #c9a34e; }
+    body.night-mode { --c-move: #a58ae0; --c-sun: #5cb898; --c-nurse: #ee9a86; --c-sleep: #4b8ad8; --c-diaper: #c58a1e; --c-bottle: #d65fa0; --c-pump: #9a9086; --c-growth: #6fb08c; --c-health: #f07088; --c-note: #d6b25e; }
     .baby-chip { gap: 8px; }
     .baby-chip .age { color: var(--text-muted); font-weight: 500; }
     .alarm-zone { display: flex; flex-direction: column; gap: 10px; }
@@ -522,7 +522,7 @@
     .nm-hint.strong { color: var(--side-ink); }
     .nm-alarm { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px 14px; padding: 12px 16px; border-radius: 16px; background: var(--rose-soft); border: 1.5px solid var(--rose); color: var(--rose); font-weight: 700; animation: alarmPulse 1.4s infinite ease-in-out; }
     .nm-alarm-btns { display: flex; gap: 8px; }
-    .nm-actions { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; width: 100%; max-width: 820px; margin: 0 auto; }
+    .nm-actions { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; width: 100%; max-width: 820px; margin: 0 auto; }
     .nm-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 92px; border-radius: 20px; border: 1.5px solid var(--border);
       background: var(--card); color: var(--text); font: inherit; font-size: 1.12rem; font-weight: 700; cursor: pointer; touch-action: manipulation; box-shadow: var(--shadow-sm); transition: transform .1s ease; }
     .nm-btn:active { transform: scale(.97); }
@@ -618,7 +618,7 @@
     .pl-legend { margin-top: -6px; }
     .pl-list { list-style: none; margin: 0; padding: 0; column-count: 2; column-gap: 18px; }
     .pl-item { break-inside: avoid; margin-bottom: 5px; display: grid; grid-template-columns: 5.6em 1.6em 1fr; align-items: baseline; gap: 6px; padding: 7px 10px; border-radius: 10px; font-size: .9rem; color: var(--text); border-left: 3px solid var(--border); background: var(--card-subtle); }
-    .pl-item.pl-feed { border-left-color: var(--c-nurse); } .pl-item.pl-sleep { border-left-color: var(--c-sleep); } .pl-item.pl-meal { border-left-color: var(--c-diaper); }
+    .pl-item.pl-k-feed { border-left-color: var(--c-nurse); } .pl-item.pl-k-sleep { border-left-color: var(--c-sleep); } .pl-item.pl-k-meal { border-left-color: var(--c-diaper); }
     .pl-time { font-weight: 700; white-space: nowrap; font-size: .85rem; } .pl-time small { display: block; font-weight: 500; font-size: .75rem; color: var(--text-muted); }
     .pl-cmp td, .pl-cmp th { white-space: normal; }
     .pl-lbl em { font-style: normal; color: var(--text-muted); font-size: .82rem; }
@@ -642,6 +642,23 @@
     .pl-total { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-top: 6px; padding: 10px 12px; border-radius: 12px; background: var(--card-subtle); border: 1px solid var(--c-sleep); color: var(--text); }
     .pl-total strong { font-size: 1.15rem; } .pl-total-sub { color: var(--text-muted); font-size: .82rem; }
     #planList:not(.hidden) { animation: fadeUp .3s ease both; }
+    .pl-item.pl-k-vit { border-left-color: var(--c-bottle); } .pl-item.pl-k-sun { border-left-color: var(--c-sun); }
+    .pl-why { display: block; font-style: normal; color: var(--text-muted); font-size: .8rem; margin-top: 2px; }
+    .pl-sub { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--card-subtle); }
+    .pl-sub h3 { margin: 0; font-size: 1rem; color: var(--text); } .pl-sub p { margin: 0; font-size: .85rem; color: var(--text-secondary); }
+    .pl-sub > .btn { align-self: flex-start; }
+    .pl-vits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .pl-vit { display: grid; grid-template-columns: 5.6em 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--card); border-left: 3px solid var(--c-bottle); color: var(--text); font-size: .9rem; }
+    .pl-vit .pl-lbl strong { font-weight: 700; }
+    @media (max-width: 420px) { .pl-vit { grid-template-columns: 4.8em 1fr; } .pl-vit-act { grid-column: 2; } }
+    .pl-item.pl-k-move { border-left-color: var(--c-move); }
+    .pl-sub-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .pl-vit-toggle.on { border-color: var(--c-bottle); color: var(--text); }
+    .pl-vit-btns { display: inline-flex; gap: 6px; }
+    .pl-vit-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .85rem; color: var(--text-secondary); }
+    .pl-vit-foot > span { margin-right: auto; }
+    .nm-emoji { font-size: 1.5rem; line-height: 1; }
+    .nursing-pill.on-break .np-dot { background: var(--c-sun); }
   </style>
 </head>
 
@@ -763,8 +780,9 @@
         </div>
         <div class="alarm-actions">
           <button type="button" class="btn btn-danger-solid btn-sm" onclick="stopActiveAlarm()"><svg class="i" aria-hidden="true"><use href="#i-bell-off"/></svg>Stop</button>
-          <button type="button" class="btn btn-sm" onclick="skipMed(currentMedAlarmId)">Skip</button>
-          <button type="button" class="btn btn-ink btn-sm" onclick="tookMed(currentMedAlarmId)"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Took it</button>
+          <button type="button" class="btn btn-sm" onclick="medBannerSkip()">Skip</button>
+          <button type="button" class="btn btn-sm" onclick="medBannerSnooze()">Snooze 10m</button>
+          <button type="button" class="btn btn-ink btn-sm" onclick="medBannerTook()"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Took it</button>
         </div>
       </div>
     </div>
@@ -1281,7 +1299,7 @@
       <div id="nmAlarm" class="nm-alarm hidden">
         <span id="nmAlarmText">Alarm</span>
         <span class="nm-alarm-btns">
-          <button id="nmAlarmTook" type="button" class="btn btn-sm btn-ink hidden" onclick="tookMed(currentMedAlarmId)"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Took it</button>
+          <button id="nmAlarmTook" type="button" class="btn btn-sm btn-ink hidden" onclick="medBannerTook()"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Took it</button>
           <button type="button" class="btn btn-sm btn-danger-solid" onclick="stopActiveAlarm()"><svg class="i" aria-hidden="true"><use href="#i-bell-off"/></svg>Stop alarm</button>
         </span>
       </div>
@@ -1289,6 +1307,7 @@
     <div class="nm-actions">
       <button id="nmSwitch" type="button" class="nm-btn" onclick="nmSwitch()"><svg class="i" aria-hidden="true"><use href="#i-swap"/></svg><span id="nmSwitchText">Switch to Right</span></button>
       <button id="nmPause" type="button" class="nm-btn" onclick="togglePauseResume()"><span id="nmPauseInner" style="display:contents"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg><span>Pause</span></span></button>
+      <button id="nmOutside" type="button" class="nm-btn" onclick="nmOutsideBreak()"><span class="nm-emoji" aria-hidden="true">☀️</span><span>Outside break</span></button>
       <button id="nmDone" type="button" class="nm-btn done" onclick="finishAndLogSession()"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Done</span></button>
     </div>
   </div>
@@ -2279,7 +2298,7 @@
         const last = feeds[0];
         const sideKey = side === 'left' ? 'leftDurationSec' : 'rightDurationSec';
         const otherKey = side === 'left' ? 'rightDurationSec' : 'leftDurationSec';
-        if (last && Date.now() - (last.createdAt || 0) < 30 * 60000 && !(last[sideKey] > 0) && last[otherKey] > 0) {
+        if (last && Date.now() - (last.createdAt || 0) < 75 * 60000 && !(last[sideKey] > 0) && last[otherKey] > 0) {
           reopenFeedForOtherSide(last);
           isFreshSession = false;
         }
@@ -4003,7 +4022,7 @@
     function checkMedAlarms() {
       const now = Date.now();
       for (const m of medsList) {
-        if (m.active === false || m.remind === false) continue;
+        if (m.active === false || m.remind === false || m.planSlot) continue;
         const due = medNextDue(m);
         if (!due || now < due || now - due > 6 * 3600e3 || medAlarmed[m.id] === due) continue;
         if (activeAlarmType) return;
@@ -4226,7 +4245,10 @@
         document.getElementById('nmAlarmText').textContent = t;
         document.getElementById('nmAlarmTook').classList.toggle('hidden', activeAlarmType !== 'med');
       }
-      document.getElementById('nursingPillText').textContent = `${Side} ${clock}${running ? '' : ' · paused'}`;
+      if (running && activeSession.breakUntilMs) delete activeSession.breakUntilMs;
+      const onBreak = !running && activeSession.breakUntilMs && Date.now() < activeSession.breakUntilMs;
+      document.getElementById('nursingPill').classList.toggle('on-break', !!onBreak);
+      document.getElementById('nursingPillText').textContent = onBreak ? `☀️ Outside · ${Side} ${clock}` : `${Side} ${clock}${running ? '' : ' · paused'}`;
     }
 
     /* ---- Auto-finish with Undo ---- */
@@ -4279,6 +4301,7 @@
       const bothDone = l >= TARGET_SECONDS && r >= TARGET_SECONDS;
       if (bothDone && !bothDoneAtMs) bothDoneAtMs = now;
       if (!bothDone) bothDoneAtMs = null;
+      if (activeSession.breakUntilMs && now < activeSession.breakUntilMs) return; // outside break: keep the feed open
       if (!activeSession.isRunning && (l > 0 || r > 0)) {
         const pausedAt = activeSession.pausedAtMs || quietSince;
         if (now - Math.max(pausedAt, quietSince) >= 10 * 60000) autoFinishFeed('paused 10 min');
@@ -4410,6 +4433,18 @@
       nmLastSide = side;
     }
 
+    // Outside break: pause, keep the feed open (no auto-log) up to 90 min, so the other side after sunbathing stays the same feed
+    window.nmOutsideBreak = function () {
+      if (!activeSession.hasStarted) return;
+      if (activeSession.isRunning) window.togglePauseResume();
+      activeSession.breakUntilMs = Date.now() + 90 * 60000;
+      persistSessionToCloud(true);
+      nursingMinimized = true; renderNursingMode();
+      const done = activeSession.left.elapsedSeconds > 0 ? 'Right' : 'Left';
+      showToast(`Enjoy the morning! Feed paused and kept open. Tap ${done} when you’re back — it stays one feed.`);
+      if (prefs.spokenReplyOn) speakText('Enjoy the sunshine. I will keep this feed open.');
+    };
+
 
     /* ---- Feeding plan: age-based ranges + live next-24h forecast from actual feeds, with mom's sleep ---- */
     const PLAN_BANDS = [
@@ -4526,25 +4561,237 @@
           if (e - s >= 40 * 60000 && !sleeps.some((x) => x.t === s)) sleeps.push({ kind: 'sleep', t: s, end: e });
         }
       }
+      const extras = planDayExtras(feedsF, sleeps, set, nowMs, horizon);
+      const busy = extras.filter((x) => x.kind === 'meal' || x.kind === 'sun');
       let nap = null;
       for (let i = 0; i < feedsF.length - 1; i++) {
         const h = new Date(feedsF[i].t).getHours(); if (h < 11 || h > 16 || inNight(feedsF[i].t, set)) continue;
-        const s = Math.max(feedsF[i].end + 5 * 60000, nowMs), e = Math.min(feedsF[i + 1].t - 10 * 60000, s + 90 * 60000);
+        let s = Math.max(feedsF[i].end + 5 * 60000, nowMs);
+        busy.forEach((b) => { if (b.t < s + 40 * 60000 && b.end > s) s = b.end + 5 * 60000; });
+        const e = Math.min(feedsF[i + 1].t - 10 * 60000, s + 90 * 60000);
         if (e - s >= 40 * 60000 && (!nap || e - s > nap.end - nap.t)) nap = { kind: 'sleep', t: s, end: e, nap: true };
       }
       if (nap && !sleeps.some((x) => x.t < nap.end && x.end > nap.t)) sleeps.push(nap);
       sleeps.sort((a, b) => a.t - b.t);
+      const move = planMoveWindow(feedsF, busy.concat(sleeps), set, nowMs);
+      if (move) extras.push(move);
       const bedFeeds = feedsF.filter((f) => /Bedtime|Last feed|Feeding now/.test(f.label) && inNight(f.t + 60 * 60000, set));
       sleeps.forEach((x) => {
         const after = bedFeeds.some((f) => x.t - f.end >= 0 && x.t - f.end <= 30 * 60000);
         const nextF = feedsF.find((f) => f.t >= x.end);
         x.label = x.nap ? 'Mom’s nap — sleep when baby sleeps' : after ? 'Mom’s core sleep — go to bed right after the feed' : nextF && /Bedtime/.test(nextF.label) ? 'Early rest before the bedtime feed' : 'Mom back to sleep';
       });
-      const all = items.concat(sleeps).sort((a, b) => a.t - b.t);
+      const all = items.concat(sleeps, extras).sort((a, b) => a.t - b.t);
       const sleepMin = sleeps.reduce((s, x) => s + (x.end - x.t) / 60000, 0);
       const longest = Math.max(0, ...sleeps.map((x) => (x.end - x.t) / 60000));
-      return { items: all, feeds: feedsF.filter((x) => x.predicted).length, dayGap, longStretch, nightGap, sleepMin, longest, blocks: sleeps.length, nowMs, horizon, personal };
+      return { items: all, extras, feeds: feedsF.filter((x) => x.predicted).length, dayGap, longStretch, nightGap, sleepMin, longest, blocks: sleeps.length, nowMs, horizon, personal };
     }
+
+
+    /* ---- Mom's meal windows, staggered vitamins, baby's morning outdoor time ---- */
+    const PLAN_VITS = [
+      { key: 'iron', name: 'Iron', re: /iron|ferr|sangobion|\bfe\b/i },
+      { key: 'immun', name: 'ImmunPro', re: /immun/i },
+      { key: 'natalac', name: 'Natalac Forte', re: /natalac|malunggay|moringa/i },
+      { key: 'calcium', name: 'Calcium', re: /calc/i },
+      { key: 'obimin', name: 'Obimin Plus', re: /obimin|multivit/i }
+    ];
+    const VIT_SLOTS = [
+      { keys: ['iron', 'immun'], label: 'Iron + ImmunPro', why: 'After breakfast. Vitamin C helps iron absorb. Keep tea, coffee and milk 2 hours away.' },
+      { keys: ['natalac'], label: 'Natalac Forte', why: 'With lunch, or as your doctor advised.' },
+      { keys: ['calcium'], label: 'Calcium', why: 'With food, at least 2 hours after iron.' },
+      { keys: ['obimin'], label: 'Obimin Plus', why: 'After a meal at night, before bed. At least 2 hours after calcium.' }
+    ];
+    const vitMed = (key) => { const v = PLAN_VITS.find((x) => x.key === key); return medsList.find((m) => m.active !== false && v.re.test(m.name)); };
+    function minOfDay(ms) { const d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); }
+    function planDayExtras(feedsF, sleeps, set, nowMs, horizon) {
+      const out = [], M = 60000;
+      const day = feedsF.filter((f) => !inNight(f.end, set));
+      const nextAfter = (t) => { const n = feedsF.find((f) => f.t > t); return n ? n.t : t + 3 * 36e5; };
+      // the next feed whose END lands nearest the target time (earliest day first)
+      const pickFeed = (lo, hi, target) => {
+        let best = null;
+        day.forEach((f) => {
+          const m = minOfDay(f.end); if (m < lo || m > hi || f.end + 20 * M < nowMs) return;
+          const dk = dayKey(f.t), bk = best && dayKey(best.t);
+          if (!best || (dk === bk ? Math.abs(m - target) < Math.abs(minOfDay(best.end) - target) : f.t < best.t)) best = f;
+        });
+        return best;
+      };
+      const wakeM = hm2m(set.wake);
+      // Outdoor time: family window 7–9 AM. Go out after the first side of the morning feed, finish the other side when back
+      const sunWin = (ms) => { const d = new Date(ms); const b0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); return [b0 + 7 * 60 * M, b0 + 9 * 60 * M]; };
+      let sun = null;
+      const sunFeed = feedsF.find((f) => { const [lo, hi] = sunWin(f.t); return f.t >= lo - 30 * M && f.t <= hi - 30 * M && hi > nowMs; });
+      if (sunFeed) {
+        const [lo, hi] = sunWin(sunFeed.t);
+        const s0 = Math.max(sunFeed.t + 20 * M, lo, nowMs), e0 = Math.min(s0 + 30 * M, hi);
+        if (e0 - s0 >= 10 * M) { sun = { kind: 'sun', t: s0, end: e0, label: 'Baby’s outdoor time — after the first side; finish the other side when you’re back. Shade, light clothes, hat', between: true }; out.push(sun); }
+      }
+      if (!sun) {
+        // no feed starting in the window: use the free gap inside 7–9 AM
+        for (let i = 0; i < feedsF.length; i++) {
+          const f = feedsF[i], nx = feedsF[i + 1]; const [lo, hi] = sunWin(f.end);
+          const s0 = Math.max(f.end + 10 * M, lo, nowMs), e0 = Math.min(s0 + 30 * M, hi, nx ? nx.t - 10 * M : hi);
+          if (hi > nowMs && e0 - s0 >= 10 * M) { sun = { kind: 'sun', t: s0, end: e0, label: 'Baby’s outdoor time — shade, light clothes, hat' }; out.push(sun); break; }
+        }
+      }
+      // Meal windows: right after a feed, so mom eats with free hands and isn't hungry at the next feed
+      const meal = (f, name, lenMin) => {
+        if (!f) return null;
+        let s0 = f.end + 5 * M; if (sun && sun.t < s0 + 60 * M && sun.end > s0 - 60 * M) s0 = Math.max(s0, sun.end + 5 * M);
+        const e0 = Math.max(s0 + 25 * M, Math.min(s0 + lenMin * M, nextAfter(f.t) - 5 * M));
+        if (e0 < nowMs) return null;
+        const x = { kind: 'meal', t: s0, end: e0, label: `${name} window` }; out.push(x); return x;
+      };
+      const bf = meal(pickFeed(Math.max(330, wakeM), wakeM + 210, wakeM + 75), 'Breakfast', 60);
+      const lu = meal(pickFeed(660, 840, 720), 'Lunch', 60);
+      const di = meal(pickFeed(1000, 1170, 1080), 'Dinner', 60);
+      // Vitamins, staggered so calcium never sits with iron
+      const bedFeed = feedsF.find((f) => /Bedtime/.test(f.label));
+      const vt = {};
+      if (bf) vt.iron = bf.t + 10 * M;
+      if (lu) vt.natalac = lu.t + 10 * M;
+      if (lu) vt.calcium = Math.max(lu.t + 15 * M, vt.iron && vt.iron < lu.t ? vt.iron + 150 * M : 0);
+      if (di) {
+        const bedM = hm2m(set.bed); const dd = new Date(di.end);
+        let bedT = new Date(dd.getFullYear(), dd.getMonth(), dd.getDate()).getTime() + (bedM < 12 * 60 ? bedM + 1440 : bedM) * M - 30 * M;
+        if (bedFeed && Math.abs(bedFeed.end - bedT) < 2 * 36e5) bedT = bedFeed.end;
+        vt.obimin = Math.max(di.end, Math.min(bedT, di.end + 3 * 36e5), vt.calcium && vt.calcium < di.t ? vt.calcium + 150 * M : 0);
+      }
+      VIT_SLOTS.forEach((slot) => {
+        const t = vt[slot.keys[0]]; if (!t || t > horizon) return;
+        out.push({ kind: 'vit', t, end: t + 5 * M, label: slot.label, why: slot.why, keys: slot.keys });
+      });
+      return out;
+    }
+
+    // Mom's exercise: right after a daytime feed (Mayo: feed before a workout), clear of meals/naps; cooler late afternoon first
+    function planMoveWindow(feedsF, busy, set, nowMs) {
+      const M = 60000, tries = [[930, 1080], [420, 600], [600, 930]];
+      for (const [lo, hi] of tries) {
+        for (let i = 0; i < feedsF.length - 1; i++) {
+          const f = feedsF[i]; if (inNight(f.t, set)) continue;
+          let s = Math.max(f.end + 10 * M, nowMs);
+          busy.forEach((b) => { if (b.t < s + 25 * M && b.end > s) s = b.end + 5 * M; });
+          const m = minOfDay(s); if (m < lo || m > hi) continue;
+          const e = Math.min(s + 30 * M, feedsF[i + 1].t - 10 * M);
+          if (e - s >= 20 * M && !busy.some((b) => b.t < e && b.end > s)) return { kind: 'move', t: s, end: e, label: 'Mom’s movement — gentle walk or stretching, once your doctor says it’s OK' };
+        }
+      }
+      return null;
+    }
+
+    /* ---- Vitamin alarms + confirmation log ---- */
+    const VIT_KEY = 'nurturelog_vitdue_v1';
+    let vitState = (() => { try { return JSON.parse(localStorage.getItem(VIT_KEY)) || { due: {}, rang: {} }; } catch (e) { return { due: {}, rang: {} }; } })();
+    const saveVit = () => { try { localStorage.setItem(VIT_KEY, JSON.stringify(vitState)); } catch (e) {} };
+    let currentVitSlot = null;
+    const vitOn = () => (prefs.plan || {}).vitAlarms !== false;
+    function slotMeds(keys) { return keys.map(vitMed).filter(Boolean); }
+    function slotStatusToday(keys) {
+      const ms = slotMeds(keys); if (!ms.length || ms.length < keys.length) return null;
+      const t0 = dayBounds(getTodayISO())[0];
+      const evs = ms.map((m) => events.filter((e) => e.type === 'med' && e.data && e.data.medId === m.id && e.ts >= t0).sort((a, b) => b.ts - a.ts)[0]);
+      if (evs.every(Boolean)) return { done: true, skipped: evs.every((e) => e.data.skipped), ts: Math.max(...evs.map((e) => e.ts)) };
+      return { done: false };
+    }
+    function seedVitamins() {
+      const p = prefs.plan || {};
+      if (p.vitSeeded) return;
+      PLAN_VITS.forEach((v) => {
+        const have = vitMed(v.key);
+        if (have) { have.planSlot = v.key; have.updatedAt = Date.now(); pushRecord('meds', have); return; }
+        const m = { id: 'med_' + Date.now() + '_' + v.key, name: v.name, dose: '', everyHours: 24, remind: true, active: true, planSlot: v.key, updatedAt: Date.now() };
+        medsList.push(m); pushRecord('meds', m);
+      });
+      prefs.plan = { ...planSettings(), ...p, vitSeeded: true };
+      persistSessionToCloud(true);
+    }
+    function logVitSlot(keys, skipped, quiet) {
+      const now = Date.now(), ms = slotMeds(keys);
+      if (!ms.length) return;
+      ms.forEach((m, i) => {
+        const rec = { id: 'act_' + now + '_' + i, type: 'med', ts: now, endMs: null, data: { medId: m.id, name: m.name, dose: m.dose || '', skipped: !!skipped, slot: keys[0] }, note: '', updatedAt: now };
+        events.push(rec); pushRecord('events', rec); delete medAlarmed[m.id];
+      });
+      sortEvents(); saveLocalFallbackState();
+      if (currentVitSlot && currentVitSlot.keys[0] === keys[0]) { currentVitSlot = null; if (activeAlarmType === 'med') window.stopActiveAlarm(true); }
+      renderAll(); renderFeedPlan();
+      if (!quiet) showToast(`${VIT_SLOTS.find((x) => x.keys[0] === keys[0]).label} ${skipped ? 'skipped' : 'logged as taken'} at ${formatClock(new Date(now))}`);
+      if (!skipped && typeof celebrate === 'function') try { celebrate(document.getElementById('planCard'), 8); } catch (e) {}
+      if (prefs.medShortcutOn && !skipped) setTimeout(sendNextVitToShortcut, 400);
+    }
+    function nextVitSlot() {
+      const now = Date.now(); let best = null;
+      Object.entries(vitState.due).forEach(([k, t]) => {
+        const [iso, key] = k.split('|'); if (t <= now) return;
+        const slot = VIT_SLOTS.find((x) => x.keys[0] === key); if (!slot) return;
+        if (iso === getTodayISO()) { const st = slotStatusToday(slot.keys); if (st && st.done) return; }
+        if (!best || t < best.t) best = { t, slot };
+      });
+      return best;
+    }
+    function sendNextVitToShortcut() {
+      const n = nextVitSlot(); if (!n) { showToast('No more vitamins today'); return; }
+      const payload = { due: new Date(n.t).toLocaleString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }), label: 'Mom meds', name: n.slot.label };
+      saveLocalFallbackState();
+      window.location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('NurtureLog Med') + '&input=text&text=' + encodeURIComponent(JSON.stringify(payload));
+    }
+    window.sendNextVitToShortcut = sendNextVitToShortcut;
+    function checkVitAlarms() {
+      if (!babyAgeDays() && babyAgeDays() !== 0) return;
+      const band = planBand(babyAgeDays()), plan = buildPlan(band, planSettings(), babyPatternStats());
+      const now = Date.now();
+      // lock each slot's time once it's close, so it doesn't drift away while due
+      plan.items.filter((x) => x.kind === 'vit').forEach((x) => {
+        const k = dayKey(x.t) + '|' + x.keys[0];
+        if (!(k in vitState.due) || vitState.due[k] - now > 2 * 60000) vitState.due[k] = x.t;
+      });
+      Object.keys(vitState.due).forEach((k) => { if (now - vitState.due[k] > 36 * 36e5) { delete vitState.due[k]; delete vitState.rang[k]; } });
+      saveVit();
+      if (!vitOn() || activeAlarmType) return;
+      for (const [k, t] of Object.entries(vitState.due)) {
+        const [iso, key] = k.split('|');
+        if (iso !== getTodayISO() || now < t || now - t > 4 * 36e5 || vitState.rang[k]) continue;
+        const slot = VIT_SLOTS.find((x) => x.keys[0] === key); const st = slot && slotStatusToday(slot.keys);
+        if (!st || st.done) continue;
+        vitState.rang[k] = true; saveVit();
+        const ms = slotMeds(slot.keys);
+        currentVitSlot = { keys: slot.keys, k }; currentMedAlarmId = ms[0].id;
+        startContinuousAlarm('med', `${slot.label} — ${slot.why}`);
+        speakText(`Time for mom's ${slot.label.replace('+', 'and')}.`);
+        showToast(`Vitamins due: ${slot.label}`);
+        return;
+      }
+    }
+    setInterval(checkVitAlarms, 30000);
+    setTimeout(checkVitAlarms, 4000);
+    // Alarm banner buttons: whole vitamin slot when a vitamin alarm is ringing
+    window.medBannerTook = function () { if (currentVitSlot) logVitSlot(currentVitSlot.keys, false); else window.tookMed(currentMedAlarmId); };
+    window.medBannerSkip = function () { if (currentVitSlot) logVitSlot(currentVitSlot.keys, true); else window.skipMed(currentMedAlarmId); };
+    window.medBannerSnooze = function () {
+      if (currentVitSlot) { vitState.due[currentVitSlot.k] = Date.now() + 10 * 60000; vitState.rang[currentVitSlot.k] = false; saveVit(); currentVitSlot = null; }
+      else if (currentMedAlarmId) { const m = medsList.find((x) => x.id === currentMedAlarmId); if (m) medAlarmed[m.id] = (medNextDue(m) || 0); setTimeout(() => { delete medAlarmed[currentMedAlarmId]; }, 10 * 60000); }
+      window.stopActiveAlarm(true); showToast('Reminder snoozed for 10 minutes');
+    };
+    window.toggleVitAlarms = function () {
+      prefs.plan = { ...planSettings(), ...(prefs.plan || {}), vitAlarms: !vitOn() };
+      persistSessionToCloud(true); renderFeedPlan();
+      showToast(vitOn() ? 'Vitamin reminders on' : 'Vitamin reminders off');
+    };
+
+    window.addPlanVitamins = function () {
+      let n = 0;
+      PLAN_VITS.forEach((v) => {
+        if (vitMed(v.key)) return;
+        const m = { id: 'med_' + Date.now() + '_' + v.key, name: v.name, dose: '', everyHours: 24, remind: true, active: true, planSlot: v.key, updatedAt: Date.now() };
+        medsList.push(m); pushRecord('meds', m); n++;
+      });
+      renderAll(); renderFeedPlan();
+      showToast(n ? `Added ${n} to Mom’s meds. Tap “Took it” at the suggested time to start daily reminders.` : 'Already in Mom’s meds');
+    };
+    window.planTookVit = function (keys, skipped) { logVitSlot(keys.split(','), !!skipped); };
 
     let planListOpen = false;
     window.togglePlanList = function () { planListOpen = !planListOpen; renderFeedPlan(); };
@@ -4562,9 +4809,21 @@
       const gapNow = effectiveIntervalMins();
       const cmp = (val, lo, hi, fmt) => val == null ? '<span class="pl-tag">Not enough data yet</span>' : val < lo ? `<span class="pl-tag pl-warn">${fmt(val)} · below typical</span>` : val > hi ? `<span class="pl-tag pl-warn">${fmt(val)} · above typical</span>` : `<span class="pl-tag pl-ok">${fmt(val)} · in range</span>`;
       const row = (k, typ, you) => `<tr><td>${k}</td><td>${typ}</td><td>${you}</td></tr>`;
-      const icon = { feed: '🤱', sleep: '😴' };
+      const icon = { feed: '🤱', sleep: '😴', meal: '🍽️', vit: '💊', sun: '☀️', move: '🚶‍♀️' };
       const name = escapeHTML(profile.name || 'Baby');
-      const list = plan.items.map((x) => `<li class="pl-item pl-${x.kind}${x.actual ? ' pl-actual' : ''}${x.due ? ' pl-due' : ''}"><span class="pl-time tabular-nums">${ms2clock(x.t)}${x.kind === 'sleep' ? '<small>to ' + ms2clock(x.end) + '</small>' : ''}</span><span class="pl-ico" aria-hidden="true">${icon[x.kind]}</span><span class="pl-lbl">${escapeHTML(x.label)}${x.kind === 'sleep' ? ` <em>${fmtMins(Math.round((x.end - x.t) / 60000))}</em>` : ''}</span></li>`).join('');
+      const list = plan.items.map((x) => `<li class="pl-item pl-k-${x.kind}${x.actual ? ' pl-actual' : ''}${x.due ? ' pl-due' : ''}"><span class="pl-time tabular-nums">${ms2clock(x.t)}${x.kind === 'sleep' || x.kind === 'meal' || x.kind === 'sun' || x.kind === 'move' ? '<small>to ' + ms2clock(x.end) + '</small>' : ''}</span><span class="pl-ico" aria-hidden="true">${icon[x.kind]}</span><span class="pl-lbl">${escapeHTML(x.label)}${x.kind === 'sleep' ? ` <em>${fmtMins(Math.round((x.end - x.t) / 60000))}</em>` : ''}${x.why ? `<em class="pl-why">${escapeHTML(x.why)}</em>` : ''}</span></li>`).join('');
+
+      const vitRows = VIT_SLOTS.map((slot) => ({ slot, it: plan.items.find((x) => x.kind === 'vit' && x.keys[0] === slot.keys[0]) })).sort((p, q) => (p.it ? p.it.t : 9e15) - (q.it ? q.it.t : 9e15)).map(({ slot }) => {
+        const it = plan.items.find((x) => x.kind === 'vit' && x.keys[0] === slot.keys[0]);
+        const st = slotStatusToday(slot.keys);
+        const k = slot.keys.join(',');
+        const status = !st ? '' : st.done ? `<span class="pl-tag ${st.skipped ? 'pl-warn' : 'pl-ok'}">${st.skipped ? 'Skipped' : 'Taken'} ${formatClock(new Date(st.ts))}</span>`
+          : `<span class="pl-vit-btns"><button type="button" class="btn btn-sm" onclick="planTookVit('${k}', 1)">Skip</button><button type="button" class="btn btn-sm btn-med" onclick="planTookVit('${k}')">Took it</button></span>`;
+        return `<li class="pl-vit"><span class="pl-time tabular-nums">${it ? ms2clock(it.t) : '—'}</span><span class="pl-lbl"><strong>${slot.label}</strong><em class="pl-why">${slot.why}</em></span><span class="pl-vit-act">${status}</span></li>`;
+      }).join('');
+      seedVitamins();
+      const missingVits = PLAN_VITS.filter((v) => !vitMed(v.key)).length;
+      const wk = (() => { const since = Date.now() - 7 * 864e5; const ids = new Set(PLAN_VITS.map((v) => vitMed(v.key)).filter(Boolean).map((m) => m.id)); const ev = events.filter((e) => e.type === 'med' && e.data && ids.has(e.data.medId) && e.ts >= since); return { taken: ev.filter((e) => !e.data.skipped).length, skipped: ev.filter((e) => e.data.skipped).length }; })();
       const basis = plan.personal ? `Based on ${name}’s last 7 days of feeds, within the normal range for age` : `Based on age — log a few more feeds and it adapts to ${name}’s pattern`;
       host.innerHTML = `
         <div class="card-head">
@@ -4586,8 +4845,16 @@
           <label class="pl-field"><span class="field-label">Mom wakes</span><input type="time" id="planWake" class="input-box" value="${set.wake}" onchange="setPlanPref('wake', this.value)"></label>
         </div>
         <p class="pl-basis">${basis}</p>
+        <div class="pl-sub"><div class="pl-sub-head"><h3>Mom’s vitamins</h3><button type="button" class="btn btn-sm pl-vit-toggle ${vitOn() ? 'on' : ''}" onclick="toggleVitAlarms()" aria-pressed="${vitOn()}">${ic(vitOn() ? 'bell' : 'bell-off')}Reminders: ${vitOn() ? 'On' : 'Off'}</button></div>
+          <p>Spaced out so calcium never sits with iron. Times move with the meal windows. ${vitOn() ? 'An alarm rings at each time with Took it, Snooze and Skip, and every answer is logged.' : ''}</p>
+          <ol class="pl-vits">${vitRows}</ol>
+          <div class="pl-vit-foot"><span>Last 7 days: <strong>${wk.taken}</strong> taken${wk.skipped ? ` · ${wk.skipped} skipped` : ''}</span>
+            <button type="button" class="btn btn-sm" onclick="setTab('activities'); setTimeout(() => { const c = document.getElementById('medsCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120)">Full log</button>
+            ${prefs.medShortcutOn ? '<button type="button" class="btn btn-sm" onclick="sendNextVitToShortcut()">Set Clock alarm for next</button>' : ''}
+            ${missingVits ? `<button type="button" class="btn btn-sm" onclick="addPlanVitamins()">Re-add missing (${missingVits})</button>` : ''}</div>
+        </div>
         <div id="planFig" class="fig" aria-label="Next 24 hours: baby's feeds and mom's sleep"></div>
-        <div class="legend pl-legend"><span><i class="lg-bar" style="background:var(--c-nurse)"></i>Baby feeds</span><span><i class="lg-bar" style="background:var(--c-sleep)"></i>Mom sleeps</span></div>
+        <div class="legend pl-legend"><span><i class="lg-bar" style="background:var(--c-nurse)"></i>Baby feeds</span><span><i class="lg-bar" style="background:var(--c-sleep)"></i>Mom sleeps</span><span><i class="lg-bar" style="background:var(--c-diaper)"></i>Mom eats</span><span><i class="lg-dot" style="background:var(--c-bottle)"></i>Vitamins</span><span><i class="lg-bar" style="background:var(--c-sun)"></i>Outdoor</span><span><i class="lg-bar" style="background:var(--c-move)"></i>Mom moves</span></div>
         <div id="planInfo" class="fig-info"></div>
         <button type="button" class="btn btn-sm pl-toggle" id="planToggle" aria-expanded="${planListOpen}" aria-controls="planList" onclick="togglePlanList()">${planListOpen ? 'Hide schedule' : `Show full schedule (${plan.items.length} times)`}<span class="pl-chev" aria-hidden="true">⌄</span></button>
         <div class="${planListOpen ? '' : 'hidden'}" id="planList">
@@ -4600,6 +4867,9 @@
         <ul class="pl-tips">
           <li><strong>Feed on cues, not the clock.</strong> Early signs: hands to mouth, lip smacking, rooting. Crying is a late sign. Times shift as you log real feeds.</li>
           ${band.wake ? '<li><strong>Wake baby to feed if it’s been 4 hours</strong>, day or night, until baby is back to birth weight (usually by 2 weeks).</li>' : ''}
+          <li><strong>Eat in the window after a feed.</strong> Regular meals keep mom’s energy up; skipping meals or strict dieting isn’t recommended while breastfeeding. Milk supply mostly follows how often baby feeds, so a late meal won’t empty the next feed. Keep water where you nurse.</li>
+          <li><strong>Mom’s movement:</strong> the window sits right after a feed, so breasts are comfortable. Start with something easy like a daily walk (a stroller walk in the shade counts). After a C-section or complications, wait for your doctor’s OK. Drink water, wear a supportive bra, and stop if anything hurts.</li>
+          <li><strong>Outdoor time:</strong> babies under 6 months should stay in the shade, out of direct sun. Keep it within 7–9 AM, short, and skip it if it’s already hot. Ask your pediatrician about vitamin D drops.</li>
           <li><strong>Protect mom’s core sleep.</strong> Go to bed right after the bedtime feed. A partner can do diapers, burping and settling at night — or give pumped milk for one feed so mom gets a longer stretch.</li>
           <li>Growth spurts (around 1–2 weeks, 6 weeks, 3 months) mean extra feeds for a few days — normal and temporary.</li>
         </ul>
@@ -4610,13 +4880,13 @@
     function drawPlanFig(plan) {
       const host = document.getElementById('planFig'); if (!host || host.offsetParent === null) return;
       const W = host.clientWidth || 600, narrow = W < 520, left = narrow ? 70 : 92, right = 10, top = 22, laneH = 30;
-      const lanes = [['Baby', 'feed'], ['Mom sleeps', 'sleep']];
+      const lanes = [['Baby', 'feed'], ['Mom sleeps', 'sleep'], ['Mom eats', 'meal'], ['Vitamins', 'vit'], ['Outdoor', 'sun'], ['Mom moves', 'move']];
       const H = top + laneH * lanes.length + 6, pw = W - left - right;
       const start = plan.nowMs, span = plan.horizon - start;
       const X = (ms) => left + clamp((ms - start) / span, 0, 1) * pw;
       const css = getComputedStyle(document.body), col = (v) => css.getPropertyValue(v).trim();
       const grid = col('--border'), muted = col('--text-muted'), surf = col('--card'), ink = col('--text');
-      const color = { feed: col('--c-nurse'), sleep: col('--c-sleep') };
+      const color = { feed: col('--c-nurse'), sleep: col('--c-sleep'), meal: col('--c-diaper'), vit: col('--c-bottle'), sun: col('--c-sun'), move: col('--c-move') };
       let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Next 24 hours from now">`;
       const short = (ms) => { const d = new Date(ms), h = d.getHours(), m = d.getMinutes(); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h < 12 ? 'a' : 'p'}`; };
       for (let k = 0; k <= 4; k++) {
@@ -4629,8 +4899,9 @@
         const y = top + i * laneH;
         svg += `<text x="0" y="${y + laneH / 2 + 4}" font-size="12" fill="${muted}">${name}</text>`;
         plan.items.filter((x) => x.kind === kind && x.end > start).forEach((x) => {
-          const id = marks.push(`${ms2clock(x.t)}${kind === 'sleep' ? '–' + ms2clock(x.end) + ' (' + fmtMins(Math.round((x.end - x.t) / 60000)) + ')' : ''} · ${x.label}`) - 1;
+          const id = marks.push(`${ms2clock(x.t)}${kind !== 'feed' && kind !== 'vit' ? '–' + ms2clock(x.end) + ' (' + fmtMins(Math.round((x.end - x.t) / 60000)) + ')' : ''} · ${x.label}`) - 1;
           const x1 = X(x.t), w = Math.max(4, X(x.end) - x1);
+          if (kind === 'vit') { svg += `<circle data-p="${id}" cx="${x1}" cy="${y + laneH / 2}" r="5" fill="${color.vit}" stroke="${surf}" stroke-width="2"/><circle data-p="${id}" cx="${x1}" cy="${y + laneH / 2}" r="13" fill="transparent"/>`; return; }
           svg += `<rect data-p="${id}" x="${x1}" y="${y + laneH / 2 - 5}" width="${w}" height="10" rx="4" fill="${color[kind]}" stroke="${surf}" stroke-width="1" ${x.actual ? 'opacity=".55"' : ''}/><rect data-p="${id}" x="${x1 - 5}" y="${y + 2}" width="${w + 10}" height="${laneH - 4}" fill="transparent"/>`;
         });
       });
