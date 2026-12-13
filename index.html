@@ -6932,7 +6932,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '2.6';
+    const NL_VER = '2.7';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7196,7 +7196,7 @@
     }, 3500);
 
     /* ---- v2.2: drawn baby sprites by age + boy/girl, development notes and projections, clearer spoken units ---- */
-    const BB_SRC = (k) => `baby/${k}.webp?v=25`;
+    const BB_SRC = (k) => `baby/${k}.webp?v=26`;
     const BB_SPRITE = {
       newborn: { boy: { k: 'nb-boy', face: 'R', cx: 67, hw: 78, h: 62 }, girl: { k: 'nb-girl', face: 'L', cx: 33, hw: 78, h: 62 } },
       tummy: { boy: { k: 'tummy-boy', face: 'R', cx: 73, hw: 78, h: 54 }, girl: { k: 'tummy-girl', face: 'L', cx: 26, hw: 82, h: 54 } },
@@ -7380,7 +7380,7 @@
     (() => {
       const list = []; Object.entries(RIG).forEach(([k, m]) => { list.push(k + '-base'); Object.keys(m).forEach((n) => { if (n[0] !== '_') list.push(k + '-' + n); }); });
       let bad = 0, done = 0;
-      list.forEach((f) => { const im = new Image(); im.onload = () => { if (++done === list.length) window.rigOK = bad === 0; }; im.onerror = () => { bad++; if (++done === list.length) window.rigOK = false; }; im.src = `baby/r/${f}.webp?v=25`; });
+      list.forEach((f) => { const im = new Image(); im.onload = () => { if (++done === list.length) window.rigOK = bad === 0; }; im.onerror = () => { bad++; if (++done === list.length) window.rigOK = false; }; im.src = `baby/r/${f}.webp?v=26`; });
     })();
     // Face overlays drawn in the sprite's own pixels (150 tall): blink, plus a giggle (happy eyes, open laugh, blush) or an "ooh"
     function faceSVG(k, W) {
@@ -7404,14 +7404,14 @@
       const k = spr.k, m = RIG[k]; if (!m) return null;
       const W = m._w, wd = (W * spr.h / 150).toFixed(1);
       const parts = Object.keys(m).filter((p) => p[0] !== '_' && p !== 'head');
-      const img = (p) => `<img class="rp p-${p}" alt="" draggable="false" src="baby/r/${k}-${p}.webp?v=25" style="transform-origin:${m[p][0]}% ${m[p][1]}%">`;
+      const img = (p) => `<img class="rp p-${p}" alt="" draggable="false" src="baby/r/${k}-${p}.webp?v=26" style="transform-origin:${m[p][0]}% ${m[p][1]}%">`;
       const back = parts.filter((p) => /B$/.test(p)).map(img).join(''), front = parts.filter((p) => !/B$/.test(p)).map(img).join('');
-      const head = m.head ? `<div class="rp p-head" style="transform-origin:${m.head[0]}% ${m.head[1]}%"><img class="rp" alt="" draggable="false" src="baby/r/${k}-head.webp?v=25">${faceSVG(k, W)}${bbHatHTML(th, spr)}</div>` : '';
-      return `<div class="rig" style="width:${wd}px;height:${spr.h}px">${back}<img class="rp" alt="" draggable="false" src="baby/r/${k}-base.webp?v=25">${front}${head}</div>`;
+      const head = m.head ? `<div class="rp p-head" style="transform-origin:${m.head[0]}% ${m.head[1]}%"><img class="rp" alt="" draggable="false" src="baby/r/${k}-head.webp?v=26">${faceSVG(k, W)}${bbHatHTML(th, spr)}</div>` : '';
+      return `<div class="rig" style="width:${wd}px;height:${spr.h}px">${back}<img class="rp" alt="" draggable="false" src="baby/r/${k}-base.webp?v=26">${front}${head}</div>`;
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-14T01:26';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-14T01:38';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7443,7 +7443,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-14T01:26') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-14T01:38') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
