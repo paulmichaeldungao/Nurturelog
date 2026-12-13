@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>NurtureLog — Breastfeeding Timer</title>
+  <title>NurtureLog v2 — Breastfeeding Timer</title>
   <meta name="claude:search" content="A breastfeeding timer with separate 15-minute countdowns for the left and right side, a repeating alarm, and a next-feed reminder. You start, pause and switch sides with large buttons, and each session is added to a feeding log with daily totals. Clean sage and terracotta interface with a warm dark night mode, laid out for both phone and tablet. Also known as a nursing timer or feeding tracker." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -880,6 +880,137 @@
       .log-table td:nth-child(8) .btn { min-height: 30px; padding: 2px 12px; font-size: .78rem; }
       .log-table td.no-note > div > span:first-child { visibility: hidden; }
     }
+    /* ===== v2.1: seasonal looks, age-based baby, version tag ===== */
+    #nursingMode > .nm-season { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    #nursingMode > .nm-ver { position: absolute; left: calc(12px + var(--sal)); bottom: calc(2px + var(--sab)); z-index: 2; font-size: .66rem; font-weight: 600; letter-spacing: .03em; color: var(--text-muted); opacity: .75; pointer-events: none; }
+    .nm-season::before { content: ''; position: absolute; inset: 0; }
+    .nm-season[data-theme="christmas"]::before { background: linear-gradient(180deg, rgba(63,166,107,.13), transparent 35%, transparent 72%, rgba(229,72,77,.09)); }
+    .nm-season[data-theme="newyear"]::before { background: linear-gradient(180deg, rgba(242,201,76,.16), transparent 40%, transparent 75%, rgba(215,194,240,.14)); }
+    .nm-season[data-theme="valentine"]::before { background: linear-gradient(180deg, rgba(224,96,126,.13), transparent 40%, transparent 72%, rgba(243,163,181,.14)); }
+    .nm-season[data-theme="summer"]::before { background: linear-gradient(180deg, rgba(246,196,83,.18), transparent 42%, transparent 70%, rgba(127,200,232,.16)); }
+    .nm-season[data-theme="rainy"]::before { background: linear-gradient(180deg, rgba(111,143,208,.18), transparent 45%, transparent 80%, rgba(111,143,208,.10)); }
+    .nm-season[data-theme="halloween"]::before { background: linear-gradient(180deg, rgba(240,138,44,.14), transparent 40%, transparent 72%, rgba(107,79,160,.13)); }
+    .nm-season[data-theme="independence"]::before { background: linear-gradient(180deg, rgba(0,56,168,.12), transparent 38%, transparent 74%, rgba(206,17,38,.09)); }
+    body.night-mode #nmSeason > :not(.ss-sun) { opacity: .8; }
+    .ss-garland { position: absolute; left: 0; right: 0; top: var(--sat); height: 44px; }
+    .ss-garland > svg { position: absolute; left: 0; top: 0; width: 100%; height: 40px; }
+    .ss-bunting { position: absolute; left: 0; top: var(--sat); width: 100%; height: 34px; }
+    .ss-bulb { position: absolute; width: 8px; height: 11px; border-radius: 50% 50% 46% 46%; background: var(--c); box-shadow: 0 0 7px 1px var(--c); animation: ssBlink 1.4s ease-in-out infinite alternate; }
+    .ss-bulb::before { content: ''; position: absolute; left: 2px; top: -3px; width: 4px; height: 4px; border-radius: 1px; background: #44594a; }
+    @keyframes ssBlink { from { opacity: 1; } to { opacity: .35; box-shadow: none; } }
+    .ss-hang { position: absolute; font-size: 16px; line-height: 1; transform-origin: 50% 0; animation: ssSwing 2.6s ease-in-out infinite alternate; }
+    @keyframes ssSwing { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+    .ss-parol { position: absolute; right: calc(10px + var(--sar)); top: calc(72px + var(--sat)); transform-origin: 50% 0; animation: ssSway 3.4s ease-in-out infinite alternate; }
+    .ss-parol svg { display: block; filter: drop-shadow(0 0 6px rgba(242,201,76,.7)); }
+    .ss-parol .glow { animation: ssGlow 1.8s ease-in-out infinite alternate; }
+    @keyframes ssGlow { from { opacity: 1; } to { opacity: .7; } }
+    @keyframes ssSway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+    .ss-corner { position: absolute; bottom: calc(116px + var(--sab)); line-height: 1; font-size: 28px; }
+    .ss-corner.l { left: calc(10px + var(--sal)); } .ss-corner.r { right: calc(10px + var(--sar)); }
+    .ss-corner svg { display: block; overflow: visible; }
+    .ss-bob { animation: ssBob 2.4s ease-in-out infinite alternate; }
+    @keyframes ssBob { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+    .ss-ball { animation: ssBounce .9s cubic-bezier(.4,0,.6,1) infinite alternate; }
+    @keyframes ssBounce { from { transform: translateY(0) rotate(0); } to { transform: translateY(-14px) rotate(60deg); } }
+    @media (max-height: 560px) { .ss-corner { bottom: calc(86px + var(--sab)); } .ss-parol { display: none; } }
+    .ss-sun { position: absolute; right: -54px; top: calc(-54px + var(--sat)); opacity: .9; }
+    .ss-sun svg { display: block; }
+    .ss-sun .rays { animation: ssSpin 40s linear infinite; }
+    @keyframes ssSpin { to { transform: rotate(360deg); } }
+    .ss-waves { position: absolute; left: 0; bottom: 0; width: 200%; height: calc(34px + var(--sab)); background: linear-gradient(transparent 34px, rgba(90,170,215,.32) 34px); animation: ssWave 10s linear infinite; }
+    .ss-waves svg { display: block; width: 100%; height: 34px; }
+    @keyframes ssWave { to { transform: translateX(-50%); } }
+    .ss-cloud { position: absolute; color: #c3cde8; animation: ssDrift 16s ease-in-out infinite alternate; }
+    .ss-cloud svg { display: block; }
+    body.night-mode .ss-cloud { color: #3a4260; }
+    @keyframes ssDrift { from { transform: translateX(-16px); } to { transform: translateX(16px); } }
+    .ss-burst { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--c); opacity: 0;
+      box-shadow: 22px 0 0 var(--c), 15.6px 15.6px 0 var(--c), 0 22px 0 var(--c), -15.6px 15.6px 0 var(--c), -22px 0 0 var(--c), -15.6px -15.6px 0 var(--c), 0 -22px 0 var(--c), 15.6px -15.6px 0 var(--c);
+      animation: ssBurst 3s ease-out infinite; }
+    @keyframes ssBurst { 0% { transform: scale(.1); opacity: 0; } 10% { opacity: 1; } 65% { opacity: .85; } 100% { transform: scale(1.6); opacity: 0; } }
+    /* baby: size and movement follow baby's age */
+    .bb { overflow: visible; }
+    .bb-size { display: block; transform: scale(var(--bb-scale, 1)); transform-origin: 50% 100%; }
+    .bb-walker.nb { bottom: 0; }
+    .nb-cloud { fill: #fff; } .nb-cloud-sh { fill: rgba(70,80,130,.18); }
+    body.night-mode .nb-cloud { fill: #e9ecf6; }
+    .nb-float { animation: nbBob 2.6s ease-in-out infinite alternate; }
+    .nb-baby { animation: nbRock 3.2s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+    .nb-zz text { opacity: 0; animation: nbZ 2.8s ease-in-out infinite; }
+    .nb-zz text + text { animation-delay: 1.2s; }
+    @keyframes nbBob { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+    @keyframes nbRock { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+    @keyframes nbZ { 0% { opacity: 0; transform: translateY(4px); } 35% { opacity: 1; } 100% { opacity: 0; transform: translateY(-7px); } }
+    .bb-walker.tummy .bc-limb { animation-name: bcScoot; animation-duration: 1.3s; }
+    .bb-walker.tummy .bc-body { animation-duration: 1.3s; }
+    .bb-walker.tummy .bc-head { animation: bcLift 1.8s ease-in-out infinite alternate; }
+    @keyframes bcScoot { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+    @keyframes bcLift { from { transform: rotate(10deg); } to { transform: rotate(-8deg); } }
+    .bb-walker.toddle .bb-body { animation: bbWobble .64s ease-in-out infinite alternate; }
+    .bb-walker.toddle .bb-leg, .bb-walker.toddle .bb-arm { animation-duration: .64s; }
+    @keyframes bbWobble { from { transform: rotate(-5deg); } to { transform: rotate(5deg) translateY(-1.5px); } }
+    .bb-walker.run .bb-leg, .bb-walker.run .bb-arm, .bb-walker.run .bb-body { animation-duration: .28s; }
+    /* ===== v2.2: drawn baby sprites that move by age ===== */
+    .bb-size { position: relative; }
+    .bbr { display: block; position: relative; }
+    .bbr-mv { display: block; position: relative; transform-origin: 50% 100%; }
+    .bbr-body { display: block; height: var(--bbh, 70px); width: auto; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+    .bbr-hat { position: absolute; display: block; transform: translateX(-50%); pointer-events: none; }
+    span.bbr-hat svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .bbr-zz { position: absolute; top: -4px; width: 20px; height: 20px; font-size: 13px; font-weight: 700; color: var(--sage-dark); pointer-events: none; }
+    .bbr-zz span { position: absolute; left: 0; top: 6px; opacity: 0; animation: nbZ 2.8s ease-in-out infinite; }
+    .bbr-zz span + span { left: 9px; top: -3px; font-size: 10px; animation-delay: 1.3s; }
+    .bb-walker.bb-newborn .bbr-mv { animation: bbFloat 2.6s ease-in-out infinite alternate; }
+    .bb-walker.bb-tummy .bbr-mv { animation: bbScoot 1.4s ease-in-out infinite; }
+    .bb-walker.bb-crawl .bbr-mv { animation: bbCrawl .55s ease-in-out infinite alternate; }
+    .bb-walker.bb-toddle .bbr-mv { animation: bbToddle .6s ease-in-out infinite alternate; }
+    .bb-walker.bb-walk .bbr-mv { animation: bbStride .38s ease-in-out infinite alternate; }
+    .bb-walker.bb-run .bbr-mv { animation: bbStride .22s ease-in-out infinite alternate; }
+    @keyframes bbFloat { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-4px) rotate(1.5deg); } }
+    @keyframes bbScoot { 0%, 100% { transform: translateY(0) rotate(0); } 45% { transform: translateY(-1.5px) rotate(-2.5deg); } 70% { transform: translateY(0) rotate(1deg); } }
+    @keyframes bbCrawl { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-3px) rotate(2deg); } }
+    @keyframes bbToddle { from { transform: rotate(-7deg); } to { transform: rotate(7deg) translateY(-2px); } }
+    @keyframes bbStride { from { transform: translateY(0) rotate(-2.5deg); } to { transform: translateY(-4px) rotate(2.5deg); } }
+    /* ===== v2.3: rigged baby (head, arms, legs) + facial expressions ===== */
+    .rig { position: relative; display: block; }
+    .rig .rp { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+    .rig [class*="p-"] { animation: nlSwing var(--d, .4s) cubic-bezier(.45,0,.55,1) infinite alternate; }
+    @keyframes nlSwing { from { transform: rotate(var(--a, 0deg)); } to { transform: rotate(var(--b, 0deg)); } }
+    /* body: a light bounce in step with the limbs instead of rocking the whole baby */
+    .bb-walker.bb-newborn .bbr-mv { animation: nlFloat 2.6s ease-in-out infinite alternate; }
+    .bb-walker.bb-tummy .bbr-mv { animation: none; }
+    .bb-walker.bb-crawl .bbr-mv { --bob: -2.5px; animation: nlBob .55s ease-in-out infinite alternate; }
+    .bb-walker.bb-toddle .bbr-mv { animation: nlWaddle 1.2s ease-in-out infinite; }
+    .bb-walker.bb-walk .bbr-mv { --bob: -3px; animation: nlBob .21s ease-in-out infinite alternate; }
+    .bb-walker.bb-run .bbr-mv { --bob: -4px; animation: nlBob .13s ease-in-out infinite alternate; }
+    @keyframes nlFloat { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+    @keyframes nlBob { from { transform: translateY(0); } to { transform: translateY(var(--bob, -3px)); } }
+    @keyframes nlWaddle { 0%, 100% { transform: rotate(-4deg) translateY(0); } 25%, 75% { transform: rotate(0) translateY(-2px); } 50% { transform: rotate(4deg) translateY(0); } }
+    /* walking: two leg frames swap each step; arms swing, head nods */
+    .bb-walk .rig { --d: .42s; } .bb-run .rig { --d: .26s; }
+    .bb-walk .p-stepA, .bb-walk .p-stepB, .bb-run .p-stepA, .bb-run .p-stepB { transform: none; animation: nlStep var(--d) steps(1, end) infinite; }
+    .bb-walk .p-stepB { animation-delay: -.21s; } .bb-run .p-stepB { animation-delay: -.13s; }
+    @keyframes nlStep { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
+    .bb-walk .p-armF, .bb-run .p-armF { --a: 16deg; --b: -14deg; }
+    .bb-walk .p-armB, .bb-run .p-armB { --a: -16deg; --b: 14deg; }
+    .bb-walk .p-head, .bb-run .p-head { --a: -4deg; --b: 3deg; animation-duration: .21s; }
+    .bb-toddle .rig { --d: .6s; }
+    .bb-toddle .p-legL { --a: -10deg; --b: 6deg; } .bb-toddle .p-legR { --a: -6deg; --b: 10deg; animation-delay: -.6s; }
+    .bb-toddle .p-armL { --a: 20deg; --b: -18deg; animation-duration: .45s; }
+    .bb-toddle .p-armR { --a: -20deg; --b: 18deg; animation-duration: .45s; animation-delay: -.22s; }
+    .bb-toddle .p-head { --a: -7deg; --b: 7deg; animation-duration: 1.2s; }
+    .bb-crawl .rig { --d: .55s; }
+    .bb-crawl .p-arm { --a: -12deg; --b: 10deg; } .bb-crawl .p-leg { --a: 10deg; --b: -10deg; }
+    .bb-crawl .p-head { --a: -5deg; --b: 6deg; animation-duration: 1.1s; }
+    .bb-tummy .p-feet { --a: -16deg; --b: 10deg; animation-duration: .5s; }
+    .bb-tummy .p-arm { --a: -5deg; --b: 5deg; animation-duration: 1s; }
+    .bb-tummy .p-head { --a: 6deg; --b: -9deg; animation-duration: 1.6s; }
+    .bb-newborn .p-head { --a: -3deg; --b: 3deg; animation-duration: 2.6s; }
+    .rig .face { pointer-events: none; overflow: visible; }
+    .fx-blink { opacity: 0; animation: nlBlink var(--bd, 4.2s) linear infinite; }
+    .fx-exp { opacity: 0; animation: nlExp var(--ed, 8s) ease-in-out infinite; }
+    @keyframes nlBlink { 0%, 90% { opacity: 0; } 91%, 95% { opacity: 1; } 96%, 100% { opacity: 0; } }
+    @keyframes nlExp { 0%, 50% { opacity: 0; } 55%, 78% { opacity: 1; } 83%, 100% { opacity: 0; } }
   </style>
 </head>
 
@@ -1577,6 +1708,9 @@
       <div><label class="field-label" for="profBirth">Date of birth</label><input id="profBirth" type="date" class="input-box" /></div>
       <div><span class="field-label">Volume unit for bottles and pumping</span>
         <div class="seg" id="profUnitSeg"><button type="button" data-v="ml" onclick="pickSeg('profUnitSeg',this)">ml</button><button type="button" data-v="oz" onclick="pickSeg('profUnitSeg',this)">oz</button></div></div>
+      <div><span class="field-label">Baby is a</span>
+        <div class="seg" id="profSexSeg"><button type="button" data-v="boy" onclick="setBabySex('boy')">👦 Boy</button><button type="button" data-v="girl" onclick="setBabySex('girl')">👧 Girl</button></div>
+        <p class="section-sub" style="margin-top:4px;">Picks the blue or pink baby on the feeding screen. Saved right away.</p></div>
       <div class="modal-actions">
         <button type="button" class="btn" onclick="closeModal('profileModal')">Cancel</button>
         <button type="button" class="btn btn-ink" onclick="saveProfile()">Save</button>
@@ -1586,6 +1720,8 @@
 
   <div id="nursingMode" class="nursing-mode hidden" role="dialog" aria-label="Nursing">
     <canvas id="nmParticles" class="nm-particles" aria-hidden="true"></canvas>
+    <div id="nmSeason" class="nm-season" aria-hidden="true"></div>
+    <div id="nmVer" class="nm-ver" aria-hidden="true">v2.5</div>
     <div class="nm-top">
       <button type="button" class="nm-icon-btn" onclick="minimizeNursing()" aria-label="Show full app"><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
       <div class="nm-title"><span>Feeding</span><span id="nmStarted" class="nm-started"></span></div>
@@ -1619,7 +1755,7 @@
     <div class="nm-actions">
       <button id="nmSwitch" type="button" class="nm-btn" onclick="nmSwitch()"><svg class="i" aria-hidden="true"><use href="#i-swap"/></svg><span id="nmSwitchText">Switch to Right</span></button>
       <button id="nmPause" type="button" class="nm-btn" onclick="togglePauseResume()"><span id="nmPauseInner" style="display:contents"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg><span>Pause</span></span></button>
-      <button id="nmOutside" type="button" class="nm-btn" onclick="nmOutsideBreak()"><span class="nm-emoji" aria-hidden="true">☀️</span><span>Outside break</span></button>
+      <button id="nmOutside" type="button" class="nm-btn" onclick="nmOutsideBreak()"><span class="nm-emoji" aria-hidden="true">☀️</span><span>Break</span></button>
       <button id="nmDone" type="button" class="nm-btn done" onclick="finishAndLogSession()"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Done</span></button>
     </div>
   </div>
@@ -1695,7 +1831,27 @@
       </div>
       <div class="panel-box">
         <label class="set-check"><input id="animForceLabel" type="checkbox" onchange="toggleAnimForce(this.checked)" />Animations: show the walking baby and particles even when the phone’s Reduce Motion is on</label>
-        <p id="animForceNote" class="text-xs" class="set-note"></p>
+        <p id="animForceNote" class="set-note"></p>
+      </div>
+      <div class="panel-box">
+        <label class="field-label" for="seasonSelect" style="margin:0;">🎄 Seasonal look on the feeding screen</label>
+        <select id="seasonSelect" class="input-box" onchange="setSeasonTheme(this.value)">
+          <option value="auto">Automatic (follows the date)</option>
+          <option value="christmas">Christmas 🎄</option>
+          <option value="newyear">New Year 🎉</option>
+          <option value="valentine">Valentine’s 💗</option>
+          <option value="summer">Summer ☀️</option>
+          <option value="rainy">Rainy season 🌧️</option>
+          <option value="halloween">Halloween &amp; Undas 🎃</option>
+          <option value="independence">Independence Day 🇵🇭</option>
+          <option value="off">Off</option>
+        </select>
+        <p id="seasonNote" style="margin:0;color:var(--text-secondary);"></p>
+        <p id="holidayNote" style="margin:0;color:var(--text-secondary);"></p>
+      </div>
+      <div class="panel-box">
+        <div class="panel-title">👶 Baby animation follows baby’s age</div>
+        <p id="babyStageNote" style="margin:0;color:var(--text-secondary);"></p>
       </div>
       <h4 class="set-sec">Connections</h4>
       <div class="push-box"><h4>⌚ Mom’s sleep from the Mi Band</h4><p class="push-note">Bring the band’s sleep into NurtureLog through Apple Health and a Shortcut (iPhone).</p><div class="push-btns"><button type="button" class="btn btn-sm btn-ink" onclick="closeModal('settingsModal'); openBandSetup()">Set up / check connection</button></div></div>
@@ -1710,7 +1866,7 @@
         </div>
         <p class="push-note">Turn it on once on each device (iPad: open from the Home Screen icon). Reminders for the next feed, vitamins and the 7–9 AM outdoor window then arrive even when the screen is locked.</p>
       </div>
-      <p class="section-sub" style="text-align:center;">NurtureLog version 2</p>
+      <p class="section-sub" style="text-align:center;">NurtureLog version <span id="setVer">2.5</span> · baby moves head, arms &amp; feet, with expressions</p>
       <div class="modal-actions"><button type="button" class="btn btn-ink" onclick="closeModal('settingsModal')">Done</button></div>
     </div>
   </div>
@@ -5207,11 +5363,11 @@
       const colors = ['#a9b8e8', '#f5b2a3', '#b9dccb', '#f2d58c', '#d7c2f0'];
       const variant = Math.random();
       const w = document.createElement('div');
-      const rev = Math.random() < 0.5, dur = 14 + Math.random() * 7;
+      const spec = window.babyWalkSpec(); const rev = spec.rev != null ? spec.rev : (!spec.noRev && Math.random() < 0.5), dur = spec.dur;
       const crawl = Math.random() < 0.4;
-      w.className = 'bb-walker' + (rev ? ' rev' : '') + (crawl ? ' crawl' : variant < 0.3 ? ' wave' : '');
-      w.style.animationDuration = (crawl ? dur * 1.35 : dur) + 's';
-      w.innerHTML = (crawl ? BABY_CRAWL_SVG : BABY_SVG)(colors[Math.floor(Math.random() * colors.length)]) + (variant > 0.75 ? '<span class="bb-balloon">' + (isNightNow() ? '🌙' : ['💛', '🎈', '⭐', '💗'][Math.floor(Math.random() * 4)]) + '</span>' : '');
+      w.className = 'bb-walker ' + spec.cls + (rev ? ' rev' : ''); w.style.setProperty('--bb-scale', spec.scale); void crawl;
+      w.style.animationDuration = dur + 's';
+      w.innerHTML = spec.html; if (force && spec.note) showToast(spec.note); void colors; const unusedBalloon = (variant > 0.75 ? '<span class="bb-balloon">' + (isNightNow() ? '🌙' : ['💛', '🎈', '⭐', '💗'][Math.floor(Math.random() * 4)]) + '</span>' : '');
       stage.appendChild(w);
       w.addEventListener('animationend', (e) => { if (e.target === w) { w.remove(); syncBabyBtn(); } });
       setTimeout(() => { w.remove(); syncBabyBtn(); }, (dur * 1.4 + 1) * 1000);
@@ -5232,13 +5388,42 @@
       const cv = document.getElementById('nmParticles'); if (!cv) return;
       const ctx = cv.getContext('2d');
       const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
-      let parts = [], raf = 0, last = 0, W = 0, H = 0, dpr = 1, alpha = 0;
+      let parts = [], raf = 0, last = 0, W = 0, H = 0, dpr = 1, alpha = 0, lastTh = '';
+      const SEASON_FALL = { christmas: 1, rainy: 1, newyear: 1, halloween: 1, independence: 1 };
+      const PH_COLS = ['#0038a8', '#ce1126', '#fcd116', '#ffffff'];
+      const CONF = ['#f2c94c', '#e98a76', '#a9b8e8', '#d7c2f0', '#b9dccb', '#f5b2a3'], LEAF = ['#e8822a', '#f0a43c', '#c9622a', '#8a5a3c'], VAL = ['#e0607e', '#f3a3b5', '#f5b2a3', '#e98a76'];
+      const seasonNow = () => { try { return window.nmSeasonTheme ? window.nmSeasonTheme() : 'none'; } catch (e) { return 'none'; } };
       const resize = () => { dpr = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
-      const spawn = (initial) => ({ x: Math.random() * W, y: initial ? Math.random() * H : H + 10, r: 1.5 + Math.random() * 4.5, v: 8 + Math.random() * 18, sway: Math.random() * Math.PI * 2, sw: 0.4 + Math.random() * 0.8, a: 0.3 + Math.random() * 0.5, heart: Math.random() < 0.06 });
+      const spawn = (initial, th) => {
+        const fall = !!SEASON_FALL[th];
+        const p = { x: Math.random() * W, y: initial ? Math.random() * H : (fall ? -12 : H + 10), r: 1.5 + Math.random() * 4.5, v: 8 + Math.random() * 18, sway: Math.random() * Math.PI * 2, sw: 0.4 + Math.random() * 0.8, a: 0.3 + Math.random() * 0.5, heart: Math.random() < 0.06, kind: 'dot', rot: Math.random() * Math.PI * 2, spin: 0, drift: 0 };
+        const pick = (a) => a[Math.floor(Math.random() * a.length)];
+        if (th === 'christmas') { const flake = Math.random() < 0.3; Object.assign(p, { kind: flake ? 'flake' : 'snow', r: flake ? 4 + Math.random() * 4 : 1.5 + Math.random() * 3, v: 14 + Math.random() * 22, a: 0.55 + Math.random() * 0.4, drift: (Math.random() - 0.5) * 10, spin: (Math.random() - 0.5) * 1.5 }); }
+        else if (th === 'rainy') Object.assign(p, { kind: 'rain', x: Math.random() * (W + 60), r: 9 + Math.random() * 10, v: 170 + Math.random() * 120, a: 0.3 + Math.random() * 0.35, drift: -32 });
+        else if (th === 'newyear' || th === 'independence') Object.assign(p, { kind: 'confetti', r: 3 + Math.random() * 3, v: 28 + Math.random() * 36, a: 0.7 + Math.random() * 0.3, spin: (Math.random() - 0.5) * 8, drift: (Math.random() - 0.5) * 20, c: pick(th === 'independence' ? PH_COLS : CONF) });
+        else if (th === 'halloween') Object.assign(p, { kind: 'leaf', r: 4 + Math.random() * 4, v: 18 + Math.random() * 24, a: 0.55 + Math.random() * 0.35, spin: (Math.random() - 0.5) * 3, drift: (Math.random() - 0.5) * 16, c: pick(LEAF) });
+        else if (th === 'valentine') Object.assign(p, { heart: Math.random() < 0.6, c: pick(VAL), a: 0.45 + Math.random() * 0.45 });
+        else if (th === 'summer') Object.assign(p, Math.random() < 0.7 ? { kind: 'bubble', r: 3 + Math.random() * 6, a: 0.45 + Math.random() * 0.4 } : { kind: 'spark', r: 3 + Math.random() * 3, a: 0.6 + Math.random() * 0.35 });
+        return p;
+      };
       function color() {
         const css = getComputedStyle(document.body);
         const side = activeSession.activeSide === 'right' ? '--terracotta' : '--sage';
         return css.getPropertyValue(side).trim() || '#a9b8e8';
+      }
+      function star4(x, y, s) { ctx.beginPath(); ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s); ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill(); }
+      function drawPart(p, x, base, night) {
+        const y = p.y;
+        switch (p.kind) {
+          case 'snow': ctx.fillStyle = night ? '#ffffff' : '#9fb0e6'; ctx.beginPath(); ctx.arc(x, y, p.r, 0, Math.PI * 2); ctx.fill(); break;
+          case 'flake': ctx.strokeStyle = night ? '#ffffff' : '#8ea1df'; ctx.lineWidth = 1.4; ctx.lineCap = 'round'; ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot); ctx.beginPath(); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3, c = Math.cos(a) * p.r, s = Math.sin(a) * p.r; ctx.moveTo(-c, -s); ctx.lineTo(c, s); } ctx.stroke(); ctx.restore(); break;
+          case 'rain': ctx.strokeStyle = night ? '#9fb8ee' : '#6f8fd0'; ctx.lineWidth = 1.3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - p.r * 0.2, y + p.r); ctx.stroke(); break;
+          case 'confetti': ctx.fillStyle = p.c; ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot); ctx.fillRect(-p.r, -p.r * 0.4, p.r * 2, p.r * 0.8); ctx.restore(); break;
+          case 'leaf': ctx.fillStyle = p.c; ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot); ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * 0.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); break;
+          case 'bubble': ctx.strokeStyle = '#6fbfe3'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(x, y, p.r, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(x - p.r * 0.35, y - p.r * 0.35, p.r * 0.25, 0, Math.PI * 2); ctx.fill(); break;
+          case 'spark': ctx.fillStyle = '#f2b83a'; star4(x, y, p.r); break;
+          default: ctx.fillStyle = p.c || base; if (p.heart) drawHeart(x, y, p.r * 1.3); else { ctx.beginPath(); ctx.arc(x, y, p.r, 0, Math.PI * 2); ctx.fill(); }
+        }
       }
       function drawHeart(x, y, s) { ctx.beginPath(); ctx.moveTo(x, y + s * .3); ctx.bezierCurveTo(x, y, x - s, y, x - s, y + s * .35); ctx.bezierCurveTo(x - s, y + s * .8, x, y + s * 1.05, x, y + s * 1.3); ctx.bezierCurveTo(x, y + s * 1.05, x + s, y + s * .8, x + s, y + s * .35); ctx.bezierCurveTo(x + s, y, x, y, x, y + s * .3); ctx.fill(); }
       function frame(t) {
@@ -5251,19 +5436,24 @@
         alpha += ((running ? 1 : 0) - alpha) * Math.min(1, dt * 1.5); // fade in/out smoothly
         if (!visible || alpha < 0.01 && !running) { ctx.clearRect(0, 0, W, H); if (!visible) { cancelAnimationFrame(raf); raf = 0; } return; }
         if (cv.clientWidth !== W || cv.clientHeight !== H) resize();
-        const target = Math.round(Math.min(46, W * H / 22000));
+        const th = seasonNow(); if (th !== lastTh) { parts = []; lastTh = th; }
+        const fall = !!SEASON_FALL[th], dens = th === 'rainy' ? 9000 : (th === 'christmas' || th === 'newyear') ? 15000 : 22000;
+        const target = Math.round(Math.min(th === 'rainy' ? 70 : 46, W * H / dens));
         const fresh = !parts.length;
-        while (parts.length < target) parts.push(spawn(fresh));
+        while (parts.length < target) parts.push(spawn(fresh, th));
         if (parts.length > target) parts.length = target;
         ctx.clearRect(0, 0, W, H);
         const night = document.body.classList.contains('night-mode');
-        ctx.fillStyle = color();
+        const base = color();
         for (const p of parts) {
-          p.y -= p.v * dt * (running ? 1 : 0.4); p.sway += dt * p.sw; const x = p.x + Math.sin(p.sway) * 10;
-          if (p.y < -12) Object.assign(p, spawn(false));
-          const fadeTop = Math.min(1, p.y / (H * 0.35));
+          const spd = dt * (running ? 1 : 0.4);
+          if (fall) { p.y += p.v * spd; p.x += (p.drift || 0) * spd; if (p.x < -30) p.x += W + 60; else if (p.x > W + 30) p.x -= W + 60; } else p.y -= p.v * spd;
+          p.sway += dt * p.sw; p.rot = (p.rot || 0) + dt * (p.spin || 0);
+          const x = p.x + (p.kind === 'rain' ? 0 : Math.sin(p.sway) * 10);
+          if (fall ? p.y > H + 14 : p.y < -12) Object.assign(p, spawn(false, th));
+          const fadeTop = fall ? Math.min(1, (H + 14 - p.y) / (H * 0.3), (p.y + 14) / 50) : Math.min(1, p.y / (H * 0.35));
           ctx.globalAlpha = p.a * alpha * Math.max(0, fadeTop) * (night ? 0.6 : 0.9);
-          if (p.heart) drawHeart(x, p.y, p.r * 1.3); else { ctx.beginPath(); ctx.arc(x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+          drawPart(p, x, base, night);
         }
         ctx.globalAlpha = 1;
       }
@@ -6687,6 +6877,486 @@
       } catch (e) { rajLastErr = String((e && e.message) || e); renderRajVoiceUI(); }
     };
     setTimeout(() => { renderRajVoiceUI(); if (rajVoiceOn()) elBalance(false).then(renderRajVoiceUI); }, 0);
+
+
+    /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
+    const NL_VER = '2.5';
+    const SEASON_INFO = {
+      christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
+      summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
+    };
+    function autoSeason(d = new Date()) {
+      const m = d.getMonth() + 1, day = d.getDate();
+      if ((m === 12 && day === 31) || (m === 1 && day === 1)) return 'newyear';
+      if (m === 12 || (m === 1 && day <= 6)) return 'christmas';
+      if (m === 2 && day <= 14) return 'valentine';
+      if ((m === 5 && day >= 28) || (m === 6 && day <= 12)) return 'independence';
+      if ((m === 3 && day >= 15) || m === 4 || m === 5) return 'summer';
+      if (m >= 6 && m <= 9) return 'rainy';
+      if ((m === 10 && day >= 20) || (m === 11 && day <= 2)) return 'halloween';
+      return 'none';
+    }
+    function seasonTheme() {
+      const v = (typeof prefs !== 'undefined' && prefs && prefs.seasonTheme) || 'auto';
+      if (v === 'off') return 'none';
+      if (v === 'auto') return autoSeason();
+      return SEASON_INFO[v] ? v : 'none';
+    }
+    window.nmSeasonTheme = seasonTheme;
+
+    // Hats are drawn for the walking baby's head (centre 30,24); other poses move them into place
+    const SEASON_HAT = {
+      christmas: '<g class="bb-hat"><path d="M15 17 Q20 3 33 3 Q45 4 50 13 L46 17 Z" fill="#d94b4b"/><circle cx="50" cy="14" r="3.6" fill="#fff"/><rect x="13" y="15" width="34" height="5.5" rx="2.75" fill="#fff"/></g>',
+      newyear: '<g class="bb-hat"><path d="M23 13 L31 0 L38 13 Z" fill="#f2c94c"/><path d="M26 8 L35 8 M24.5 11 L36.5 11" stroke="#e98a76" stroke-width="1.6"/><circle cx="31" cy="1" r="2.4" fill="#e98a76"/><ellipse cx="30.5" cy="13" rx="9" ry="2" fill="#e0b13a"/></g>',
+      valentine: '<g class="bb-hat"><path d="M16 14 Q30 4 44 14" stroke="#e0809a" stroke-width="2.4" fill="none"/><path d="M40 9 c0 -3 4 -3 4 0 c0 -3 4 -3 4 0 c0 3 -4 5 -4 6 c0 -1 -4 -3 -4 -6 z" fill="#e0607e"/></g>',
+      summer: '<g class="bb-hat"><ellipse cx="30" cy="14" rx="22" ry="4.2" fill="#f2d58c"/><path d="M19 14 Q19 1 30 1 Q41 1 41 14 Z" fill="#f6e1a4"/><rect x="19" y="10" width="22" height="3" fill="#e98a76"/></g>',
+      rainy: '<g class="bb-hat"><path d="M12 25 Q12 5 30 5 Q48 5 48 25 Q45 11 30 11 Q15 11 12 25 Z" fill="#f2c94c"/><circle cx="30" cy="5.5" r="2.2" fill="#e0b13a"/></g>',
+      halloween: '<g class="bb-hat"><ellipse cx="30" cy="12" rx="18" ry="3.6" fill="#5b3f8f"/><path d="M21 12 Q27 6 31 0 Q36 6 39 12 Z" fill="#6b4fa0"/><rect x="22" y="9" width="16" height="2.6" fill="#f08a2c"/></g>'
+    };
+    const SEASON_ONESIE = { christmas: ['#d94b4b', '#3fa66b', '#e5484d'], newyear: ['#f2c94c', '#d7c2f0', '#a9b8e8'], valentine: ['#f3a3b5', '#e0809a', '#f5b2a3'], summer: ['#7fc8e8', '#f2d58c', '#b9dccb'], rainy: ['#f2c94c', '#a9b8e8'], halloween: ['#f08a2c', '#6b4fa0'], independence: ['#0038a8', '#ce1126', '#fcd116'] };
+    const SEASON_BALLOON = { christmas: ['🎁', '⭐', '🔔'], newyear: ['🎉', '🎈', '✨'], valentine: ['💗', '💌', '🎈'], summer: ['🎈', '🌞', '🍉'], rainy: ['☂️', '🌈', '🐸'], halloween: ['🎃', '🍬', '👻'], independence: ['🇵🇭', '🎈', '⭐'] };
+    const hatAt = (hat, t) => (hat ? `<g transform="${t}">${hat}</g>` : '');
+    const walkSVG = (col, hat) => BABY_SVG(col).replace(/<\/g><\/svg>\s*$/, () => `${hat || ''}</g></svg>`);
+    const crawlSVG = (col, hat) => BABY_CRAWL_SVG(col).replace('<circle cx="55" cy="22" r="2.5" fill="#f3c2a2"/>', (m) => m + hatAt(hat, 'translate(41.75 1) scale(.875)'));
+    const NB_CLOUD = '<circle cx="24" cy="45" r="10"/><circle cx="39" cy="40" r="13"/><circle cx="56" cy="42" r="11"/><circle cx="70" cy="46" r="8"/><rect x="16" y="44" width="62" height="10" rx="5"/>';
+    // Newborn: swaddled and snoozing on a little cloud that drifts across
+    const newbornSVG = (col, hat) => `<svg viewBox="0 0 90 60" width="80" height="53" class="bb bb-nb">
+      <ellipse cx="47" cy="58" rx="27" ry="2" fill="rgba(0,0,0,.10)"/>
+      <g class="nb-float">
+        <g class="nb-cloud-sh" transform="translate(0 1.6)">${NB_CLOUD}</g><g class="nb-cloud">${NB_CLOUD}</g>
+        <g class="nb-baby">
+          <ellipse cx="40" cy="34" rx="21" ry="9.5" fill="${col}"/>
+          <path d="M24 31 q14 -6 30 1 M28 38 q12 3 24 -1" stroke="#fff" stroke-width="1.6" fill="none" opacity=".55" stroke-linecap="round"/>
+          <circle cx="62" cy="28" r="11" fill="#f8d4b6"/>
+          <path d="M59 17.5 q3 -4 5.5 0" stroke="#7a5a48" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <path d="M57 28 q2 1.8 4 0 M64 28 q2 1.8 4 0" stroke="#4a3a34" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <circle cx="55.5" cy="31.5" r="2" fill="#f3a3a0" opacity=".7"/><circle cx="69" cy="31.5" r="2" fill="#f3a3a0" opacity=".7"/>
+          <ellipse cx="62.5" cy="33.2" rx="1.4" ry="1.1" fill="#c96a6a"/>
+          ${hatAt(hat, 'translate(41.4 11.5) scale(.6875)')}
+        </g>
+        <g class="nb-zz" style="fill:var(--sage-dark)"><text x="75" y="15" font-size="9" font-weight="700">z</text><text x="81" y="8" font-size="7" font-weight="700">z</text></g>
+      </g></svg>`;
+
+    const BB_STAGES = [
+      { max: 91, key: 'newborn', label: 'snoozing newborn', emoji: '😴' },
+      { max: 183, key: 'tummy', label: 'tummy time', emoji: '💪' },
+      { max: 300, key: 'crawl', label: 'crawling', emoji: '🐾' },
+      { max: 427, key: 'toddle', label: 'first wobbly steps', emoji: '👣' },
+      { max: 730, key: 'walk', label: 'walking', emoji: '🚶' },
+      { max: 1e9, key: 'run', label: 'running around', emoji: '🏃' }
+    ];
+    function babyStage() {
+      let d = null; try { d = babyAgeDays(); } catch (e) {}
+      if (d == null) return null;
+      return { ...BB_STAGES.find((s) => d < s.max), days: d };
+    }
+    window.babyStage = babyStage;
+    window.babyWalkSpec = function () {
+      const st = babyStage(), th = seasonTheme();
+      const pick = (a) => a[Math.floor(Math.random() * a.length)];
+      const col = pick(SEASON_ONESIE[th] || ['#a9b8e8', '#f5b2a3', '#b9dccb', '#f2d58c', '#d7c2f0']);
+      const hat = SEASON_HAT[th] || '';
+      const key = st ? st.key : (Math.random() < 0.4 ? 'crawl' : 'walk');
+      const days = st ? st.days : 300;
+      const base = 14 + Math.random() * 7;
+      let svg, cls = 'bb-' + key, dur = base, noRev = false;
+      if (key === 'newborn') { svg = newbornSVG(col, hat); cls += ' nb'; dur = base * 1.9; noRev = true; }
+      else if (key === 'tummy') { svg = crawlSVG(col, hat); cls += ' crawl tummy'; dur = base * 2.2; }
+      else if (key === 'crawl') { svg = crawlSVG(col, hat); cls += ' crawl'; dur = base * 1.35; }
+      else if (key === 'toddle') { svg = walkSVG(col, hat); cls += ' toddle'; dur = base * 1.5; }
+      else if (key === 'run') { svg = walkSVG(col, hat); cls += ' run'; dur = base * 0.6; }
+      else { svg = walkSVG(col, hat); if (Math.random() < 0.3) cls += ' wave'; }
+      const balloons = SEASON_BALLOON[th] || (isNightNow() ? ['🌙'] : ['💛', '🎈', '⭐', '💗']);
+      const balloon = Math.random() < (th !== 'none' ? 0.45 : 0.25) ? `<span class="bb-balloon">${pick(balloons)}</span>` : '';
+      const scale = (0.78 + Math.min(1, days / 730) * 0.4).toFixed(2); // grows from newborn to 2 years
+      let note = '';
+      if (st) { let age = ''; try { age = babyAgeText(); } catch (e) { age = `${days} days`; } note = `${st.emoji} ${(profile && profile.name) || 'Baby'} · ${age}: ${st.label}`; }
+      return { cls, dur, noRev, scale, note, html: `<div class="bb-size">${svg}${balloon}</div>` };
+    };
+
+    // Seasonal decorations (original artwork)
+    const ssY = (t, k, a, y0) => y0 + a * Math.sin(Math.PI * ((t * k) % 1));
+    function ssWire(k, a, y0, color, h) {
+      let pts = ''; for (let i = 0; i <= 96; i++) { const t = i / 96; pts += `${(t * 400).toFixed(1)},${ssY(t, k, a, y0).toFixed(1)} `; }
+      return `<svg viewBox="0 0 400 ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.trim()}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+    }
+    function ssBunting(cols, n) {
+      let pts = '', flags = '';
+      for (let i = 0; i <= 64; i++) { const t = i / 64; pts += `${(t * 400).toFixed(1)},${ssY(t, 2, 9, 3).toFixed(1)} `; }
+      for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, cx = t * 400, y = ssY(t, 2, 9, 3); flags += `<path d="M${(cx - 10).toFixed(1)} ${y.toFixed(1)} L${(cx + 10).toFixed(1)} ${y.toFixed(1)} L${cx.toFixed(1)} ${(y + 17).toFixed(1)} Z" fill="${cols[i % cols.length]}"/>`; }
+      return `<svg class="ss-bunting" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.trim()}" fill="none" stroke="#a08f7e" stroke-width="1.2" vector-effect="non-scaling-stroke"/>${flags}</svg>`;
+    }
+    const SS_PAROL = '<svg viewBox="0 0 60 92" width="44" height="68"><line x1="30" y1="0" x2="30" y2="10" stroke="#9a7b4f" stroke-width="1.5"/><g class="glow"><path d="M30 10 L36.5 25 L52.5 26 L40 36.5 L44 52 L30 43.5 L16 52 L20 36.5 L7.5 26 L23.5 25 Z" fill="#f2c94c" stroke="#e5484d" stroke-width="2" stroke-linejoin="round"/><circle cx="30" cy="32" r="6.5" fill="#e5484d"/><circle cx="30" cy="32" r="3" fill="#fff6d6"/></g><path d="M22 50 q-3 18 2 34 M30 46 q0 20 0 40 M38 50 q3 18 -2 34" stroke="#e5484d" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M26 52 q-2 14 1 28 M34 52 q2 14 -1 28" stroke="#f2c94c" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+    const SS_TREE = '<svg viewBox="0 0 50 64" width="42" height="54"><path d="M25 4 L41 26 H33 L45 42 H35 L47 56 H3 L15 42 H5 L17 26 H9 Z" fill="#3fa66b"/><rect x="21" y="56" width="8" height="7" rx="1.5" fill="#8a5a3c"/><path d="M25 0 l1.6 3.4 3.7 .4 -2.8 2.5 .8 3.7 -3.3 -1.9 -3.3 1.9 .8 -3.7 -2.8 -2.5 3.7 -.4 z" fill="#f2c94c"/><circle cx="20" cy="34" r="2" fill="#e5484d"/><circle cx="31" cy="46" r="2" fill="#5b8def"/><circle cx="16" cy="49" r="2" fill="#f2c94c"/><circle cx="28" cy="22" r="1.8" fill="#f2c94c"/><circle cx="36" cy="52" r="2" fill="#e5484d"/></svg>';
+    const SS_SUN = `<svg viewBox="-60 -60 120 120" width="150" height="150"><g class="rays" stroke="#f6c453" stroke-width="4" stroke-linecap="round">${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<line x1="${(Math.cos(a) * 34).toFixed(1)}" y1="${(Math.sin(a) * 34).toFixed(1)}" x2="${(Math.cos(a) * 48).toFixed(1)}" y2="${(Math.sin(a) * 48).toFixed(1)}"/>`; }).join('')}</g><circle r="27" fill="#f6c453"/><circle r="21" fill="#f9d77a"/></svg>`;
+    const SS_WAVES = (() => { const w = (y, c) => `M0 ${y} Q50 ${y - 11} 100 ${y} ` + [200, 300, 400, 500, 600, 700, 800].map((x) => `T${x} ${y}`).join(' ') + ' V34 H0 Z'; return `<svg viewBox="0 0 800 34" preserveAspectRatio="none"><path d="${w(16)}" fill="rgba(127,200,232,.32)"/><path d="${w(24)}" fill="rgba(90,170,215,.32)"/></svg>`; })();
+    const SS_BALL = '<svg viewBox="0 0 32 32" width="30" height="30"><circle cx="16" cy="16" r="14" fill="#fff" stroke="#e5e0d8"/><path d="M16 2 A14 14 0 0 1 30 16 L16 16 Z" fill="#e5484d"/><path d="M16 16 L16 30 A14 14 0 0 1 2 16 Z" fill="#5b8def"/><path d="M2 16 A14 14 0 0 1 16 2 L16 16 Z" fill="#f2c94c"/><circle cx="16" cy="16" r="3" fill="#fff"/></svg>';
+    const SS_CLOUD = '<circle cx="30" cy="30" r="16"/><circle cx="50" cy="22" r="20"/><circle cx="70" cy="30" r="15"/><rect x="16" y="28" width="68" height="18" rx="9"/>';
+    const SS_UMB = '<svg viewBox="0 0 40 44" width="34" height="38"><path d="M2 20 Q20 -6 38 20 Q33 16 28 20 Q24 16 20 20 Q16 16 12 20 Q7 16 2 20 Z" fill="#e98a76"/><path d="M20 20 V36 q0 5 -5 4" stroke="#6b5a4f" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+    const SS_PUMPKIN = '<svg viewBox="0 0 50 44" width="40" height="35"><path d="M25 9 q2 -6 6 -7" stroke="#4f7a3a" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="14" cy="27" rx="11" ry="15" fill="#e8822a"/><ellipse cx="36" cy="27" rx="11" ry="15" fill="#e8822a"/><ellipse cx="25" cy="27" rx="12" ry="16" fill="#f39a3d"/><path d="M17 23 l4 -4 l4 4 z M29 23 l4 -4 l4 4 z" fill="#5b3a1a"/><path d="M17 31 q8 7 16 0 q-8 3 -16 0 z" fill="#5b3a1a"/></svg>';
+    function seasonDecorHTML(th) {
+      if (th === 'christmas') {
+        const cols = ['#e5484d', '#f2c94c', '#3fa66b', '#5b8def'], n = 22;
+        const bulbs = Array.from({ length: n }, (_, i) => { const t = (i + 0.5) / n, y = ssY(t, 4, 20, 4); return `<span class="ss-bulb" style="left:calc(${(t * 100).toFixed(2)}% - 4px);top:${(y + 1).toFixed(1)}px;--c:${cols[i % 4]};animation-delay:${((i % 4) * 0.35).toFixed(2)}s"></span>`; }).join('');
+        return `<div class="ss-garland">${ssWire(4, 20, 4, '#2f6b3f', 40)}${bulbs}</div><div class="ss-parol">${SS_PAROL}</div><div class="ss-corner l">${SS_TREE}</div>`;
+      }
+      if (th === 'newyear') return ssBunting(['#f2c94c', '#e98a76', '#a9b8e8', '#d7c2f0', '#b9dccb'], 16) + [[16, 16, '#f2c94c', 0], [80, 13, '#e98a76', 0.9], [52, 26, '#a9b8e8', 1.7], [88, 30, '#d7c2f0', 2.3]].map(([x, y, c, d]) => `<span class="ss-burst" style="left:${x}%;top:${y}%;--c:${c};animation-delay:${d}s"></span>`).join('');
+      if (th === 'valentine') {
+        const cols = ['#e0607e', '#f3a3b5', '#e98a76'], n = 14;
+        const hearts = Array.from({ length: n }, (_, i) => { const t = (i + 0.5) / n, y = ssY(t, 3, 14, 3); return `<span class="ss-hang" style="left:calc(${(t * 100).toFixed(2)}% - 6px);top:${(y + 1).toFixed(1)}px;color:${cols[i % 3]};animation-delay:${((i % 3) * 0.4).toFixed(1)}s">♥</span>`; }).join('');
+        return `<div class="ss-garland">${ssWire(3, 14, 3, '#e0809a', 30)}${hearts}</div><div class="ss-corner r ss-bob">💝</div>`;
+      }
+      if (th === 'independence') return ssBunting(['#0038a8', '#ce1126', '#fcd116', '#ffffff'], 16) + [[18, 16, '#fcd116', 0], [80, 14, '#ce1126', 1], [50, 26, '#0038a8', 1.9]].map(([x, y, c, d]) => `<span class="ss-burst" style="left:${x}%;top:${y}%;--c:${c};animation-delay:${d}s"></span>`).join('');
+      if (th === 'summer') return `<div class="ss-sun">${SS_SUN}</div><div class="ss-waves">${SS_WAVES}</div><div class="ss-corner l ss-ball">${SS_BALL}</div>`;
+      if (th === 'rainy') return [['6%', 4, 0, 96], ['56%', 30, -5, 120], ['80%', 8, -9, 84]].map(([l, t, d, w]) => `<div class="ss-cloud" style="left:${l};top:calc(${t}px + var(--sat));animation-delay:${d}s"><svg viewBox="0 0 100 50" width="${w}" height="${w / 2}"><g fill="currentColor">${SS_CLOUD}</g></svg></div>`).join('') + `<div class="ss-corner r ss-bob">${SS_UMB}</div>`;
+      if (th === 'halloween') return ssBunting(['#f08a2c', '#6b4fa0', '#3d3550'], 14) + `<div class="ss-corner l">${SS_PUMPKIN}</div><div class="ss-corner r" style="transform:scale(.8);transform-origin:100% 100%">${SS_PUMPKIN}</div>`;
+      return '';
+    }
+    function renderSeason(force) {
+      const nm = document.getElementById('nursingMode'), host = document.getElementById('nmSeason'); if (!nm || !host) return;
+      const th = seasonTheme();
+      if (!force && host.dataset.theme === th) return;
+      host.dataset.theme = th;
+      host.innerHTML = th === 'none' ? '' : seasonDecorHTML(th);
+      Object.keys(SEASON_INFO).forEach((t) => nm.classList.toggle('season-' + t, t === th && t !== 'none'));
+    }
+    window.renderSeason = renderSeason;
+    setInterval(() => { const nm = document.getElementById('nursingMode'); if (nm && !nm.classList.contains('hidden')) { try { renderSeason(false); } catch (e) {} } }, 2000);
+
+    function syncSeasonUI() {
+      const pref = (prefs && prefs.seasonTheme) || 'auto';
+      const sel = document.getElementById('seasonSelect'); if (sel) sel.value = pref;
+      const th = seasonTheme(), info = SEASON_INFO[th] || SEASON_INFO.none;
+      const n = document.getElementById('seasonNote');
+      if (n) n.textContent = th === 'none'
+        ? (pref === 'off' ? 'Seasonal graphics are off.' : 'No season right now, so the feeding screen has its normal look. Pick one above to use it anyway.')
+        : `Showing now: ${info[0]}${pref === 'auto' && info[1] ? ` (automatic, ${info[1]})` : ''}. You’ll see it on the feeding screen: decorations, falling or floating particles, and a matching hat on the baby.`;
+      const b = document.getElementById('babyStageNote');
+      if (b) {
+        const st = babyStage(), name = (profile && profile.name) || 'Baby';
+        let age = ''; if (st) { try { age = babyAgeText(); } catch (e) { age = `${st.days} days old`; } }
+        b.textContent = st
+          ? `${name} is ${age}, so the little baby on the feeding screen is at the “${st.label}” stage ${st.emoji}. It gets bigger and moves differently as ${name} grows: snoozing newborn → tummy time → crawling → first steps → walking → running.`
+          : 'Add baby’s birth date (tap the baby button at the top) and the little baby on the feeding screen will match baby’s age: snoozing newborn → tummy time → crawling → first steps → walking → running.';
+      }
+      const v = document.getElementById('setVer'); if (v) v.textContent = NL_VER;
+      const nv = document.getElementById('nmVer'); if (nv) nv.textContent = 'v' + NL_VER;
+    }
+    window.syncSeasonUI = syncSeasonUI;
+    window.setSeasonTheme = function (v) {
+      prefs.seasonTheme = v; persistSessionToCloud(true);
+      renderSeason(true); syncSeasonUI();
+      const th = seasonTheme();
+      showToast(th === 'none' ? (v === 'off' ? 'Seasonal graphics off' : 'No season right now — normal look') : `${SEASON_INFO[th][0]} look on the feeding screen`);
+    };
+    { const _openSettings = window.openSettings; if (typeof _openSettings === 'function') window.openSettings = function () { const r = _openSettings.apply(this, arguments); try { syncSeasonUI(); } catch (e) {} return r; }; }
+    setTimeout(() => { try { renderSeason(true); syncSeasonUI(); } catch (e) { console.warn('season', e); } }, 0);
+
+    /* ---- Raj's seasonal notes + Philippine holidays (fixed dates follow the yearly proclamation; Holy Week, Chinese New Year and Heroes Day are worked out per year) ---- */
+    function easterSunday(y) {
+      const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const n = h + l - 7 * m + 114; return new Date(y, Math.floor(n / 31) - 1, (n % 31) + 1);
+    }
+    const CNY_DATES = { 2026: [2, 17], 2027: [2, 6], 2028: [1, 26], 2029: [2, 13], 2030: [2, 3], 2031: [1, 23], 2032: [2, 11] };
+    const nthWeekday = (y, m, wd, n) => { const d = new Date(y, m - 1, 1); return new Date(y, m - 1, 1 + ((wd - d.getDay() + 7) % 7) + (n - 1) * 7); };
+    const lastWeekday = (y, m, wd) => { const d = new Date(y, m, 0); return new Date(y, m - 1, d.getDate() - ((d.getDay() - wd + 7) % 7)); };
+    function phHolidays(y) {
+      const e = easterSunday(y), add = (dt, n) => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + n);
+      const L = [
+        [new Date(y, 0, 1), '🎆', 'New Year’s Day', 'Manigong Bagong Taon, mama! New year, same superstar. Rest when baby rests today.'],
+        ...(CNY_DATES[y] ? [[new Date(y, CNY_DATES[y][0] - 1, CNY_DATES[y][1]), '🧧', 'Chinese New Year', 'Kung Hei Fat Choi! Wishing you and baby a sweet, lucky year — and a slice of tikoy for mama.']] : []),
+        [new Date(y, 1, 14), '💗', 'Valentine’s Day', 'Happy Valentine’s, mama! You and baby are each other’s very first love.'],
+        [new Date(y, 1, 25), '✌️', 'EDSA People Power Anniversary', 'Remembering EDSA People Power today. Quiet courage — a lot like nursing at 3 AM.'],
+        [add(e, -3), '✝️', 'Maundy Thursday', 'Semana Santa na. Quiet holiday days are perfect for extra naps — let the family handle the visitors.'],
+        [add(e, -2), '✝️', 'Good Friday', 'Good Friday — a calm, slow day. Take it easy and keep water beside you while you nurse.'],
+        [add(e, -1), '🕊️', 'Black Saturday', 'Black Saturday. Travelling for the long weekend? Feed baby right before you leave.'],
+        [e, '🐣', 'Easter Sunday', 'Happy Easter, mama! Hope there’s something sweet for you today too.'],
+        [new Date(y, 3, 9), '🎖️', 'Araw ng Kagitingan', 'Araw ng Kagitingan — Day of Valor. Night feeds take valor too. Saludo, mama!'],
+        [new Date(y, 4, 1), '🛠️', 'Labor Day', 'Happy Labor Day! Feeding a baby around the clock is real work — you deserve a rest today.'],
+        [nthWeekday(y, 5, 0, 2), '💐', 'Mother’s Day', 'Maligayang Araw ng mga Ina! Every feed you log is love you can count.'],
+        [new Date(y, 5, 12), '🇵🇭', 'Independence Day', 'Maligayang Araw ng Kalayaan! Mabuhay ang Pilipinas — and mabuhay ka, mama!'],
+        [nthWeekday(y, 6, 0, 3), '👔', 'Father’s Day', 'Happy Father’s Day to papa! Good day to let him do the burping and diaper duty.'],
+        [new Date(y, 7, 21), '🕯️', 'Ninoy Aquino Day', 'Ninoy Aquino Day today. A quiet holiday — use it for a long nap if you can.'],
+        [lastWeekday(y, 8, 1), '🦸‍♀️', 'National Heroes Day', 'National Heroes Day! To baby, you’re the biggest hero of all.'],
+        [new Date(y, 10, 1), '🕯️', 'All Saints’ Day', 'Undas na. Visiting the cemetery with baby? Go early before the heat and crowds, and bring a nursing cover.'],
+        [new Date(y, 10, 2), '🕯️', 'All Souls’ Day', 'All Souls’ Day. Lighting a candle at home is fine too — baby’s rest matters.'],
+        [new Date(y, 10, 30), '⚔️', 'Bonifacio Day', 'Bonifacio Day — happy holiday! A good day for papa to take a night feed.'],
+        [new Date(y, 11, 8), '🙏', 'Feast of the Immaculate Conception', 'Feast of the Immaculate Conception today. Wishing you and baby peace and rest.'],
+        [new Date(y, 11, 24), '🌟', 'Christmas Eve', 'Noche Buena tonight! Feed baby before the handaan so you can eat with both hands.'],
+        [new Date(y, 11, 25), '🎄', 'Christmas Day', 'Maligayang Pasko, mama! The best gift in the house is in your arms.'],
+        [new Date(y, 11, 30), '📜', 'Rizal Day', 'Rizal Day today. Fun fact: Rizal was an eye doctor — he’d approve of all this careful logging.'],
+        [new Date(y, 11, 31), '🎆', 'New Year’s Eve', 'Media Noche tonight! Paputok noise and smoke can upset baby — keep windows closed and play soft white noise at midnight.']
+      ];
+      return L.map(([d, ico, name, line]) => ({ t: d.getTime(), key: dayKey(d.getTime()), ico, name, line }));
+    }
+    window.phHolidays = phHolidays;
+    const RAJ_SEASON = {
+      christmas: [['🎄', 'Pasko na! Handaan days are long — keep a bottle of water wherever you nurse.'], ['🧸', 'Crowded Christmas party? It’s okay to nurse in a quiet room. The titas can wait.'], ['⭐', 'Keep Christmas lights and cords out of baby’s reach, and switch them off at bedtime.'], ['🍲', 'Between the lechon and the spaghetti, add soup and veggies — your body is still recovering.'], ['🎁', 'Too many visitors? It’s fine to say baby needs a feed and step out for some quiet.']],
+      newyear: [['🎆', 'Paputok smoke irritates little lungs. Keep baby indoors with the windows closed at midnight.'], ['🔇', 'Loud fireworks? Hold baby close and offer the breast — it’s the best comfort.']],
+      valentine: [['💗', 'Valentine’s week: you and baby are each other’s first love.'], ['🍫', 'Treat yourself, mama — a little chocolate is fine while breastfeeding.']],
+      summer: [['☀️', 'Tag-init! Breastfed babies under 6 months usually don’t need extra water — just offer the breast more often.'], ['💧', 'Hot days mean you need more water, mama. Drink a glass every time you nurse.'], ['👕', 'Dress baby in light cotton and keep them out of direct sun. A gentle fan beats a cold aircon blast on baby.'], ['🏖️', 'Summer outing? Shade, hat and a nursing cover — and feed baby before the long drive.']],
+      rainy: [['🌧️', 'Tag-ulan na. Keep baby warm and dry, and use a mosquito net — it’s dengue season too.'], ['🌀', 'Typhoon signal up? Charge your phone and power bank, and pack diapers and wipes in a waterproof bag.'], ['☔', 'Cool rainy days are cozy feeding days. Skin-to-skin keeps baby warm.']],
+      halloween: [['🎃', 'Spooky season — but baby is the cutest little pumpkin.'], ['🕯️', 'Undas trip coming? Go early, avoid the midday heat and crowds, and bring a nursing cover.']],
+      independence: [['🇵🇭', 'Flag Days! Mabuhay ang Pilipinas — at mabuhay ang mga nanay!'], ['💪', 'Kalayaan season. Freedom tip: let someone else wash the bottles today.']]
+    };
+    function todaysHoliday() { const k = getTodayISO(); return phHolidays(new Date().getFullYear()).find((h) => h.key === k) || null; }
+    function nextHoliday() { const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(); return phHolidays(now.getFullYear()).concat(phHolidays(now.getFullYear() + 1)).filter((h) => h.t >= t0).sort((a, b) => a.t - b.t)[0] || null; }
+    function seasonalRajNote() {
+      const h = todaysHoliday();
+      if (h) return { ico: h.ico, kind: `Raj · ${h.name}`, text: h.line, holiday: true };
+      const th = seasonTheme(), pool = RAJ_SEASON[th]; if (!pool) return null;
+      const all = pool.slice();
+      try { const d = babyAgeDays(); if (th === 'christmas' && d != null && d < 365) all.push(['📸', `${(profile && profile.name) || 'Baby'}’s first Christmas! Snap a photo by the parol.`]); } catch (e) {}
+      const it = all[Math.floor(Math.random() * all.length)];
+      return { ico: it[0], kind: `Raj · ${SEASON_INFO[th][0]}`, text: it[1] };
+    }
+    window.seasonalRajNote = seasonalRajNote;
+    let seasonNoteAt = 0, holidayShownFor = '';
+    const _nmNextInsight = window.nmNextInsight;
+    window.nmNextInsight = function (manual) {
+      const box = document.getElementById('nmInsight');
+      let note = null; try { note = box && (prefs.seasonTheme !== 'off' || todaysHoliday()) ? seasonalRajNote() : null; } catch (e) {}
+      const sessKey = getTodayISO() + '|' + ((activeSession && activeSession.sessionStartMs) || '');
+      const want = note && (note.holiday && holidayShownFor !== sessKey ? true : Date.now() - seasonNoteAt > 4 * 60000 && Math.random() < (manual ? 0.25 : 0.35));
+      if (!want) return _nmNextInsight(manual);
+      seasonNoteAt = Date.now(); if (note.holiday) holidayShownFor = sessKey;
+      box.classList.remove('checkin', 'in'); void box.offsetWidth;
+      document.getElementById('nmInsightIco').textContent = note.ico;
+      document.getElementById('nmInsightKind').textContent = note.kind;
+      document.getElementById('nmInsightText').textContent = note.text;
+      box.classList.add('in');
+      if (prefs.rajTips && prefs.spokenReplyOn && !activeAlarmType) { try { speakText(note.text.replace(/[—–]/g, ',')); } catch (e) {} }
+      clearTimeout(nmTimer); nmTimer = setTimeout(() => window.nmNextInsight(false), 28000 + Math.random() * 20000);
+    };
+    function renderHolidayNote() {
+      const el = document.getElementById('holidayNote'); if (!el) return;
+      const today = todaysHoliday(), nx = nextHoliday();
+      el.textContent = today ? `🇵🇭 Today: ${today.name}. Raj has a note for you on the feeding screen.` : nx ? `🇵🇭 Next Philippine holiday: ${nx.name}, ${new Date(nx.t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}. Raj greets you that day.` : '';
+    }
+    { const _os2 = window.openSettings; if (typeof _os2 === 'function') window.openSettings = function () { const r = _os2.apply(this, arguments); try { renderHolidayNote(); } catch (e) {} return r; }; }
+    setTimeout(() => {
+      try {
+        renderHolidayNote();
+        const h = todaysHoliday(), k = 'nurturelog_holiday_greet';
+        if (h && localStorage.getItem(k) !== h.key) { localStorage.setItem(k, h.key); showToast(`${h.ico} Raj: ${h.line}`); }
+      } catch (e) {}
+    }, 3500);
+
+    /* ---- v2.2: drawn baby sprites by age + boy/girl, development notes and projections, clearer spoken units ---- */
+    const BB_SRC = (k) => `baby/${k}.webp?v=25`;
+    const BB_SPRITE = {
+      newborn: { boy: { k: 'nb-boy', face: 'R', cx: 67, hw: 78, h: 62 }, girl: { k: 'nb-girl', face: 'L', cx: 33, hw: 78, h: 62 } },
+      tummy: { boy: { k: 'tummy-boy', face: 'R', cx: 73, hw: 78, h: 54 }, girl: { k: 'tummy-girl', face: 'L', cx: 26, hw: 82, h: 54 } },
+      crawl: { boy: { k: 'crawl-boy', face: 'R', cx: 77, hw: 78, h: 60 }, girl: { k: 'crawl-girl', face: 'L', cx: 23, hw: 80, h: 60 } },
+      toddle: { boy: { k: 'toddle-boy', face: 'F', cx: 48, hw: 60, h: 72 }, girl: { k: 'toddle-girl', face: 'F', cx: 49, hw: 62, h: 72 } },
+      walk: { boy: { k: 'walk-boy', face: 'R', cx: 47, hw: 60, h: 76 }, girl: { k: 'walk-girl', face: 'L', cx: 51, hw: 62, h: 76 } }
+    };
+    let bbImgOK = null;
+    (() => {
+      const all = []; Object.values(BB_SPRITE).forEach((s) => all.push(s.boy.k, s.girl.k)); all.push('hat-sun', 'hat-rain', 'hat-witch');
+      let bad = 0, done = 0;
+      all.forEach((k) => { const im = new Image(); im.onload = () => { if (++done === all.length) bbImgOK = bad === 0; }; im.onerror = () => { bad++; if (++done === all.length) bbImgOK = false; }; im.src = BB_SRC(k); });
+    })();
+    const BB_HATS = {
+      summer: { img: 'hat-sun', ar: 0.538, f: 1.45, b: 0.30 },
+      rainy: { img: 'hat-rain', ar: 0.795, f: 1.15, b: 0.62 },
+      halloween: { img: 'hat-witch', ar: 0.787, f: 1.05, b: 0.30 },
+      christmas: { svg: '<svg viewBox="12 2 42 20"><path d="M15 17 Q20 3 33 3 Q45 4 50 13 L46 17 Z" fill="#d94b4b"/><circle cx="50" cy="14" r="3.6" fill="#fff"/><rect x="13" y="15" width="34" height="5.5" rx="2.75" fill="#fff"/></svg>', ar: 0.476, f: 1.05, b: 0.28 },
+      newyear: { svg: '<svg viewBox="21 -2 19 16"><path d="M23 13 L31 0 L38 13 Z" fill="#f2c94c"/><path d="M26 8 L35 8 M24.5 11 L36.5 11" stroke="#e98a76" stroke-width="1.6"/><circle cx="31" cy="1" r="2.4" fill="#e98a76"/><ellipse cx="30.5" cy="13" rx="9" ry="2" fill="#e0b13a"/></svg>', ar: 0.842, f: 0.5, b: 0.12 },
+      valentine: { svg: '<svg viewBox="14 2 36 14"><path d="M16 14 Q30 4 44 14" stroke="#e0809a" stroke-width="2.4" fill="none"/><path d="M40 9 c0 -3 4 -3 4 0 c0 -3 4 -3 4 0 c0 3 -4 5 -4 6 c0 -1 -4 -3 -4 -6 z" fill="#e0607e"/></svg>', ar: 0.39, f: 0.95, b: 0.22 }
+    };
+    function bbHatHTML(th, spr) {
+      const hat = BB_HATS[th]; if (!hat) return '';
+      const k = spr.h / 150, head = spr.hw * k, w = head * hat.f, top = 2 * k + head * hat.b - w * hat.ar;
+      const st = `left:${spr.cx}%;top:${top.toFixed(1)}px;width:${w.toFixed(1)}px;`;
+      return hat.img ? `<img class="bbr-hat" alt="" src="${BB_SRC(hat.img)}" style="${st}">` : `<span class="bbr-hat" style="${st}">${hat.svg}</span>`;
+    }
+    const _svgWalkSpec = window.babyWalkSpec;
+    window.babyWalkSpec = function () {
+      if (bbImgOK !== true) return _svgWalkSpec();
+      const st = babyStage(), th = seasonTheme(), pick = (a) => a[Math.floor(Math.random() * a.length)];
+      const sex = prefs.babySex === 'girl' || prefs.babySex === 'boy' ? prefs.babySex : (Math.random() < 0.5 ? 'boy' : 'girl');
+      const key = st ? st.key : (Math.random() < 0.4 ? 'crawl' : 'walk');
+      const days = st ? st.days : 300;
+      const spr = BB_SPRITE[key === 'run' ? 'walk' : key][sex];
+      const rev = Math.random() < 0.5;
+      const flip = spr.face !== 'F' && ((spr.face === 'R') === rev); // always face the way the baby is moving
+      const dur = (14 + Math.random() * 7) * ({ newborn: 1.9, tummy: 2.2, crawl: 1.35, toddle: 1.5, walk: 1, run: 0.6 }[key] || 1);
+      const cls = 'bb-' + key + (key === 'crawl' || key === 'tummy' ? ' crawl' : '') + (key === 'newborn' ? ' nb' : '');
+      const zx = flip ? 100 - spr.cx : spr.cx;
+      const zz = key === 'newborn' ? `<span class="bbr-zz" style="left:calc(${zx}% + ${flip ? -26 : 14}px)"><span>z</span><span>z</span></span>` : '';
+      const balloons = SEASON_BALLOON[th] || (isNightNow() ? ['🌙'] : ['💛', '🎈', '⭐', '💗']);
+      const balloon = Math.random() < (th !== 'none' ? 0.4 : 0.22) ? `<span class="bb-balloon">${pick(balloons)}</span>` : '';
+      const scale = (0.78 + Math.min(1, days / 730) * 0.4).toFixed(2);
+      let note = '';
+      if (st) { let age = ''; try { age = babyAgeText(); } catch (e) { age = `${days} days`; } note = `${st.emoji} ${(profile && profile.name) || 'Baby'} · ${age}: ${st.label}`; }
+      const html = `<div class="bb-size"><div class="bbr" style="--bbh:${spr.h}px;${flip ? 'transform:scaleX(-1);' : ''}"><div class="bbr-mv">${(window.rigOK === true && window.rigHTML && window.rigHTML(spr, th)) || `<img class="bbr-body" alt="" draggable="false" src="${BB_SRC(spr.k)}">${bbHatHTML(th, spr)}`}</div></div>${zz}${balloon}</div>`;
+      return { cls, dur, rev, noRev: false, scale, note, html };
+    };
+    window.setBabySex = function (v) {
+      prefs.babySex = v; persistSessionToCloud(true);
+      document.querySelectorAll('#profSexSeg button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+      showToast(v === 'girl' ? 'Pink baby on the feeding screen 👧' : 'Blue baby on the feeding screen 👦');
+    };
+    { const _op = window.openProfileModal; if (typeof _op === 'function') window.openProfileModal = function () { const r = _op.apply(this, arguments); try { document.querySelectorAll('#profSexSeg button').forEach((b) => b.classList.toggle('on', b.dataset.v === prefs.babySex)); } catch (e) {} return r; }; }
+
+    // Development by age: [from day, to day, icon, note]. Milestones follow the CDC "by this age" checklists; most babies reach them by then.
+    const DEV_FACTS = [
+      [0, 3, '🍒', 'Colostrum comes in small amounts but is packed with antibodies. 8–12 feeds a day is normal right now.'],
+      [0, 14, '⚖️', 'Babies often lose up to 7–10% of birth weight in the first days and are usually back to birth weight by 10–14 days.'],
+      [2, 6, '🥛', 'Milk usually “comes in” between day 2 and 5 — breasts may feel full and warm. Frequent feeds help.'],
+      [4, 14, '🧷', 'From about day 5, expect 6 or more wet diapers a day and yellow, seedy stools — signs baby is getting enough milk.'],
+      [3, 21, '🩹', 'The umbilical stump usually falls off within 1–3 weeks. Keep it clean and dry.'],
+      [5, 12, '📈', 'A growth spurt often happens around 7–10 days: baby may want to feed almost non-stop for a day or two.'],
+      [12, 25, '📈', 'Another growth spurt often comes around 2–3 weeks. Evening cluster feeding is normal.'],
+      [0, 30, '👀', 'Baby sees best at 20–30 cm — about the distance to your face while nursing.'],
+      [21, 56, '😭', 'Crying often peaks around 6 weeks, then eases by 3–4 months. It’s a phase, not your fault.'],
+      [35, 49, '📈', 'The 6-week growth spurt: a few extra-hungry days, then things settle.'],
+      [35, 70, '😊', 'Social smiles usually show up around 6–8 weeks. Smile and talk to baby while feeding!'],
+      [42, 90, '🗣️', 'Cooing often starts around 6–8 weeks. Coo back — it’s baby’s first conversation.'],
+      [45, 75, '💪', 'By 2 months, most babies hold their head up during tummy time. Short, frequent tummy time helps.'],
+      [70, 105, '📈', 'Around 3 months many babies have another growth spurt — feeds may get more frequent for a few days.'],
+      [75, 130, '🤲', 'By 4 months, most babies bring hands to mouth, hold their head steady without support and push up onto their elbows.'],
+      [75, 130, '😄', 'By 4 months, most babies smile on their own to get your attention and coo back when you talk.'],
+      [120, 190, '🔄', 'By 6 months, most babies roll from tummy to back, push up on straight arms and lean on their hands to sit.'],
+      [120, 190, '😆', 'Around 4–6 months babies start laughing out loud and reaching for toys.'],
+      [150, 200, '🥄', 'Solid foods usually start around 6 months, alongside breastfeeding. Ask your pediatrician when baby is ready.'],
+      [160, 300, '🦷', 'First teeth often appear between 6 and 10 months. Drooling and chewing are normal.'],
+      [190, 290, '🪑', 'By 9 months, most babies sit without support and look for things they drop.'],
+      [190, 290, '🗣️', 'Babbling like “mamama” and “bababa” is common around 6–9 months. Shyness with strangers may start too.'],
+      [270, 380, '🧍', 'By 1 year, most babies pull up to stand, walk holding onto furniture and wave bye-bye.'],
+      [270, 380, '🤏', 'By 1 year, most babies pick up small things between thumb and finger.'],
+      [365, 470, '👣', 'By 15 months, most toddlers take a few steps on their own.'],
+      [450, 560, '🚶', 'By 18 months, most toddlers walk without holding on and scribble.'],
+      [540, 760, '⚽', 'By 2 years, most toddlers kick a ball and run.']
+    ];
+    const DEV_AHEAD = [
+      [8, '📈', 'a growth spurt', 'Expect a day or two of cluster feeding.'],
+      [12, '⚖️', 'back to birth weight', 'Most babies are back to birth weight by 10–14 days.'],
+      [21, '📈', 'the 3-week growth spurt', 'Extra feeds for a few days are normal.'],
+      [42, '📈', 'the 6-week growth spurt', 'Feeds may come closer together for a few days.'],
+      [49, '😊', 'first social smiles', 'They usually appear around 6–8 weeks.'],
+      [61, '💪', 'holding the head up during tummy time', 'A 2-month milestone.'],
+      [91, '📈', 'the 3-month growth spurt', 'Expect a few hungrier days.'],
+      [122, '🤲', '4-month milestones', 'Steady head, hands to mouth, pushing up on elbows.'],
+      [183, '🔄', 'rolling from tummy to back', 'And starting solid foods around 6 months.'],
+      [274, '🪑', 'sitting without support', 'A 9-month milestone.'],
+      [365, '🎂', 'the first birthday', 'Pulling to stand and cruising along furniture.'],
+      [456, '👣', 'first steps on their own', 'Most toddlers manage a few by 15 months.'],
+      [548, '🚶', 'walking without holding on', 'By about 18 months.']
+    ];
+    // DOH National Immunization Program (UNICEF Philippines summary)
+    const PH_VAX = [[42, 'Pentavalent, OPV and PCV, 1st doses (6 weeks)'], [70, 'Pentavalent, OPV and PCV, 2nd doses (10 weeks)'], [98, 'Pentavalent, OPV and PCV 3rd doses, plus IPV (14 weeks)'], [274, 'MMR and the 2nd IPV (9 months)'], [365, 'MMR 2nd dose (1 year)']];
+    const nlBirthMs = () => { if (!profile || !profile.birthISO) return null; const [Y, M, D] = profile.birthISO.split('-').map(Number); return new Date(Y, M - 1, D).getTime(); };
+    const nlDateAt = (day) => { const b = new Date(nlBirthMs()); return new Date(b.getFullYear(), b.getMonth(), b.getDate() + day); };
+    const nlFmtD = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const nlIn = (n) => n <= 1 ? 'tomorrow' : n < 14 ? `in ${n} days` : n < 60 ? `in about ${Math.round(n / 7)} weeks` : `in about ${Math.round(n / 30.4)} months`;
+    const nlAgeLabel = (d) => d < 14 ? `Day ${d + 1}` : d < 84 ? `Week ${Math.floor(d / 7) + 1}` : d < 730 ? `Month ${Math.floor(d / 30.44) + 1}` : `Year ${Math.floor(d / 365) + 1}`;
+    function devNote() {
+      let d = null; try { d = babyAgeDays(); } catch (e) {} if (d == null) return null;
+      const name = (profile && profile.name) || 'Baby', pool = [];
+      DEV_FACTS.filter(([a, b]) => d >= a && d <= b).forEach(([, , ico, text]) => pool.push({ ico, kind: `${nlAgeLabel(d)} · what’s happening`, text }));
+      DEV_AHEAD.filter(([day]) => day > d && day - d <= 70).slice(0, 2).forEach(([day, ico, label, what]) => pool.push({ ico, kind: 'Coming up', text: `Around ${nlFmtD(nlDateAt(day))} (${nlIn(day - d)}): ${label}. ${what}` }));
+      PH_VAX.filter(([day]) => day - d <= 21 && day - d >= -7).forEach(([day, what]) => pool.push({ ico: '💉', kind: 'Coming up · vaccines', text: `${day >= d ? `Around ${nlFmtD(nlDateAt(day))} (${day === d ? 'today' : nlIn(day - d)})` : `Was due ${nlFmtD(nlDateAt(day))}`}: ${what} on the DOH schedule. Check ${name}’s baby book or ask your pediatrician.` }));
+      try {
+        const bi = PLAN_BANDS.findIndex((b) => d < b.max), nb = PLAN_BANDS[bi + 1];
+        if (bi >= 0 && nb && PLAN_BANDS[bi].max - d <= 30) pool.push({ ico: '🍼', kind: 'Feeding ahead', text: `From about ${nlFmtD(nlDateAt(PLAN_BANDS[bi].max))} (${nb.label.replace(/\+$/, '')}), feeds usually space out to ${nb.dayTxt}, about ${nb.feeds[0]}–${nb.feeds[1]} a day. Your plan will adjust by itself.` });
+      } catch (e) {}
+      try {
+        const b0 = nlBirthMs(), g = events.filter((e) => e.type === 'growth' && e.data && e.data.weightKg).sort((a, b) => a.ts - b.ts);
+        const first = g.find((e) => e.ts - b0 <= 14 * 864e5), w = first ? +first.data.weightKg : 0;
+        if (w && d < 140) pool.push({ ico: '⚖️', kind: 'Projection', text: `Many babies double their birth weight by about 4–5 months. From ${w.toFixed(2)} kg, that’s roughly ${(w * 2).toFixed(1)} kg around ${nlFmtD(nlDateAt(135))}. Your pediatrician’s growth chart is the real guide.` });
+        else if (w && d < 365) pool.push({ ico: '⚖️', kind: 'Projection', text: `Many babies triple their birth weight by their first birthday: about ${(w * 3).toFixed(1)} kg by ${nlFmtD(nlDateAt(365))}.` });
+      } catch (e) {}
+      return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    }
+    window.devNote = devNote;
+    function showNmNote(note) {
+      const box = document.getElementById('nmInsight'); if (!box) return false;
+      box.classList.remove('checkin', 'in'); void box.offsetWidth;
+      document.getElementById('nmInsightIco').textContent = note.ico;
+      document.getElementById('nmInsightKind').textContent = note.kind;
+      document.getElementById('nmInsightText').textContent = note.text;
+      box.classList.add('in');
+      if (prefs.rajTips && prefs.spokenReplyOn && !activeAlarmType) { try { speakText(note.text); } catch (e) {} }
+      clearTimeout(nmTimer); nmTimer = setTimeout(() => window.nmNextInsight(false), 28000 + Math.random() * 20000);
+      return true;
+    }
+    let devNoteAt = 0;
+    const _nmNextDev = window.nmNextInsight;
+    window.nmNextInsight = function (manual) {
+      try {
+        const hol = todaysHoliday(), sk = getTodayISO() + '|' + ((activeSession && activeSession.sessionStartMs) || '');
+        if (!(hol && holidayShownFor !== sk) && Date.now() - devNoteAt > 60000 && Math.random() < 0.38) {
+          const note = devNote();
+          if (note) { devNoteAt = Date.now(); if (showNmNote(note)) return; }
+        }
+      } catch (e) {}
+      return _nmNextDev(manual);
+    };
+
+    // Speak units in full: "3h 30m" → "3 hours 30 minutes", "45m" → "45 minutes", "3.2 kg" → "3.2 kilograms"
+    function speakable(s) {
+      const pl = (n, w) => `${n} ${+n === 1 ? w : w + 's'}`;
+      return String(s == null ? '' : s)
+        .replace(/(\d+(?:\.\d+)?)\s*h\s*(\d+)\s*m(?:in)?\b/gi, (_, h, m) => `${pl(h, 'hour')} ${pl(+m, 'minute')}`)
+        .replace(/(\d+)\s*m(?:in)?\s*(\d+)\s*s\b/gi, (_, m, sec) => `${pl(+m, 'minute')} ${pl(+sec, 'second')}`)
+        .replace(/(\d+(?:\.\d+)?)\s*(?:h|hr|hrs)\b/gi, (_, h) => pl(h, 'hour'))
+        .replace(/(\d+)\s*(?:m|min|mins)\b/gi, (_, m) => pl(+m, 'minute'))
+        .replace(/(\d+)\s*s\b/g, (_, sec) => pl(+sec, 'second'))
+        .replace(/(\d+(?:\.\d+)?)\s*kg\b/gi, '$1 kilograms')
+        .replace(/(\d+)\s*g\b/g, '$1 grams')
+        .replace(/(\d+(?:\.\d+)?)\s*ml\b/gi, '$1 milliliters')
+        .replace(/(\d+(?:\.\d+)?)\s*oz\b/gi, '$1 ounces')
+        .replace(/(\d{1,2}:\d{2})\s*([ap])\b/gi, (_, t, ap) => `${t} ${ap.toUpperCase()}M`)
+        .replace(/\s*[·•]\s*/g, ', ').replace(/\s*[—–]\s*/g, ', ').replace(/\s+/g, ' ').trim();
+    }
+    window.speakable = speakable;
+    try {
+      if (window.speechSynthesis && typeof speechSynthesis.speak === 'function') {
+        const _speak = speechSynthesis.speak.bind(speechSynthesis);
+        speechSynthesis.speak = function (u) { try { if (u && u.text) u.text = speakable(u.text); } catch (e) {} return _speak(u); };
+      }
+    } catch (e) {}
+    { const _rc = window.rajCloudSpeak; if (typeof _rc === 'function') window.rajCloudSpeak = function (text, line, fallback) { return _rc.call(this, speakable(text), line, fallback); }; }
+
+    /* ---- v2.3: rigged baby — head, arms and feet move separately — plus blinking and expressions ---- */
+    const RIG = {"walk-boy":{"head":[48,47],"armB":[28,47],"armF":[68,48],"stepA":[50,64],"stepB":[50,64],"_w":100},"walk-girl":{"head":[52,47],"armF":[32,48],"armB":[72,47],"stepA":[50,64],"stepB":[50,64],"_w":102},"toddle-boy":{"head":[50,48],"armL":[30,48],"armR":[70,48],"legL":[40,72],"legR":[60,72],"_w":112},"toddle-girl":{"head":[50,48],"armL":[30,48],"armR":[70,48],"legL":[40,72],"legR":[60,72],"_w":112},"crawl-boy":{"head":[70,56],"arm":[66,58],"leg":[30,68],"_w":196},"crawl-girl":{"head":[32,56],"arm":[36,58],"leg":[70,70],"_w":199},"tummy-boy":{"head":[64,58],"arm":[64,62],"feet":[32,78],"_w":247},"tummy-girl":{"head":[38,58],"arm":[38,62],"feet":[68,78],"_w":242},"nb-boy":{"head":[58,50],"_w":265},"nb-girl":{"head":[42,50],"_w":265}};
+    const FACE = {"tummy-boy":{"e1":[181.5,61.5],"e2":[210,61],"m":[195.5,79],"eh":8,"skin":"#faceb5"},"crawl-boy":{"e1":[150,60],"e2":[176.5,64],"m":[161,76],"eh":8,"skin":"#f8caac"},"toddle-boy":{"e1":[43,42],"e2":[67,41.5],"m":[56,52.5],"eh":6,"skin":"#f8caae"},"walk-boy":{"e1":[49,42],"e2":[69.5,39.5],"m":[59,53],"eh":6,"skin":"#facdb3"},"tummy-girl":{"e1":[36.5,62],"e2":[66,61.5],"m":[51,79],"eh":8,"skin":"#f9cdb2"},"crawl-girl":{"e1":[20.5,62.5],"e2":[47.5,58],"m":[35,74],"eh":8,"skin":"#f9ccb0"},"toddle-girl":{"e1":[43,42.5],"e2":[66,42.5],"m":[55,53.5],"eh":6,"skin":"#faceb4"},"walk-girl":{"e1":[32,40],"e2":[52.5,41.5],"m":[42.5,52.5],"eh":6,"skin":"#f9cdaf"}};
+    window.rigOK = null;
+    (() => {
+      const list = []; Object.entries(RIG).forEach(([k, m]) => { list.push(k + '-base'); Object.keys(m).forEach((n) => { if (n[0] !== '_') list.push(k + '-' + n); }); });
+      let bad = 0, done = 0;
+      list.forEach((f) => { const im = new Image(); im.onload = () => { if (++done === list.length) window.rigOK = bad === 0; }; im.onerror = () => { bad++; if (++done === list.length) window.rigOK = false; }; im.src = `baby/r/${f}.webp?v=25`; });
+    })();
+    // Face overlays drawn in the sprite's own pixels (150 tall): blink, plus a giggle (happy eyes, open laugh, blush) or an "ooh"
+    function faceSVG(k, W) {
+      const f = FACE[k]; if (!f) return '';
+      const eh = f.eh, ew = eh * 0.75, n = (v) => (+v).toFixed(1);
+      const lid = ([x, y]) => `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(ew * 0.95)}" ry="${n(eh * 0.62)}" fill="${f.skin}"/>`;
+      const shut = ([x, y]) => `<path d="M${n(x - ew)} ${n(y)} q${n(ew)} ${n(eh * 0.45)} ${n(2 * ew)} 0" stroke="#4a3a34" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+      const happy = ([x, y]) => `<path d="M${n(x - ew)} ${n(y + eh * 0.2)} q${n(ew)} ${n(-eh * 0.6)} ${n(2 * ew)} 0" stroke="#4a3a34" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+      const blush = ([x, y], s) => `<ellipse cx="${n(x + s * ew * 1.3)}" cy="${n(y + eh * 1.05)}" rx="${n(eh * 0.75)}" ry="${n(eh * 0.5)}" fill="#f28d95" opacity=".45"/>`;
+      const [mx, my] = f.m, mw = eh * 1.7, mh = eh * 0.95;
+      const patch = `<ellipse cx="${n(mx)}" cy="${n(my)}" rx="${n(mw * 0.62)}" ry="${n(mh * 0.75)}" fill="${f.skin}"/>`;
+      const laugh = `<path d="M${n(mx - mw / 2)} ${n(my - mh * 0.3)} Q${n(mx)} ${n(my + mh * 1.05)} ${n(mx + mw / 2)} ${n(my - mh * 0.3)} Z" fill="#7a2e33"/><ellipse cx="${n(mx)}" cy="${n(my + mh * 0.32)}" rx="${n(mw * 0.22)}" ry="${n(mh * 0.2)}" fill="#ef8f94"/>`;
+      const ooh = `<ellipse cx="${n(mx)}" cy="${n(my)}" rx="${n(mh * 0.42)}" ry="${n(mh * 0.55)}" fill="#7a2e33"/>`;
+      const left = f.e1[0] < f.e2[0] ? f.e1 : f.e2, right = left === f.e1 ? f.e2 : f.e1;
+      const giggle = Math.random() < 0.6;
+      const exp = giggle ? lid(f.e1) + lid(f.e2) + happy(f.e1) + happy(f.e2) + blush(left, -1) + blush(right, 1) + patch + laugh : patch + ooh;
+      const bd = (3.2 + Math.random() * 2).toFixed(2), ed = (6.5 + Math.random() * 3).toFixed(2);
+      return `<svg class="rp face" viewBox="0 0 ${W} 150" preserveAspectRatio="none" aria-hidden="true" style="--bd:${bd}s;--ed:${ed}s;animation-delay:-${(Math.random() * 3).toFixed(1)}s"><g class="fx-blink">${lid(f.e1)}${lid(f.e2)}${shut(f.e1)}${shut(f.e2)}</g><g class="fx-exp">${exp}</g></svg>`;
+    }
+    window.rigHTML = function (spr, th) {
+      const k = spr.k, m = RIG[k]; if (!m) return null;
+      const W = m._w, wd = (W * spr.h / 150).toFixed(1);
+      const parts = Object.keys(m).filter((p) => p[0] !== '_' && p !== 'head');
+      const img = (p) => `<img class="rp p-${p}" alt="" draggable="false" src="baby/r/${k}-${p}.webp?v=25" style="transform-origin:${m[p][0]}% ${m[p][1]}%">`;
+      const back = parts.filter((p) => /B$/.test(p)).map(img).join(''), front = parts.filter((p) => !/B$/.test(p)).map(img).join('');
+      const head = m.head ? `<div class="rp p-head" style="transform-origin:${m.head[0]}% ${m.head[1]}%"><img class="rp" alt="" draggable="false" src="baby/r/${k}-head.webp?v=25">${faceSVG(k, W)}${bbHatHTML(th, spr)}</div>` : '';
+      return `<div class="rig" style="width:${wd}px;height:${spr.h}px">${back}<img class="rp" alt="" draggable="false" src="baby/r/${k}-base.webp?v=25">${front}${head}</div>`;
+    };
 
     function bootAppImmediately() {
       loadLocalFallbackState();
