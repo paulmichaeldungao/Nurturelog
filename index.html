@@ -1011,6 +1011,12 @@
     .fx-exp { opacity: 0; animation: nlExp var(--ed, 8s) ease-in-out infinite; }
     @keyframes nlBlink { 0%, 90% { opacity: 0; } 91%, 95% { opacity: 1; } 96%, 100% { opacity: 0; } }
     @keyframes nlExp { 0%, 50% { opacity: 0; } 55%, 78% { opacity: 1; } 83%, 100% { opacity: 0; } }
+    .about-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .about-ver { font-size: 1rem; }
+    .about-build { font-size: .78rem; color: var(--text-muted); margin-top: 2px; }
+    #settingsBtn { position: relative; }
+    .upd-dot { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--terracotta, #e98a76); box-shadow: 0 0 0 2px var(--card, #fff); }
+    #updStatus.warn { color: var(--text); font-weight: 600; }
   </style>
 </head>
 
@@ -1073,7 +1079,7 @@
           <span id="cloudStatusDot" class="sync-dot offline"></span><span id="cloudStatusText">On this device</span>
         </button>
         <button id="voiceControlBtn" type="button" class="btn btn-ghost btn-sm vb-mic hdr-icon" onclick="toggleVoiceRecognition()" aria-label="Voice control"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><span id="voiceControlLabel">Voice: Off</span></button>
-        <button id="settingsBtn" type="button" class="btn btn-ghost btn-sm" onclick="openSettings()" aria-label="Settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg><span class="hide-sm">Settings</span></button>
+        <button id="settingsBtn" type="button" class="btn btn-ghost btn-sm" onclick="openSettings()" aria-label="Settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg><span class="hide-sm">Settings</span><span id="settingsUpdDot" class="upd-dot hidden" aria-label="Update available"></span></button>
       </div>
     </header>
 
@@ -1866,7 +1872,13 @@
         </div>
         <p class="push-note">Turn it on once on each device (iPad: open from the Home Screen icon). Reminders for the next feed, vitamins and the 7–9 AM outdoor window then arrive even when the screen is locked.</p>
       </div>
-      <p class="section-sub" style="text-align:center;">NurtureLog version <span id="setVer">2.5</span> · baby moves head, arms &amp; feet, with expressions</p>
+      <h4 class="set-sec">About</h4>
+      <div class="push-box" id="aboutBox">
+        <div class="about-row"><div><div class="about-ver">NurtureLog <strong>v<span id="aboutVer">2</span></strong><span id="setVer" class="hidden"></span></div><div class="about-build">Built <span id="aboutBuild">—</span></div></div>
+          <button type="button" class="btn btn-sm" onclick="checkForUpdate()">Check for updates</button></div>
+        <p id="updStatus" class="push-note"></p>
+        <button id="updNowBtn" type="button" class="btn btn-ink hidden" style="width:100%;margin-top:8px;" onclick="updateNow()">⬇ Update now</button>
+      </div>
       <div class="modal-actions"><button type="button" class="btn btn-ink" onclick="closeModal('settingsModal')">Done</button></div>
     </div>
   </div>
@@ -6880,7 +6892,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '2.5';
+    const NL_VER = '2.6';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7357,6 +7369,67 @@
       const head = m.head ? `<div class="rp p-head" style="transform-origin:${m.head[0]}% ${m.head[1]}%"><img class="rp" alt="" draggable="false" src="baby/r/${k}-head.webp?v=25">${faceSVG(k, W)}${bbHatHTML(th, spr)}</div>` : '';
       return `<div class="rig" style="width:${wd}px;height:${spr.h}px">${back}<img class="rp" alt="" draggable="false" src="baby/r/${k}-base.webp?v=25">${front}${head}</div>`;
     };
+
+    /* ---- Version & updates: compare this page with the one live on the website ---- */
+    const NL_BUILD = '2026-12-14T01:23';   // stamped when the page is built (Manila time)
+    const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+    let updLatest = null;
+    function renderVersionBox(state, extra) {
+      const v = document.getElementById('aboutVer'); if (v) v.textContent = (typeof NL_VER !== 'undefined' ? NL_VER : '2');
+      const b = document.getElementById('aboutBuild'); if (b) b.textContent = buildLabel(NL_BUILD);
+      const st = document.getElementById('updStatus'), btn = document.getElementById('updNowBtn');
+      if (!st) return;
+      const last = +localStorage.getItem('nurturelog_upd_checked') || 0;
+      const msgs = {
+        idle: last ? `Last checked ${new Date(last).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.` : 'Tap to see if a newer version is on the website.',
+        checking: 'Checking the website…',
+        latest: '✓ You have the latest version.',
+        newer: `New version available${extra ? ` (v${extra.ver}, ${buildLabel(extra.build)})` : ''}. Tap Update now — your data stays.`,
+        offline: 'Couldn’t reach the website — check the internet and try again.',
+        na: 'Updates can only be checked on the website version of NurtureLog.'
+      };
+      st.textContent = msgs[state] || msgs.idle;
+      st.classList.toggle('warn', state === 'newer');
+      if (btn) btn.classList.toggle('hidden', state !== 'newer');
+      const dot = document.getElementById('settingsUpdDot'); if (dot) dot.classList.toggle('hidden', state !== 'newer');
+    }
+    async function runUpdateCheck(silent) {
+      if (!/^https?:/.test(location.protocol)) { if (!silent) renderVersionBox('na'); return null; }
+      if (!silent) renderVersionBox('checking');
+      try {
+        const res = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error(res.status);
+        const html = await res.text();
+        const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
+        const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
+        try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
+        if (!build || build === '2026-12-14T01:23') { if (!silent) renderVersionBox('latest'); return null; }
+        if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
+        renderVersionBox(silent ? 'idle' : 'latest'); return null;
+      } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
+    }
+    window.checkForUpdate = () => runUpdateCheck(false);
+    window.updateNow = function () {
+      if (activeSession && activeSession.hasStarted && activeSession.isRunning) { showToast('Finish or pause the feed first, then update.'); return; }
+      try { saveLocalFallbackState(); } catch (e) {}
+      try { persistSessionToCloud(true); } catch (e) {}
+      showToast('Updating…');
+      setTimeout(() => { location.replace(location.pathname + '?u=' + Date.now() + location.hash); }, 400);
+    };
+    // After an update, tidy the address (drop ?u=…) and say so
+    try {
+      const q = new URLSearchParams(location.search);
+      if (q.has('u') || q.has('check')) { history.replaceState(null, '', location.pathname + location.hash); if (q.has('u')) setTimeout(() => showToast(`Updated to NurtureLog v${typeof NL_VER !== 'undefined' ? NL_VER : ''} ✓`), 1200); }
+    } catch (e) {}
+    // Quiet check when the app opens or comes back to the front (at most every 3 hours)
+    function maybeAutoCheck() {
+      const last = +localStorage.getItem('nurturelog_upd_checked') || 0;
+      if (Date.now() - last > 3 * 36e5) runUpdateCheck(true);
+    }
+    setTimeout(maybeAutoCheck, 8000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(maybeAutoCheck, 2000); });
+    setTimeout(() => renderVersionBox('idle'), 0);
+    window.renderVersionBox = renderVersionBox;
 
     function bootAppImmediately() {
       loadLocalFallbackState();
