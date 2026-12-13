@@ -51,7 +51,7 @@
       font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
       transition: background-color .25s ease, color .25s ease; overflow-x: hidden;
     }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+    @media (prefers-reduced-motion: reduce) { html:not(.anim-force) *, html:not(.anim-force) *::before, html:not(.anim-force) *::after { animation: none !important; transition: none !important; } }
     .hidden { display: none !important; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .i { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -718,7 +718,7 @@
     @keyframes bbArm { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
     @keyframes bbWave { from { transform: rotate(-150deg); } to { transform: rotate(-110deg); } }
     @keyframes bbFloat { from { transform: translateY(0) rotate(-6deg); } to { transform: translateY(-5px) rotate(6deg); } }
-    @media (prefers-reduced-motion: reduce) { .bb-walker { display: none; } .nm-insight { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { html:not(.anim-force) .bb-walker { display: none; } html:not(.anim-force) .nm-insight { transition: none; } }
     @media (max-height: 640px) { .nm-insight { padding: 8px 12px; } .nmi-text { font-size: .85rem; } }
     .nursing-mode { overflow-x: hidden; }
     body.night-mode .bb-walker { opacity: .7; }
@@ -749,6 +749,30 @@
     .ms-stats { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .88rem; color: var(--text-secondary); }
     .ms-stats strong { color: var(--text); }
     .ms-strip { width: 100%; height: 44px; display: block; }
+    .rv-opt { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0; cursor: pointer; font-size: .9rem; color: var(--text-secondary); }
+    .rv-opt input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--sage); flex: none; }
+    .rv-opt strong { color: var(--text); }
+    #rajVoiceStatus.warn { color: var(--c-alert, #c0563b); }
+    .msh { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+    .msh-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .msh-head h4 { margin: 0; font-size: .95rem; }
+    .msh-seg { display: inline-flex; background: var(--card-subtle); border: 1px solid var(--border); border-radius: 999px; padding: 2px; }
+    .msh-seg button { border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: .8rem; font-weight: 600; padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+    .msh-seg button.on { background: var(--card, #fff); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    .msh-legend { display: flex; gap: 14px; font-size: .75rem; color: var(--text-muted); margin: 8px 0 4px; }
+    .msh-legend i { display: inline-block; vertical-align: middle; margin-right: 5px; }
+    .lg-plan { width: 14px; height: 8px; border-radius: 3px; border: 1.2px solid var(--c-sleep); background: color-mix(in srgb, var(--c-sleep) 22%, transparent); }
+    .lg-line { width: 14px; height: 0; border-top: 1.5px dashed var(--text-muted); }
+    .msh-scroll { max-height: 330px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-right: 2px; }
+    .msh-ticks { display: flex; justify-content: space-between; font-size: .68rem; color: var(--text-muted); position: sticky; top: 0; background: var(--card, transparent); padding: 2px 0; z-index: 1; }
+    .msh-row { padding: 7px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+    .msh-row:last-child { border-bottom: 0; }
+    .msh-lbl { display: flex; justify-content: space-between; gap: 8px; font-size: .8rem; color: var(--text-secondary); margin-bottom: 4px; }
+    .msh-val strong { color: var(--text); font-variant-numeric: tabular-nums; }
+    .msh-val em { font-style: normal; color: var(--text-muted); }
+    .msh-val b { font-weight: 600; font-size: .75rem; margin-left: 4px; color: var(--text-secondary); }
+    .msh-day { width: 100%; height: 30px; display: block; }
+    .msh-bars { width: 100%; height: auto; display: block; }
     .ms-axis { display: flex; justify-content: space-between; align-items: center; font-size: .75rem; color: var(--text-muted); gap: 8px; }
     .ms-axis i { display: inline-block; vertical-align: middle; margin: 0 4px 0 8px; }
     .ms-tip { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--card); border-left: 3px solid var(--c-sleep); font-size: .88rem; color: var(--text); }
@@ -1381,7 +1405,7 @@
       </ol>
       <label class="field-label" for="bandLinkBox">Link for step 3f</label>
       <div class="band-link"><input id="bandLinkBox" class="input-box" readonly value="https://paulmichaeldungao.github.io/Nurturelog/#momsleep="><button type="button" class="btn btn-ink btn-sm" onclick="copyBandLink()">Copy</button></div>
-      <p class="push-note">Using the Home Screen app instead of Safari? Replace steps e–g with <em>Copy to Clipboard</em> (Combined Text), then tap <strong>⌚ From band</strong> on the Today tab.</p>
+      <p class="push-note"><strong>⟳ Sync band</strong> on the Today tab runs this Shortcut for you — keep its name exactly <em>NurtureLog Sleep</em>. Using the Home Screen app instead of Safari? Replace steps e–g with <em>Copy to Clipboard</em> (Combined Text), then use <strong>Paste data</strong> below.</p>
       <div class="modal-actions">
         <button type="button" class="btn" onclick="testBandImport()">Test the import</button>
         <button type="button" class="btn" onclick="closeModal('bandSetupModal'); document.getElementById('msImportText').value=''; document.getElementById('momSleepImportModal').classList.remove('hidden');">Paste data</button>
@@ -1548,6 +1572,21 @@
         <p style="color:var(--text-secondary);">When a feed is paused for 10 minutes, or both sides are done and nobody taps for 10 minutes, the app logs it for you and shows Undo.</p>
       </div>
         <label style="display:flex;gap:12px;align-items:center;font-weight:600;cursor:pointer;margin-top:4px;"><input id="rajTipsLabel" type="checkbox" style="width:22px;height:22px;accent-color:var(--sage);" onchange="if (this.checked !== !!(prefs.rajTips && prefs.spokenReplyOn)) toggleRajTips()" />Raj reads the tips and trivia during feeds (💬 on the nursing screen)</label>
+        <label style="display:flex;gap:12px;align-items:center;font-weight:600;cursor:pointer;margin-top:10px;"><input id="animForceLabel" type="checkbox" style="width:22px;height:22px;accent-color:var(--sage);" onchange="toggleAnimForce(this.checked)" />Animations: show the walking baby and particles even when the phone’s Reduce Motion is on</label>
+        <p id="animForceNote" class="text-xs" style="opacity:.75;margin:4px 0 0 34px;"></p>
+      <div class="push-box" id="rajVoiceBox">
+        <h4>🗣️ Raj’s voice</h4>
+        <label class="rv-opt"><input type="radio" name="rajVoiceMode" value="device" onchange="setRajVoiceMode('device')" /><span><strong>Phone voice</strong> — free, works offline, sounds robotic on iPhone</span></label>
+        <label class="rv-opt"><input type="radio" name="rajVoiceMode" value="cloud" onchange="setRajVoiceMode('cloud')" /><span><strong>Natural voice</strong> — Microsoft Azure, free monthly allowance. Needs the one-time setup in the “NurtureLog Raj voice setup” guide.</span></label>
+        <div id="rajVoiceMore" class="hidden">
+          <label class="field-label" for="rajVoiceSel">Voice</label>
+          <select id="rajVoiceSel" class="input-box" onchange="setRajVoiceName(this.value)"></select>
+          <label class="field-label" for="rajVoiceUrlIn">Voice server link (leave empty to use your Firebase project’s)</label>
+          <input id="rajVoiceUrlIn" class="input-box" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" onchange="setRajVoiceUrl(this.value)" />
+          <div class="push-btns" style="margin-top:10px;"><button type="button" class="btn btn-sm btn-ink" onclick="testRajVoice()">▶ Test voice</button></div>
+        </div>
+        <p id="rajVoiceStatus" class="push-note"></p>
+      </div>
       <div class="push-box"><h4>⌚ Mom’s sleep from the Mi Band</h4><p class="push-note">Bring the band’s sleep into NurtureLog through Apple Health and a Shortcut (iPhone).</p><div class="push-btns"><button type="button" class="btn btn-sm btn-ink" onclick="closeModal('settingsModal'); openBandSetup()">Set up / check connection</button></div></div>
       <div class="push-box">
         <h4>🔔 Lock-screen reminders</h4>
@@ -2397,7 +2436,7 @@
 
     function applyPrefsUI() {
       document.body.classList.toggle('night-mode', !!prefs.nightMode);
-      const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', prefs.nightMode ? '#12110f' : '#f6f4f0');
+      const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', prefs.nightMode ? '#12110f' : '#f6f4f0'); try { window.applyAnimForce && window.applyAnimForce(); window.renderRajVoiceUI && window.renderRajVoiceUI(); } catch (e) {}
       document.getElementById('nightIcon').innerHTML = ic(prefs.nightMode ? 'sun' : 'moon');
       document.getElementById('nightLabel').textContent = prefs.nightMode ? 'Day Mode' : 'Night Mode';
 
@@ -3326,6 +3365,7 @@
       if (!prefs.spokenReplyOn) return;
       const line = personaLine(phrase);
       phrase = line.text;
+      if (!window.__rajDeviceOnly && window.rajCloudSpeak && window.rajCloudSpeak(phrase, line, () => { window.__rajDeviceOnly = true; try { speakText(phrase); } finally { window.__rajDeviceOnly = false; } })) return;
       try {
         if (!('speechSynthesis' in window)) return;
         const synth = window.speechSynthesis;
@@ -4400,6 +4440,7 @@
       document.getElementById('autoFinishInput').checked = prefs.autoFinish !== false;
       if (window.renderPushUI) window.renderPushUI();
       { const rt = document.getElementById('rajTipsLabel'); if (rt) rt.checked = !!(prefs.rajTips && prefs.spokenReplyOn); }
+      try { window.applyAnimForce && window.applyAnimForce(); } catch (e) {}
       document.getElementById('settingsModal').classList.remove('hidden');
     };
     window.toggleAutoFinish = function (on) {
@@ -4638,8 +4679,16 @@
     };
 
     /* ---- Celebration hearts ---- */
+    // iPhone "Reduce Motion" hides animations unless the parent turns them on here
+    const sysReduce = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const motionOK = () => prefs.animForce || !sysReduce();
+    window.motionOK = motionOK;
+    function applyAnimForce() { document.documentElement.classList.toggle('anim-force', !!prefs.animForce); const c = document.getElementById('animForceLabel'); if (c) c.checked = !!prefs.animForce; const n = document.getElementById('animForceNote'); if (n) n.textContent = sysReduce() ? 'Reduce Motion is ON on this device — tick this to see the baby and particles.' : 'Reduce Motion is off on this device, so animations already show.'; }
+    window.applyAnimForce = applyAnimForce;
+    window.toggleAnimForce = function (on) { prefs.animForce = !!on; applyAnimForce(); persistSessionToCloud(true); showToast(on ? 'Animations on, even with Reduce Motion' : 'Animations follow the device’s Reduce Motion setting'); };
+    setTimeout(applyAnimForce, 0);
     function celebrate(originEl, count = 14) {
-      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (!motionOK()) return;
       let x = window.innerWidth / 2, y = window.innerHeight * 0.55;
       if (originEl && originEl.getBoundingClientRect) { const r = originEl.getBoundingClientRect(); if (r.width) { x = r.left + r.width / 2; y = r.top + r.height / 2; } }
       const box = document.createElement('div'); box.className = 'celebrate'; box.style.left = x + 'px'; box.style.top = y + 'px';
@@ -4791,8 +4840,53 @@
     window.startSide = function () { if (!activeSession.hasStarted && !prefs.lockedSchedule) snapshotPreFeedSchedule(); return _startSide.apply(this, arguments); };
 
     let choiceTimer = null;
+    // Locked schedule: when a feed ends, move all the fixed times so they line up with when this feed actually started.
+    function realignLockedToFeed(feed) {
+      const L = prefs.lockedSchedule; if (!L || !L.mins || !L.mins.length || !window.lockedSlots) return false;
+      const fs = feedStartMs(feed);
+      const near = window.lockedSlots(fs - 90 * 60000, fs + 90 * 60000).sort((a, b) => Math.abs(a - fs) - Math.abs(b - fs))[0];
+      if (!near) return false; // an extra feed between slots — leave the schedule alone
+      const delta = Math.round((fs - near) / 300000) * 5;
+      if (Math.abs(delta) < 5) return false;
+      const oldMins = L.mins.slice(), oldAt = L.at;
+      const keepMs = window.lockedNextTarget();
+      prefs.lockedSchedule = { mins: [...new Set(L.mins.map((m) => ((m + delta) % 1440 + 1440) % 1440))].sort((a, b) => a - b), at: Date.now(), shiftedBy: delta };
+      const newMs = window.lockedNextTarget();
+      if (newMs && !nextFeedState.manual) scheduleNextFeedAt(newMs, 'locked schedule');
+      persistSessionToCloud(true); renderAll(); if (typeof renderFeedPlan === 'function') renderFeedPlan();
+      const fmt = (ms) => formatClock(new Date(ms)); const sign = delta > 0 ? '+' : '−';
+      const el = document.getElementById('nextChoice');
+      document.querySelector('#ncTitle').textContent = 'Schedule updated';
+      document.getElementById('ncText').textContent = `This feed started at ${fmt(fs)}, ${Math.abs(delta)} min ${delta > 0 ? 'later' : 'earlier'} than the ${fmt(near)} slot. All locked times moved ${sign}${Math.abs(delta)} min.`;
+      document.querySelector('#ncFollow .nc-lbl').textContent = '✓ Updated schedule';
+      document.getElementById('ncFollowTime').textContent = newMs ? fmt(newMs) : '—';
+      document.getElementById('ncFollowSub').textContent = `Was ${keepMs ? fmt(keepMs) : '—'} · stays locked 🔒`;
+      document.querySelector('#ncKeep .nc-lbl').textContent = '↩ Keep old times';
+      document.getElementById('ncKeepTime').textContent = keepMs ? fmt(keepMs) : '—';
+      document.getElementById('ncKeepSub').textContent = 'Don’t move the schedule';
+      document.getElementById('ncFollow').classList.add('current'); document.getElementById('ncKeep').classList.remove('current');
+      document.getElementById('ncFollow').onclick = () => { hideNextFeedChoice(); showToast(`Next feed ${newMs ? fmt(newMs) : ''} — schedule updated 🔒`); };
+      document.getElementById('ncKeep').onclick = () => {
+        prefs.lockedSchedule = { mins: oldMins, at: oldAt };
+        if (keepMs && !nextFeedState.manual) scheduleNextFeedAt(keepMs, 'locked schedule');
+        persistSessionToCloud(true); renderAll(); if (typeof renderFeedPlan === 'function') renderFeedPlan();
+        hideNextFeedChoice(); showToast(`Kept the old times · next feed ${keepMs ? fmt(keepMs) : ''} 🔒`);
+      };
+      el.classList.remove('hidden');
+      clearTimeout(choiceTimer); choiceTimer = setTimeout(hideNextFeedChoice, 90000);
+      return true;
+    }
+    const lockedTimesShort = () => (prefs.lockedSchedule ? prefs.lockedSchedule.mins.slice(0, 3).map((m) => { const h = Math.floor(m / 60); return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')}${h < 12 ? 'a' : 'p'}`; }).join(', ') + '…' : '');
+    window.realignLockedToFeed = realignLockedToFeed;
+    function resetChoiceLabels() {
+      document.querySelector('#ncTitle').textContent = 'Next feed';
+      document.querySelector('#ncFollow .nc-lbl').textContent = 'Follow this feed';
+      document.querySelector('#ncKeep .nc-lbl').textContent = '🔒 Keep schedule';
+    }
     function offerNextFeedChoice(feed) {
       if (!feed || !prefs.nextFeedEnabled) return;
+      if (prefs.lockedSchedule) { if (realignLockedToFeed(feed)) return; }
+      resetChoiceLabels();
       const followMs = feedStartMs(feed) + effectiveIntervalMins() * 60000;
       let keepMs = null, keepMins = null;
       if (prefs.lockedSchedule) keepMs = window.lockedNextTarget ? window.lockedNextTarget() : null;
@@ -4981,7 +5075,7 @@
     let nmWalkAt = 0;
     function nmMaybeWalk(force) {
       const stage = document.getElementById('nmStage'); if (!stage) return;
-      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (!motionOK()) { if (force) { prefs.animForce = true; applyAnimForce(); persistSessionToCloud(true); showToast('This iPhone has Reduce Motion on — showing animations anyway (Settings → Animations)'); } else return; }
       if (activeAlarmType || stage.childElementCount || (!force && Date.now() < nmWalkAt)) return;
       nmWalkAt = Date.now() + (150 + Math.random() * 240) * 1000;
       if (!force && Math.random() < 0.25) return; // sometimes, not always
@@ -5028,7 +5122,7 @@
         const dt = Math.min(0.1, (t - last) / 1000); last = t;
         const nm = document.getElementById('nursingMode');
         const visible = nm && !nm.classList.contains('hidden');
-        const running = visible && activeSession.isRunning && !(reduce && reduce.matches);
+        const running = visible && activeSession.isRunning && (prefs.animForce || !(reduce && reduce.matches));
         alpha += ((running ? 1 : 0) - alpha) * Math.min(1, dt * 1.5); // fade in/out smoothly
         if (!visible || alpha < 0.01 && !running) { ctx.clearRect(0, 0, W, H); if (!visible) { cancelAnimationFrame(raf); raf = 0; } return; }
         if (cv.clientWidth !== W || cv.clientHeight !== H) resize();
@@ -5307,12 +5401,14 @@
       { key: 'calcium', name: 'Calcium', re: /calc/i },
       { key: 'obimin', name: 'Obimin Plus', re: /obimin|multivit/i }
     ];
+    // Mom's fixed daily times (minutes after midnight): 8 AM Natalac · 12 NN Obimin Plus · 6 PM Iron + ImmunPro · 10 PM Calcium
     const VIT_SLOTS = [
-      { keys: ['natalac'], label: 'Natalac Forte', why: 'With lunch, or as your doctor advised.' },
-      { keys: ['iron', 'immun'], label: 'Iron + ImmunPro', why: 'Mid-afternoon, well away from the morning coffee. Vitamin C helps iron absorb. Keep tea, coffee and milk 2 hours away.' },
-      { keys: ['obimin'], label: 'Obimin Plus', why: 'After dinner, at least 2 hours after iron.' },
-      { keys: ['calcium'], label: 'Calcium', why: 'Late night, before sleep — at least 2 hours after Obimin Plus, since calcium blocks iron. Calcium carbonate absorbs better with a bite to eat.' }
+      { keys: ['natalac'], label: 'Natalac Forte', min: 480, why: '8:00 AM, with breakfast.' },
+      { keys: ['obimin'], label: 'Obimin Plus', min: 720, why: '12:00 noon, with lunch.' },
+      { keys: ['iron', 'immun'], label: 'Iron + ImmunPro', min: 1080, why: '6:00 PM, far from the morning coffee. Keep tea, coffee and milk 2 hours away; vitamin C helps iron absorb.' },
+      { keys: ['calcium'], label: 'Calcium', min: 1320, why: '10:00 PM, 4 hours after iron so they don’t block each other.' }
     ];
+    const vitMin = (slot) => { const v = (prefs.plan || {}).vitTimes; return v && v[slot.keys[0]] != null ? v[slot.keys[0]] : slot.min; };
     const vitMed = (key) => { const v = PLAN_VITS.find((x) => x.key === key); return medsList.find((m) => m.active !== false && v.re.test(m.name)); };
     function minOfDay(ms) { const d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); }
     function planDayExtras(feedsF, sleeps, set, nowMs, horizon) {
@@ -5358,36 +5454,21 @@
       const bf = meal(pickFeed(Math.max(330, wakeM), wakeM + 210, wakeM + 75), 'Breakfast', 60);
       const lu = meal(pickFeed(660, 840, 720), 'Lunch', 60);
       const di = meal(pickFeed(1000, 1170, 1080), 'Dinner', 60);
-      // Vitamins, staggered so calcium never sits with iron
-      const bedFeed = feedsF.find((f) => /Bedtime/.test(f.label));
-      const vt = {};
-      // Natalac with lunch · Iron + ImmunPro mid-afternoon (no morning coffee nearby) · Obimin after dinner · Calcium late night
-      if (lu) {
-        vt.natalac = lu.t + 10 * M;
-        const d0 = new Date(lu.end), day0 = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime();
-        vt.iron = Math.round(clamp(lu.end + 150 * M, day0 + 14 * 60 * M, day0 + 17.5 * 60 * M) / (5 * M)) * 5 * M;
-      }
-      if (di) {
-        vt.obimin = Math.max(di.end, vt.iron && vt.iron < di.t ? vt.iron + 120 * M : 0);
-        const bedM = hm2m(set.bed); const dd = new Date(di.end);
-        let bedT = new Date(dd.getFullYear(), dd.getMonth(), dd.getDate()).getTime() + (bedM < 12 * 60 ? bedM + 1440 : bedM) * M - 15 * M;
-        if (bedFeed && Math.abs(bedFeed.end - bedT) < 90 * M) bedT = Math.max(bedT, bedFeed.end);
-        vt.calcium = Math.max(bedT, vt.obimin + 150 * M);
-      }
-      // Keep today's slot on the list even after its meal has passed (until taken / a few hours late)
-      const todayIso = dayKey(nowMs), tb = new Date(nowMs); const t00 = new Date(tb.getFullYear(), tb.getMonth(), tb.getDate()).getTime();
-      const bedTonight = t00 + ((hm2m(set.bed) < 12 * 60 ? hm2m(set.bed) + 1440 : hm2m(set.bed)) - 15) * M;
-      const DEF = { natalac: [t00 + 12.5 * 60 * M, t00 + 14 * 60 * M], iron: [t00 + 15.5 * 60 * M, t00 + 17.5 * 60 * M], obimin: [t00 + 19 * 60 * M, t00 + 21 * 60 * M], calcium: [bedTonight, bedTonight + 2 * 60 * M] };
-      VIT_SLOTS.forEach((slot) => {
-        const k = slot.keys[0], t = vt[k];
-        if (!t || dayKey(t) !== todayIso) {
-          const stored = (typeof vitState !== 'undefined' && vitState.due && vitState.due[todayIso + '|' + k]) || null;
-          const st = typeof slotStatusToday === 'function' ? slotStatusToday(slot.keys) : null;
-          const tt = stored || (nowMs < DEF[k][1] ? Math.max(DEF[k][0], nowMs + 10 * M) : null);
-          if (tt && !(st && st.done) && nowMs - tt < 4 * 36e5) out.push({ kind: 'vit', t: tt, end: tt + 5 * M, label: slot.label, why: slot.why, keys: slot.keys });
-        }
-        if (t && t <= horizon) out.push({ kind: 'vit', t, end: t + 5 * M, label: slot.label, why: slot.why, keys: slot.keys });
+      // Vitamins at mom's fixed daily times; today's stays listed until taken (or 4 hours late)
+      const tb = new Date(nowMs), t00 = new Date(tb.getFullYear(), tb.getMonth(), tb.getDate()).getTime();
+      [0, 1].forEach((dOff) => {
+        const base = new Date(tb.getFullYear(), tb.getMonth(), tb.getDate() + dOff).getTime();
+        VIT_SLOTS.forEach((slot) => {
+          const t = base + vitMin(slot) * M; if (t > horizon) return;
+          if (dOff === 0) {
+            const st = typeof slotStatusToday === 'function' ? slotStatusToday(slot.keys) : null;
+            if (st && st.done) return;
+            if (nowMs - t > 4 * 36e5) return;
+          }
+          out.push({ kind: 'vit', t, end: t + 5 * M, label: slot.label, why: slot.why, keys: slot.keys });
+        });
       });
+      void t00; void lu; void di; void bf;
       return out;
     }
 
@@ -5410,6 +5491,7 @@
     /* ---- Vitamin alarms + confirmation log ---- */
     const VIT_KEY = 'nurturelog_vitdue_v1';
     let vitState = (() => { try { return JSON.parse(localStorage.getItem(VIT_KEY)) || { due: {}, rang: {} }; } catch (e) { return { due: {}, rang: {} }; } })();
+    if (!vitState.fixedV1) { vitState.due = {}; vitState.fixedV1 = true; try { localStorage.setItem(VIT_KEY, JSON.stringify(vitState)); } catch (e) {} }
     const saveVit = () => { try { localStorage.setItem(VIT_KEY, JSON.stringify(vitState)); } catch (e) {} };
     let currentVitSlot = null;
     const vitOn = () => (prefs.plan || {}).vitAlarms !== false;
@@ -5534,7 +5616,7 @@
     function lockedNextTarget(nowMs = Date.now()) {
       return lockedSlots(nowMs - 60 * 60000, nowMs + 30 * 36e5).find((t) => !slotFulfilled(t)) || null;
     }
-    window.lockedNextTarget = lockedNextTarget;
+    window.lockedNextTarget = lockedNextTarget; window.lockedSlots = lockedSlots;
     window.toggleLockSchedule = function () {
       const prev = prefs.lockedSchedule || null, prevT = nextFeedState.targetTimestampMs, prevLbl = nextFeedState.anchorLabel, prevManual = nextFeedState.manual;
       if (prefs.lockedSchedule) {
@@ -5676,7 +5758,7 @@
         <div class="pl-sub td-momsleep" id="todayMomSleep"></div>
         <div class="pl-sub td-coming"><div class="pl-sub-head"><h3>Coming up</h3><button type="button" id="lockBtn" class="btn btn-sm td-lock ${prefs.lockedSchedule ? 'on' : ''}" onclick="toggleLockSchedule()" aria-pressed="${!!prefs.lockedSchedule}">${prefs.lockedSchedule ? '🔒 Locked · Unlock' : '🔓 Lock schedule'}</button></div>
           ${plan.need && plan.need.level ? `<p class="td-adapt">💜 <strong>Adapted for mom</strong>${plan.need.reasons.length ? ` (${escapeHTML(plan.need.reasons.join(', '))})` : ''}: ${[plan.need.earlyBed ? `earlier bedtime ${escapeHTML((() => { const [h, m] = plan.bedUsed.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; })())}` : '', 'longer nap', plan.need.secondNap ? 'an extra morning nap' : '', plan.need.noExercise ? 'rest instead of exercise' : '', plan.items.some((x) => x.partner) ? `partner takes the ${ms2clock(plan.items.find((x) => x.partner).t)} feed` : (prefs.partnerHelp ? '' : '')].filter(Boolean).join(' · ')}.</p>` : ''}
-          ${prefs.lockedSchedule ? `<p class="td-locked">Fixed daily times: ${lockedTimesText()}. Early or late feeds don’t move them. ${lockGapWarn}</p>` : `<p class="td-locked-off">Times follow actual feeds. Lock to keep them fixed every day.</p>`}
+          ${prefs.lockedSchedule ? `<p class="td-locked">Fixed daily times: ${lockedTimesText()}. When a feed ends, the times move to match it. ${lockGapWarn}</p>` : `<p class="td-locked-off">Times follow actual feeds. Lock to keep them fixed every day.</p>`}
           <ol class="pl-list pl-list-1">${shortList || '<li class="empty-note">Nothing planned yet.</li>'}</ol>
           ${restList ? `<button type="button" class="btn btn-sm pl-toggle" id="planToggle" aria-expanded="${planListOpen}" aria-controls="planList" onclick="togglePlanList()">${planListOpen ? 'Show less' : `Show the rest of the day (${coming.length - 6} more)`}<span class="pl-chev" aria-hidden="true">⌄</span></button>
           <div class="${planListOpen ? '' : 'hidden'}" id="planList"><ol class="pl-list pl-list-1">${restList}</ol>
@@ -6104,6 +6186,111 @@
     };
     window.addMomSleep = function () { if (typeof openActivityModal === 'function') openActivityModal('momsleep'); };
 
+    /* ---- One-tap band sync: runs the "NurtureLog Sleep" Shortcut, which reopens NurtureLog with the data ---- */
+    const isAppleTouch = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    window.syncBand = function () {
+      if (!isAppleTouch()) { showToast('Band sync runs on mom’s iPhone. Her sleep shows up here by itself after it syncs.'); return; }
+      try { saveLocalFallbackState(); } catch (e) {}
+      showToast('Opening Shortcuts…');
+      window.location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(prefs.bandShortcutName || 'NurtureLog Sleep');
+    };
+
+    /* ---- Projected sleep log: what the plan suggested for each day (past part frozen, future part follows the plan) ---- */
+    let lastPlanSnapPersist = 0;
+    function snapPlanSleep(plan) {
+      if (!plan || !plan.items) return;
+      const now = Date.now(), M = 60000, rnd = (t) => Math.round(t / M) * M;
+      const sl = plan.items.filter((x) => x.kind === 'sleep' && x.end > x.t);
+      const log = { ...(prefs.sleepPlanLog || {}) };
+      [0, 1].forEach((off) => {
+        const d = new Date(now), k = dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + off).getTime());
+        const [s0, e0] = dayBounds(k);
+        const past = (log[k] || []).filter((b) => b[0] < now).map((b) => [b[0], Math.min(b[1], now)]);
+        const fut = sl.map((x) => [rnd(Math.max(x.t, s0, now)), rnd(Math.min(x.end, e0))]).filter((b) => b[1] - b[0] >= 10 * M);
+        const merged = [...past, ...fut].sort((a, b) => a[0] - b[0]).reduce((acc, b) => { const l = acc[acc.length - 1]; if (l && b[0] <= l[1] + M) l[1] = Math.max(l[1], b[1]); else acc.push(b.slice()); return acc; }, []);
+        if (merged.length) log[k] = merged; else if (!past.length) delete log[k];
+      });
+      const cutoff = dayKey(now - 62 * 864e5);
+      Object.keys(log).forEach((k) => { if (k < cutoff) delete log[k]; });
+      if (JSON.stringify(log) === JSON.stringify(prefs.sleepPlanLog || {})) return;
+      prefs.sleepPlanLog = log; saveLocalFallbackState();
+      if (now - lastPlanSnapPersist > 30 * 60000) { lastPlanSnapPersist = now; persistSessionToCloud(true); }
+    }
+
+    /* ---- Sleep history: Day (actual vs projected) · Week · Month ---- */
+    const dayStartOf = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+    const addDays = (t, n) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime(); };
+    const shortDay = (t) => new Date(t).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+    function daySleep(k) {
+      const [s0, e0] = dayBounds(k), now = Date.now();
+      const bl = momSleeps().filter((e) => e.ts < e0 && e.endMs > s0).map((e) => [Math.max(e.ts, s0), Math.min(e.endMs, e0, now)]).filter((b) => b[1] > b[0]);
+      const tracked = momSleeps().some((e) => e.ts < e0 && e.endMs > s0);
+      return { bl, tracked, mins: bl.reduce((a, b) => a + (b[1] - b[0]) / 60000, 0) };
+    }
+    window.setSleepView = function (v) { prefs.msView = v; saveLocalFallbackState(); renderMomSleep(); };
+    function sleepHistoryHTML() {
+      const view = prefs.msView || 'day', now = Date.now(), today0 = dayStartOf(now);
+      const first = momSleeps()[0]; const planKeys = Object.keys(prefs.sleepPlanLog || {}).sort();
+      let start = first ? dayStartOf(first.ts) : today0;
+      if (planKeys.length) start = Math.min(start, dayBounds(planKeys[0])[0]);
+      start = Math.max(start, addDays(today0, -60));
+      const css = getComputedStyle(document.body), c = (v) => css.getPropertyValue(v).trim();
+      const cS = c('--c-sleep') || '#7f95d4', cB = c('--border') || '#ddd', cSub = c('--card-subtle') || '#f4f4f4';
+      const seg = `<div class="msh-seg" role="tablist">${[['day', 'Day'], ['week', 'Week'], ['month', 'Month']].map(([v, l]) => `<button type="button" role="tab" aria-selected="${view === v}" class="${view === v ? 'on' : ''}" onclick="setSleepView('${v}')">${l}</button>`).join('')}</div>`;
+      let body = '', legend = '';
+      if (view === 'day') {
+        legend = `<span><i class="lg-bar" style="background:${cS}"></i>Actual</span><span><i class="lg-bar lg-plan"></i>Projected</span>`;
+        const X = (t, s0) => ((t - s0) / 864e5 * 1440).toFixed(1);
+        const ticks = `<div class="msh-ticks"><span>12a</span><span>6a</span><span>12p</span><span>6p</span><span>12a</span></div>`;
+        const rows = [];
+        for (let d = today0; d >= start; d = addDays(d, -1)) {
+          const k = dayKey(d), [s0] = dayBounds(k), a = daySleep(k), pl = (prefs.sleepPlanLog || {})[k] || [];
+          const pMins = pl.reduce((x, b) => x + (b[1] - b[0]) / 60000, 0);
+          let svg = `<svg viewBox="0 0 1440 30" preserveAspectRatio="none" class="msh-day" role="img" aria-label="${shortDay(d)}: slept ${fmtMins(Math.round(a.mins))}${pl.length ? `, projected ${fmtMins(Math.round(pMins))}` : ''}">`;
+          [360, 720, 1080].forEach((m) => { svg += `<line x1="${m}" y1="0" x2="${m}" y2="30" stroke="${cB}" stroke-width="1" vector-effect="non-scaling-stroke"/>`; });
+          svg += `<rect x="0" y="2" width="1440" height="12" rx="3" fill="${cSub}"/>`;
+          a.bl.forEach((b) => { svg += `<rect x="${X(b[0], s0)}" y="2" width="${Math.max(4, (b[1] - b[0]) / 60000)}" height="12" rx="3" fill="${cS}"><title>Slept ${ms2clock(b[0])}–${ms2clock(b[1])}</title></rect>`; });
+          pl.forEach((b) => { svg += `<rect x="${X(b[0], s0)}" y="18" width="${Math.max(4, (b[1] - b[0]) / 60000)}" height="9" rx="3" fill="${cS}" fill-opacity=".22" stroke="${cS}" stroke-width="1.2" vector-effect="non-scaling-stroke"><title>Projected ${ms2clock(b[0])}–${ms2clock(b[1])}</title></rect>`; });
+          if (d === today0) svg += `<line x1="${X(now, s0)}" y1="0" x2="${X(now, s0)}" y2="30" stroke="${c('--text-muted') || '#999'}" stroke-width="1.5" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
+          svg += '</svg>';
+          const diff = pl.length && a.tracked ? Math.round(a.mins - pMins) : null;
+          rows.push(`<div class="msh-row"><div class="msh-lbl"><span>${d === today0 ? 'Today' : d === addDays(today0, -1) ? 'Yesterday' : shortDay(d)}</span><span class="msh-val"><strong>${a.tracked ? fmtMins(Math.round(a.mins)) : '—'}</strong>${pl.length ? ` <em>/ ${fmtMins(Math.round(pMins))} projected</em>` : ''}${diff != null && d !== today0 ? ` <b class="${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '+' : '−'}${fmtMins(Math.abs(diff))}</b>` : ''}</span></div>${svg}</div>`);
+        }
+        body = ticks + rows.join('');
+      } else {
+        const groups = [];
+        if (view === 'week') {
+          const dow = (new Date(today0).getDay() + 6) % 7; let ws = addDays(today0, -dow);
+          while (addDays(ws, 6) >= start) { groups.push({ s: ws, n: 7, label: `${new Date(ws).toLocaleDateString([], { month: 'short', day: 'numeric' })} – ${new Date(addDays(ws, 6)).toLocaleDateString([], { month: 'short', day: 'numeric' })}` }); ws = addDays(ws, -7); }
+        } else {
+          let m = new Date(today0); m = new Date(m.getFullYear(), m.getMonth(), 1).getTime();
+          while (addDays(m, new Date(new Date(m).getFullYear(), new Date(m).getMonth() + 1, 0).getDate() - 1) >= start) { const dd = new Date(m); groups.push({ s: m, n: new Date(dd.getFullYear(), dd.getMonth() + 1, 0).getDate(), label: dd.toLocaleDateString([], { month: 'long', year: 'numeric' }) }); m = new Date(dd.getFullYear(), dd.getMonth() - 1, 1).getTime(); }
+        }
+        legend = `<span><i class="lg-bar" style="background:${cS}"></i>Slept that day</span><span><i class="lg-line"></i>7h goal</span>`;
+        const maxH = 10 * 60, H = 96, padT = 6;
+        body = groups.map((g) => {
+          const W = 360, bw = W / g.n, days = [];
+          for (let i = 0; i < g.n; i++) { const t = addDays(g.s, i); days.push({ t, ...daySleep(dayKey(t)), future: t > today0 }); }
+          const got = days.filter((x) => x.tracked && !x.future && x.t !== today0);
+          const avg = got.length ? got.reduce((a, x) => a + x.mins, 0) / got.length : null;
+          const y = (m) => padT + (H - padT) * (1 - Math.min(m, maxH) / maxH);
+          let svg = `<svg viewBox="0 0 ${W} ${H + 16}" class="msh-bars" role="img" aria-label="${g.label}: ${avg != null ? `average ${fmtMins(Math.round(avg))} a day` : 'no data'}">`;
+          svg += `<line x1="0" y1="${H}" x2="${W}" y2="${H}" stroke="${cB}" stroke-width="1"/>`;
+          svg += `<line x1="0" y1="${y(420)}" x2="${W}" y2="${y(420)}" stroke="${c('--text-muted') || '#999'}" stroke-width="1" stroke-dasharray="4 4"/>`;
+          days.forEach((x, i) => {
+            const cx = i * bw + bw / 2, w = Math.max(3, Math.min(26, bw - (g.n > 7 ? 2.5 : 10)));
+            if (x.tracked && x.mins > 0) { const top = y(x.mins), h = H - top; svg += `<path d="M${cx - w / 2},${H} V${top + Math.min(4, h)} q0,-${Math.min(4, h)} ${Math.min(4, w / 2)},-${Math.min(4, h)} H${cx + w / 2 - Math.min(4, w / 2)} q${Math.min(4, w / 2)},0 ${Math.min(4, w / 2)},${Math.min(4, h)} V${H} Z" fill="${cS}" ${x.t === today0 ? 'fill-opacity=".5"' : ''}><title>${shortDay(x.t)}: ${fmtMins(Math.round(x.mins))}${x.t === today0 ? ' so far' : ''}</title></path>`; }
+            else if (!x.future) svg += `<circle cx="${cx}" cy="${H - 3}" r="1.6" fill="${cB}"><title>${shortDay(x.t)}: no data</title></circle>`;
+            const lbl = view === 'week' ? new Date(x.t).toLocaleDateString([], { weekday: 'narrow' }) : ((i + 1) % 5 === 1 || g.n <= 7 ? String(i + 1) : '');
+            if (lbl) svg += `<text x="${cx}" y="${H + 13}" text-anchor="middle" font-size="10" fill="${c('--text-muted') || '#888'}">${lbl}</text>`;
+          });
+          svg += '</svg>';
+          return `<div class="msh-row"><div class="msh-lbl"><span>${g.label}</span><span class="msh-val">${avg != null ? `avg <strong>${fmtMins(Math.round(avg))}</strong>/day · ${got.length} day${got.length === 1 ? '' : 's'}` : 'no data yet'}</span></div>${svg}</div>`;
+        }).join('');
+      }
+      return `<div class="msh"><div class="msh-head"><h4>Sleep history</h4>${seg}</div><div class="msh-legend">${legend}</div><div class="msh-scroll">${body}</div></div>`;
+    }
+
     function renderMomSleep() {
       const host = document.getElementById('todayMomSleep'); if (!host) return;
       const now = Date.now(), last24 = momSleepIn(now - 864e5, now);
@@ -6112,6 +6299,7 @@
       const sleeping = prefs.momSleepStart;
       const lastImport = momSleeps().filter((e) => (e.data || {}).source === 'health').pop();
       let plan = null; try { const d = babyAgeDays(); if (d != null) plan = buildPlan(planBand(d), planSettings(), babyPatternStats()); } catch (e) {}
+      try { snapPlanSleep(plan); } catch (e) { console.warn(e); }
       const nap = plan && plan.items.find((x) => x.kind === 'sleep' && x.nap);
       const nightF = plan && plan.items.find((x) => x.kind === 'feed' && /Night feed/.test(x.label));
       let tip = '';
@@ -6130,7 +6318,7 @@
       host.innerHTML = `
         <div class="pl-sub-head"><h3>Mom’s actual sleep</h3><span class="ms-btns">
           <button type="button" class="btn btn-sm ${sleeping ? 'btn-ink' : ''}" onclick="toggleMomSleeping()">${sleeping ? '☀️ Mom’s awake' : '😴 Mom sleeping'}</button>
-          <button type="button" class="btn btn-sm" onclick="pasteMomSleep()">⌚ From band</button>
+          <button type="button" class="btn btn-sm" onclick="syncBand()">⟳ Sync band</button>
           <button type="button" class="btn btn-sm" onclick="addMomSleep()">＋ Add</button></span></div>
         <div class="ms-check"><span>How are you feeling?</span>
           ${[['good', '😊 Good'], ['tired', '😴 Tired'], ['unwell', '🤒 Unwell']].map(([v, l]) => `<button type="button" class="btn btn-sm ms-mood ${prefs.momState && prefs.momState.v === v && dayKey(prefs.momState.at) === getTodayISO() ? 'on' : ''}" onclick="setMomState('${v}')">${l}</button>`).join('')}
@@ -6144,9 +6332,159 @@
         ${svg}
         <div class="ms-axis"><span>24h ago</span><span><i class="lg-bar" style="background:var(--c-sleep)"></i>Mom slept <i class="lg-dot" style="background:var(--c-nurse)"></i>Feeds</span><span>Now</span></div>
         ${tip ? `<p class="ms-tip">${escapeHTML(tip)}</p>` : ''}
+        ${sleepHistoryHTML()}
         <p class="ms-src"><button type="button" class="linkish" onclick="openBandSetup()">⌚ Mi Band setup</button> · ${lastImport ? `Last imported from the band: ${fmtDayLabel(dayKey(lastImport.endMs))}, ${ms2clock(lastImport.endMs)}.` : 'Connect the Mi Band through Apple Health with a Shortcut — see Settings → Mom’s sleep.'}</p>`;
     }
     window.renderMomSleep = renderMomSleep;
+
+    /* ---- Raj's natural voice: Azure neural text-to-speech through the NurtureLog Firebase function ----
+       The Azure key lives only on the server. Lines are cached on the device, so repeats are instant and free.
+       Anything that fails (offline, not signed in, not set up, free amount used up) falls back to the phone's voice. */
+    const RAJ_VOICES = [
+      ['en-IN-PrabhatNeural', 'Prabhat — male, Indian English'],
+      ['en-IN-AaravNeural', 'Aarav — male, Indian English, younger'],
+      ['en-IN-ArjunNeural', 'Arjun — male, Indian English'],
+      ['en-IN-RehaanNeural', 'Rehaan — male, Indian English'],
+      ['en-IN-NeerjaNeural', 'Neerja — female, Indian English'],
+      ['en-IN-AashiNeural', 'Aashi — female, Indian English']
+    ];
+    const RAJ_CACHE = 'nurturelog-raj-voice-v1';
+    const rajVoiceOn = () => prefs.rajVoice === 'cloud';
+    const rajVoiceName = () => prefs.rajVoiceName || RAJ_VOICES[0][0];
+    function rajVoiceUrl() {
+      if (prefs.rajVoiceUrl) return prefs.rajVoiceUrl.trim();
+      try { const c = resolveFirebaseConfig(); return c && c.projectId ? `https://asia-southeast1-${c.projectId}.cloudfunctions.net/rajVoice` : ''; } catch (e) { return ''; }
+    }
+    let rajAudio = null, rajSeq = 0, rajLastErr = '';
+    const rajMem = new Map();
+    function rajAudioEl() {
+      if (!rajAudio) { rajAudio = new Audio(); rajAudio.preload = 'auto'; rajAudio.setAttribute('playsinline', ''); rajAudio.setAttribute('webkit-playsinline', ''); }
+      return rajAudio;
+    }
+    // A tiny silent WAV, played during the first tap so iPhone Safari lets Raj speak later without a tap
+    const rajSilentWav = (() => {
+      const n = 800, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf); let o = 0;
+      const s = (t) => { for (let i = 0; i < t.length; i++) v.setUint8(o++, t.charCodeAt(i)); }, u32 = (x) => { v.setUint32(o, x, true); o += 4; }, u16 = (x) => { v.setUint16(o, x, true); o += 2; };
+      s('RIFF'); u32(36 + n * 2); s('WAVE'); s('fmt '); u32(16); u16(1); u16(1); u32(8000); u32(16000); u16(2); u16(16); s('data'); u32(n * 2);
+      let bin = ''; new Uint8Array(buf).forEach((b) => { bin += String.fromCharCode(b); });
+      return 'data:audio/wav;base64,' + btoa(bin);
+    })();
+    let rajUnlocked = false;
+    function rajUnlock() {
+      if (rajUnlocked || !rajVoiceOn()) return;
+      rajUnlocked = true;
+      try { const el = rajAudioEl(); el.src = rajSilentWav; el.volume = 0; const p = el.play(); if (p && p.catch) p.catch(() => { rajUnlocked = false; }); } catch (e) { rajUnlocked = false; }
+    }
+    ['pointerdown', 'touchend', 'keydown'].forEach((ev) => document.addEventListener(ev, rajUnlock, { capture: true, passive: true }));
+
+    const pct = (x) => `${x >= 0 ? '+' : ''}${Math.round(x)}%`;
+    function rajKey(text, line) {
+      const night = isNightHours();
+      const rate = pct(((line && line.rate) || 1) * (night ? 0.95 : 1) * 100 - 100), pitch = pct((((line && line.pitch) || 1) - 1) * 60);
+      const k = `${rajVoiceName()}|${rate}|${pitch}|${text}`;
+      let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return { id: (h >>> 0).toString(36) + '_' + k.length, rate, pitch };
+    }
+    async function rajIdToken() {
+      if (typeof currentUser === 'undefined' || !currentUser || !currentUser.getIdToken) throw new Error('Sign in (Settings → Sync) to use the natural voice.');
+      return currentUser.getIdToken();
+    }
+    async function rajGetAudio(text, line) {
+      const { id, rate, pitch } = rajKey(text, line);
+      if (rajMem.has(id)) return rajMem.get(id);
+      const cacheUrl = `https://nurturelog.invalid/raj/${id}`;
+      let cache = null;
+      try { cache = await caches.open(RAJ_CACHE); const hit = await cache.match(cacheUrl); if (hit) { const u = URL.createObjectURL(await hit.blob()); rajMem.set(id, u); return u; } } catch (e) { cache = null; }
+      const url = rajVoiceUrl(); if (!url) throw new Error('Natural voice isn’t set up yet.');
+      if (navigator.onLine === false) throw new Error('Offline — using the phone’s voice.');
+      const token = await rajIdToken();
+      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 8000);
+      let res;
+      try {
+        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ text, voice: rajVoiceName(), rate, pitch }), signal: ctl.signal });
+      } catch (e) { throw new Error(e && e.name === 'AbortError' ? 'The voice server took too long.' : 'Can’t reach the voice server. Check the setup guide (Settings → Raj’s voice).'); }
+      finally { clearTimeout(to); }
+      if (!res.ok) {
+        let msg = ''; try { msg = (await res.json()).error || ''; } catch (e) {}
+        throw new Error(msg || (res.status === 429 ? 'Today’s free voice allowance is used up — back to the phone’s voice until tomorrow.' : `Voice server error ${res.status}.`));
+      }
+      const blob = await res.blob();
+      if (!blob.size) throw new Error('The voice server sent empty audio.');
+      try { if (cache) { await cache.put(cacheUrl, new Response(blob, { headers: { 'Content-Type': blob.type || 'audio/mpeg' } })); prunRajCache(cache); } } catch (e) {}
+      const u = URL.createObjectURL(blob); rajMem.set(id, u); return u;
+    }
+    let rajPruneAt = 0;
+    async function prunRajCache(cache) {
+      if (Date.now() - rajPruneAt < 6 * 36e5) return; rajPruneAt = Date.now();
+      try { const keys = await cache.keys(); if (keys.length > 600) await Promise.all(keys.slice(0, keys.length - 500).map((k) => cache.delete(k))); } catch (e) {}
+    }
+    function rajPlay(u, line) {
+      const el = rajAudioEl();
+      el.pause(); el.src = u;
+      el.volume = Math.max(0.2, Math.min(1, ((line && line.volume) || 1) * (isNightHours() ? 0.8 : 1)));
+      isSpeaking = true; speakCooldownUntilMs = Date.now() + 15000;
+      const done = () => { isSpeaking = false; speakCooldownUntilMs = Date.now() + 750; };
+      el.onended = done; el.onerror = done;
+      return el.play();
+    }
+    // Called from speakText(): returns true when the natural voice takes the line (and falls back on its own if it fails)
+    window.rajCloudSpeak = function (text, line, fallback) {
+      if (!rajVoiceOn() || !text) return false;
+      if (!rajVoiceUrl() || typeof currentUser === 'undefined' || !currentUser) return false;
+      const seq = ++rajSeq;
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+      isSpeaking = true; speakCooldownUntilMs = Date.now() + 10000;
+      rajGetAudio(text, line)
+        .then((u) => { if (seq !== rajSeq) return; return rajPlay(u, line); })
+        .then(() => { if (rajLastErr) { rajLastErr = ''; renderRajVoiceUI(); } })
+        .catch((e) => { if (seq !== rajSeq) return; isSpeaking = false; rajLastErr = String((e && e.message) || e); renderRajVoiceUI(); console.warn('Raj voice:', rajLastErr); fallback(); });
+      return true;
+    };
+    window.rajStopVoice = function () { rajSeq++; try { if (rajAudio) rajAudio.pause(); } catch (e) {} isSpeaking = false; };
+
+    /* ---- Settings: Raj's voice ---- */
+    function renderRajVoiceUI() {
+      const box = document.getElementById('rajVoiceBox'); if (!box) return;
+      const on = rajVoiceOn();
+      box.querySelectorAll('input[name="rajVoiceMode"]').forEach((r) => { r.checked = (r.value === 'cloud') === on; });
+      const sel = document.getElementById('rajVoiceSel');
+      if (sel && !sel.options.length) RAJ_VOICES.forEach(([v, l]) => sel.add(new Option(l, v)));
+      if (sel) sel.value = rajVoiceName();
+      const urlIn = document.getElementById('rajVoiceUrlIn'); if (urlIn && document.activeElement !== urlIn) { urlIn.value = prefs.rajVoiceUrl || ''; urlIn.placeholder = rajVoiceUrl() || 'https://asia-southeast1-YOUR-PROJECT.cloudfunctions.net/rajVoice'; }
+      const more = document.getElementById('rajVoiceMore'); if (more) more.classList.toggle('hidden', !on);
+      const st = document.getElementById('rajVoiceStatus');
+      if (st) {
+        const signedIn = typeof currentUser !== 'undefined' && !!currentUser;
+        st.textContent = !on ? 'Using the phone’s built-in voice (free, works offline).'
+          : !signedIn ? 'Sign in (Settings → Sync) so the voice server knows it’s you. Until then Raj uses the phone’s voice.'
+          : rajLastErr ? `Last try didn’t work: ${rajLastErr} Raj used the phone’s voice instead.`
+          : 'Natural voice on. Tap “Test voice” to hear it.';
+        st.classList.toggle('warn', on && (!signedIn || !!rajLastErr));
+      }
+    }
+    window.renderRajVoiceUI = renderRajVoiceUI;
+    window.setRajVoiceMode = function (mode) {
+      prefs.rajVoice = mode === 'cloud' ? 'cloud' : 'device'; rajLastErr = '';
+      if (mode === 'cloud' && !prefs.spokenReplyOn) { prefs.spokenReplyOn = true; try { applyPrefsUI(); } catch (e) {} }
+      persistSessionToCloud(true); renderRajVoiceUI(); rajUnlock();
+    };
+    window.setRajVoiceName = function (v) { prefs.rajVoiceName = v; persistSessionToCloud(true); renderRajVoiceUI(); };
+    window.setRajVoiceUrl = function (v) { prefs.rajVoiceUrl = String(v || '').trim(); rajLastErr = ''; persistSessionToCloud(true); renderRajVoiceUI(); };
+    window.testRajVoice = async function () {
+      const st = document.getElementById('rajVoiceStatus');
+      const name = (RAJ_VOICES.find((x) => x[0] === rajVoiceName()) || [0, 'Raj'])[1].split(' —')[0];
+      const text = `Namaste! It’s Raj, now with my ${name} voice. Baby is lucky to have you, mama.`;
+      rajUnlocked = false; rajUnlock();
+      if (st) { st.textContent = 'Asking the voice server…'; st.classList.remove('warn'); }
+      try {
+        const u = await rajGetAudio(text, { rate: 1.02, pitch: 1.05, volume: 1 });
+        await rajPlay(u, { volume: 1 }); rajLastErr = '';
+        if (st) st.textContent = `✓ Natural voice working (${name}). Raj will use it for every line.`;
+      } catch (e) {
+        rajLastErr = String((e && e.message) || e); renderRajVoiceUI();
+      }
+    };
+    setTimeout(renderRajVoiceUI, 0);
 
     function bootAppImmediately() {
       loadLocalFallbackState();
