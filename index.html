@@ -752,6 +752,13 @@
     .rv-opt { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0; cursor: pointer; font-size: .9rem; color: var(--text-secondary); }
     .rv-opt input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--sage); flex: none; }
     .rv-opt strong { color: var(--text); }
+    .el-key-row { display: flex; gap: 8px; align-items: center; }
+    .el-key-row .input-box { flex: 1; min-width: 0; }
+    .el-meter { margin: 12px 0 4px; }
+    .el-meter-track { height: 6px; border-radius: 99px; background: var(--card-subtle); border: 1px solid var(--border); overflow: hidden; }
+    .el-meter-bar { height: 100%; width: 0; background: var(--sage); border-radius: 99px; transition: width .4s; }
+    .el-meter-text { font-size: .78rem; color: var(--text-secondary); margin-top: 6px; line-height: 1.45; }
+    .link-btn { background: none; border: 0; padding: 0; color: var(--text-secondary); text-decoration: underline; font: inherit; cursor: pointer; }
     #rajVoiceStatus.warn { color: var(--c-alert, #c0563b); }
     .msh { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
     .msh-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -1663,13 +1670,19 @@
       </div>
       <div class="push-box" id="rajVoiceBox">
         <h4>🗣️ Raj’s voice</h4>
-        <label class="rv-opt"><input type="radio" name="rajVoiceMode" value="device" onchange="setRajVoiceMode('device')" /><span><strong>Phone voice</strong> — free, works offline, sounds robotic on iPhone</span></label>
-        <label class="rv-opt"><input type="radio" name="rajVoiceMode" value="cloud" onchange="setRajVoiceMode('cloud')" /><span><strong>Natural voice</strong> — Microsoft Azure, free monthly allowance. Needs the one-time setup in the “NurtureLog Raj voice setup” guide.</span></label>
+        <label class="rv-opt"><input type="radio" name="rajVoiceMode" value="device" onchange="setRajVoiceMode('device')" /><span><strong>Phone voice</strong> — free, works offline</span></label>
+        <label class="rv-opt"><input type="radio" name="rajVoiceMode" value="cloud" onchange="setRajVoiceMode('cloud')" /><span><strong>Natural voice</strong> — ElevenLabs free plan, no card. Set up on each device you want it on.</span></label>
         <div id="rajVoiceMore" class="hidden">
+          <div id="elKeyRow">
+            <label class="field-label" for="elKeyIn">ElevenLabs API key (saved only on this device)</label>
+            <div class="el-key-row"><input id="elKeyIn" class="input-box" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk_…" /><button type="button" class="btn btn-sm btn-ink" onclick="saveElKey()">Save</button></div>
+          </div>
+          <p id="elKeySaved" class="push-note hidden">🔑 Key saved on this device. <button type="button" class="link-btn" onclick="removeElKey()">Remove</button></p>
           <label class="field-label" for="rajVoiceSel">Voice</label>
-          <select id="rajVoiceSel" class="input-box" onchange="setRajVoiceName(this.value)"></select>
-          <label class="field-label" for="rajVoiceUrlIn">Voice server link (leave empty to use your Firebase project’s)</label>
-          <input id="rajVoiceUrlIn" class="input-box" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" onchange="setRajVoiceUrl(this.value)" />
+          <div class="el-key-row"><select id="rajVoiceSel" class="input-box" onchange="setRajVoiceName(this.value)"></select><button type="button" class="btn btn-sm" onclick="loadElVoices()">My voices</button></div>
+          <div class="el-meter"><div class="el-meter-track"><div id="elMeterBar" class="el-meter-bar"></div></div><div id="elMeter" class="el-meter-text"></div></div>
+          <label class="field-label" for="elLimitIn">Monthly limit on this device (credits)</label>
+          <input id="elLimitIn" class="input-box" type="number" inputmode="numeric" min="500" max="10000" step="500" onchange="setElLimit(this.value)" />
           <div class="push-btns" style="margin-top:10px;"><button type="button" class="btn btn-sm btn-ink" onclick="testRajVoice()">▶ Test voice</button></div>
         </div>
         <p id="rajVoiceStatus" class="push-note"></p>
@@ -6442,31 +6455,41 @@
     }
     window.renderMomSleep = renderMomSleep;
 
-    /* ---- Raj's natural voice: Azure neural text-to-speech through the NurtureLog Firebase function ----
-       The Azure key lives only on the server. Lines are cached on the device, so repeats are instant and free.
-       Anything that fails (offline, not signed in, not set up, free amount used up) falls back to the phone's voice. */
-    const RAJ_VOICES = [
-      ['en-IN-PrabhatNeural', 'Prabhat — male, Indian English'],
-      ['en-IN-AaravNeural', 'Aarav — male, Indian English, younger'],
-      ['en-IN-ArjunNeural', 'Arjun — male, Indian English'],
-      ['en-IN-RehaanNeural', 'Rehaan — male, Indian English'],
-      ['en-IN-NeerjaNeural', 'Neerja — female, Indian English'],
-      ['en-IN-AashiNeural', 'Aashi — female, Indian English']
+    /* ---- Raj's natural voice: ElevenLabs free plan, called straight from this device (no server, no card) ----
+       • The API key is kept only on this device (localStorage), never in the synced settings or the GitHub file.
+       • Only Raj's fixed lines and the trivia use it, each saved on the device after the first time (free to replay).
+         Lines with numbers or the baby's name (times, durations, your data) use the phone's voice — nothing personal is sent.
+       • Before each new line the app checks the ElevenLabs balance and stops below a safety margin; a monthly
+         limit on this device backs that up. Anything that fails falls back to the phone's voice. */
+    const EL_KEY = 'nurturelog_el_key_v1', EL_USE = 'nurturelog_el_use_v1', RAJ_CACHE = 'nurturelog-raj-el-v1';
+    const EL_MODEL = 'eleven_flash_v2_5';            // about half a credit per character
+    const EL_CREDIT_PER_CHAR = 0.5;
+    const EL_VOICES = [
+      ['JBFqnCBsd6RMkjVDRZzb', 'George — warm, storyteller'],
+      ['nPczCjzI2devNBz1zQrb', 'Brian — deep, calm'],
+      ['onwK4e9ZLuTAKqWW03F9', 'Daniel — steady'],
+      ['bIHbv24MWmeRgasZH58o', 'Will — friendly, young'],
+      ['iP95p4xoKVk53GoZ742B', 'Chris — casual'],
+      ['EXAVITQu4vr4xnSDxMaL', 'Sarah — soft'],
+      ['FGY2WhTYpPnrIDTdsKH5', 'Laura — bright'],
+      ['pFZP5JQG7iA3PdE1SQce', 'Lily — gentle']
     ];
-    const RAJ_CACHE = 'nurturelog-raj-voice-v1';
-    const rajVoiceOn = () => prefs.rajVoice === 'cloud';
-    const rajVoiceName = () => prefs.rajVoiceName || RAJ_VOICES[0][0];
-    function rajVoiceUrl() {
-      if (prefs.rajVoiceUrl) return prefs.rajVoiceUrl.trim();
-      try { const c = resolveFirebaseConfig(); return c && c.projectId ? `https://asia-southeast1-${c.projectId}.cloudfunctions.net/rajVoice` : ''; } catch (e) { return ''; }
-    }
+    const elKey = () => { try { return localStorage.getItem(EL_KEY) || ''; } catch (e) { return ''; } };
+    const rajVoiceOn = () => prefs.rajVoice === 'cloud' && !!elKey();
+    const rajVoiceId = () => prefs.rajElVoice || EL_VOICES[0][0];
+    const elMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+    function elUse() { try { const u = JSON.parse(localStorage.getItem(EL_USE)) || {}; return u.m === elMonth() ? u : { m: elMonth(), credits: 0, lines: 0 }; } catch (e) { return { m: elMonth(), credits: 0, lines: 0 }; } }
+    function elAddUse(credits) { const u = elUse(); u.credits += credits; u.lines += 1; try { localStorage.setItem(EL_USE, JSON.stringify(u)); } catch (e) {} }
+    const elDeviceLimit = () => Math.max(500, Math.min(10000, +prefs.rajElLimit || 9000));
+    let elSub = null, elSubAt = 0, elSubOk = null; // last balance from ElevenLabs
+
     let rajAudio = null, rajSeq = 0, rajLastErr = '';
     const rajMem = new Map();
     function rajAudioEl() {
       if (!rajAudio) { rajAudio = new Audio(); rajAudio.preload = 'auto'; rajAudio.setAttribute('playsinline', ''); rajAudio.setAttribute('webkit-playsinline', ''); }
       return rajAudio;
     }
-    // A tiny silent WAV, played during the first tap so iPhone Safari lets Raj speak later without a tap
+    // A tiny silent WAV played during the first tap, so iPhone Safari lets Raj speak later without a tap
     const rajSilentWav = (() => {
       const n = 800, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf); let o = 0;
       const s = (t) => { for (let i = 0; i < t.length; i++) v.setUint8(o++, t.charCodeAt(i)); }, u32 = (x) => { v.setUint32(o, x, true); o += 4; }, u16 = (x) => { v.setUint16(o, x, true); o += 2; };
@@ -6482,46 +6505,76 @@
     }
     ['pointerdown', 'touchend', 'keydown'].forEach((ev) => document.addEventListener(ev, rajUnlock, { capture: true, passive: true }));
 
-    const pct = (x) => `${x >= 0 ? '+' : ''}${Math.round(x)}%`;
+    // Which lines may use the natural voice: fixed wording only (no numbers, no names) — or a trivia / night tip
+    let FIXED_SET = null;
+    function fixedSet() {
+      if (FIXED_SET) return FIXED_SET;
+      const arr = []; try { arr.push(...NM_TRIVIA); } catch (e) {} try { arr.push(...NM_NIGHT); } catch (e) {}
+      FIXED_SET = new Set(arr.map((x) => String(typeof x === 'string' ? x : (x && x.text) || '').trim()).filter(Boolean));
+      return FIXED_SET;
+    }
+    function rajFixedLine(text) {
+      const t = String(text || '').trim();
+      if (!t || t.length > 260) return false;
+      const name = (typeof profile !== 'undefined' && profile && profile.name) ? String(profile.name).trim() : '';
+      if (name && name.length > 1) { const first = name.split(/\s+/)[0].toLowerCase(); if (t.toLowerCase().includes(first)) return false; }
+      if (fixedSet().has(t)) return true;
+      return !/\d/.test(t);
+    }
     function rajKey(text, line) {
       const night = isNightHours();
-      const rate = pct(((line && line.rate) || 1) * (night ? 0.95 : 1) * 100 - 100), pitch = pct((((line && line.pitch) || 1) - 1) * 60);
-      const k = `${rajVoiceName()}|${rate}|${pitch}|${text}`;
+      const speed = Math.max(0.8, Math.min(1.15, ((line && line.rate) || 1) * (night ? 0.95 : 1)));
+      const k = `${rajVoiceId()}|${speed.toFixed(2)}|${text}`;
       let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); }
-      return { id: (h >>> 0).toString(36) + '_' + k.length, rate, pitch };
+      return { id: (h >>> 0).toString(36) + '_' + k.length, speed };
     }
-    async function rajIdToken() {
-      if (typeof currentUser === 'undefined' || !currentUser || !currentUser.getIdToken) throw new Error('Sign in (Settings → Sync) to use the natural voice.');
-      return currentUser.getIdToken();
+    async function elFetch(path, opts = {}, ms = 9000) {
+      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), ms);
+      try { return await fetch('https://api.elevenlabs.io' + path, { ...opts, headers: { 'xi-api-key': elKey(), ...(opts.headers || {}) }, signal: ctl.signal }); }
+      catch (e) { throw new Error(e && e.name === 'AbortError' ? 'ElevenLabs took too long.' : 'Can’t reach ElevenLabs (offline?).'); }
+      finally { clearTimeout(to); }
     }
-    async function rajGetAudio(text, line) {
-      const { id, rate, pitch } = rajKey(text, line);
+    async function elBalance(force) {
+      if (!force && elSub && Date.now() - elSubAt < 10 * 60000) return elSub;
+      try {
+        const r = await elFetch('/v1/user/subscription', {}, 6000);
+        if (r.ok) { const j = await r.json(); elSub = { used: +j.character_count || 0, limit: +j.character_limit || 0, reset: j.next_character_count_reset_unix ? j.next_character_count_reset_unix * 1000 : 0, tier: j.tier || '' }; elSubAt = Date.now(); elSubOk = true; }
+        else { elSubOk = false; }
+      } catch (e) { elSubOk = false; }
+      return elSubOk ? elSub : null;
+    }
+    async function elErr(res) {
+      let d = ''; try { const j = await res.json(); d = (j.detail && (j.detail.message || j.detail.status)) || j.detail || ''; d = typeof d === 'string' ? d : JSON.stringify(d); } catch (e) {}
+      if (res.status === 401) return /quota|limit/i.test(d) ? 'This key’s credit limit is used up — Raj uses the phone voice until it resets.' : 'ElevenLabs didn’t accept the key. Check it, and that it has Text to Speech access.';
+      if (res.status === 402 || /quota/i.test(d)) return 'This month’s free credits are used up — Raj uses the phone voice until they reset.';
+      if (res.status === 429) return 'ElevenLabs is busy right now — using the phone voice for this line.';
+      if (res.status === 404 || /voice/i.test(d)) return 'That voice isn’t available on this account — pick another voice.';
+      return `ElevenLabs error ${res.status}${d ? ': ' + d.slice(0, 120) : ''}.`;
+    }
+    async function rajGetAudio(text, line, opts = {}) {
+      const { id, speed } = rajKey(text, line);
       if (rajMem.has(id)) return rajMem.get(id);
       const cacheUrl = `https://nurturelog.invalid/raj/${id}`;
       let cache = null;
       try { cache = await caches.open(RAJ_CACHE); const hit = await cache.match(cacheUrl); if (hit) { const u = URL.createObjectURL(await hit.blob()); rajMem.set(id, u); return u; } } catch (e) { cache = null; }
-      const url = rajVoiceUrl(); if (!url) throw new Error('Natural voice isn’t set up yet.');
+      if (!elKey()) throw new Error('Add your ElevenLabs key in Settings → Raj’s voice.');
       if (navigator.onLine === false) throw new Error('Offline — using the phone’s voice.');
-      const token = await rajIdToken();
-      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 8000);
-      let res;
-      try {
-        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ text, voice: rajVoiceName(), rate, pitch }), signal: ctl.signal });
-      } catch (e) { throw new Error(e && e.name === 'AbortError' ? 'The voice server took too long.' : 'Can’t reach the voice server. Check the setup guide (Settings → Raj’s voice).'); }
-      finally { clearTimeout(to); }
-      if (!res.ok) {
-        let msg = ''; try { msg = (await res.json()).error || ''; } catch (e) {}
-        throw new Error(msg || (res.status === 429 ? 'Today’s free voice allowance is used up — back to the phone’s voice until tomorrow.' : `Voice server error ${res.status}.`));
-      }
+      // Budget: never go past the safety margin
+      const cost = Math.ceil(text.length * EL_CREDIT_PER_CHAR);
+      const use = elUse();
+      if (!opts.test && use.credits + cost > elDeviceLimit()) throw new Error(`This device reached its monthly limit (${elDeviceLimit().toLocaleString()} credits) — phone voice until next month.`);
+      const bal = await elBalance(false);
+      if (bal && bal.limit && bal.used + cost > bal.limit - 300) throw new Error('Free credits are almost used up — Raj uses the phone voice until they reset.');
+      const res = await elFetch(`/v1/text-to-speech/${encodeURIComponent(rajVoiceId())}?output_format=mp3_44100_64`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+        body: JSON.stringify({ text, model_id: EL_MODEL, voice_settings: { stability: 0.5, similarity_boost: 0.75, speed: +speed.toFixed(2) } })
+      });
+      if (!res.ok) throw new Error(await elErr(res));
       const blob = await res.blob();
-      if (!blob.size) throw new Error('The voice server sent empty audio.');
-      try { if (cache) { await cache.put(cacheUrl, new Response(blob, { headers: { 'Content-Type': blob.type || 'audio/mpeg' } })); prunRajCache(cache); } } catch (e) {}
+      if (!blob.size) throw new Error('ElevenLabs sent empty audio.');
+      elAddUse(cost); if (elSub) elSub.used += cost;
+      try { if (cache) await cache.put(cacheUrl, new Response(blob, { headers: { 'Content-Type': blob.type || 'audio/mpeg' } })); } catch (e) {}
       const u = URL.createObjectURL(blob); rajMem.set(id, u); return u;
-    }
-    let rajPruneAt = 0;
-    async function prunRajCache(cache) {
-      if (Date.now() - rajPruneAt < 6 * 36e5) return; rajPruneAt = Date.now();
-      try { const keys = await cache.keys(); if (keys.length > 600) await Promise.all(keys.slice(0, keys.length - 500).map((k) => cache.delete(k))); } catch (e) {}
     }
     function rajPlay(u, line) {
       const el = rajAudioEl();
@@ -6532,14 +6585,13 @@
       el.onended = done; el.onerror = done;
       return el.play();
     }
-    // Called from speakText(): returns true when the natural voice takes the line (and falls back on its own if it fails)
+    // Called from speakText(): true when the natural voice takes the line (it falls back to the phone voice by itself on failure)
     window.rajCloudSpeak = function (text, line, fallback) {
-      if (!rajVoiceOn() || !text) return false;
-      if (!rajVoiceUrl() || typeof currentUser === 'undefined' || !currentUser) return false;
+      if (!rajVoiceOn() || !rajFixedLine(text)) return false;
       const seq = ++rajSeq;
       try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
       isSpeaking = true; speakCooldownUntilMs = Date.now() + 10000;
-      rajGetAudio(text, line)
+      rajGetAudio(String(text).trim(), line)
         .then((u) => { if (seq !== rajSeq) return; return rajPlay(u, line); })
         .then(() => { if (rajLastErr) { rajLastErr = ''; renderRajVoiceUI(); } })
         .catch((e) => { if (seq !== rajSeq) return; isSpeaking = false; rajLastErr = String((e && e.message) || e); renderRajVoiceUI(); console.warn('Raj voice:', rajLastErr); fallback(); });
@@ -6550,21 +6602,39 @@
     /* ---- Settings: Raj's voice ---- */
     function renderRajVoiceUI() {
       const box = document.getElementById('rajVoiceBox'); if (!box) return;
-      const on = rajVoiceOn();
-      box.querySelectorAll('input[name="rajVoiceMode"]').forEach((r) => { r.checked = (r.value === 'cloud') === on; });
+      const wantCloud = prefs.rajVoice === 'cloud', hasKey = !!elKey();
+      box.querySelectorAll('input[name="rajVoiceMode"]').forEach((r) => { r.checked = (r.value === 'cloud') === wantCloud; });
+      const more = document.getElementById('rajVoiceMore'); if (more) more.classList.toggle('hidden', !wantCloud);
       const sel = document.getElementById('rajVoiceSel');
-      if (sel && !sel.options.length) RAJ_VOICES.forEach(([v, l]) => sel.add(new Option(l, v)));
-      if (sel) sel.value = rajVoiceName();
-      const urlIn = document.getElementById('rajVoiceUrlIn'); if (urlIn && document.activeElement !== urlIn) { urlIn.value = prefs.rajVoiceUrl || ''; urlIn.placeholder = rajVoiceUrl() || 'https://asia-southeast1-YOUR-PROJECT.cloudfunctions.net/rajVoice'; }
-      const more = document.getElementById('rajVoiceMore'); if (more) more.classList.toggle('hidden', !on);
+      if (sel) {
+        const extra = (prefs.rajElVoices || []).filter((v) => !EL_VOICES.some((x) => x[0] === v[0]));
+        const want = [...extra, ...EL_VOICES];
+        if (sel.options.length !== want.length) { sel.innerHTML = ''; want.forEach(([v, l]) => sel.add(new Option(l, v))); }
+        if (![...sel.options].some((o) => o.value === rajVoiceId())) sel.add(new Option('Custom voice', rajVoiceId()));
+        sel.value = rajVoiceId();
+      }
+      const keyRow = document.getElementById('elKeyRow'), keySaved = document.getElementById('elKeySaved');
+      if (keyRow) keyRow.classList.toggle('hidden', hasKey);
+      if (keySaved) keySaved.classList.toggle('hidden', !hasKey);
+      const lim = document.getElementById('elLimitIn'); if (lim && document.activeElement !== lim) lim.value = elDeviceLimit();
+      const meter = document.getElementById('elMeter');
+      if (meter) {
+        const u = elUse();
+        const parts = [];
+        if (elSub && elSub.limit) parts.push(`ElevenLabs: <strong>${elSub.used.toLocaleString()}</strong> of ${elSub.limit.toLocaleString()} credits used${elSub.reset ? ` · resets ${new Date(elSub.reset).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : ''}`);
+        parts.push(`This device this month: ${u.credits.toLocaleString()} credits · ${u.lines} line${u.lines === 1 ? '' : 's'} (limit ${elDeviceLimit().toLocaleString()})`);
+        if (elSubOk === false && hasKey) parts.push('Tip: give the key “User → Read” access to see the exact ElevenLabs balance here.');
+        meter.innerHTML = parts.map((p) => `<div>${p}</div>`).join('');
+        const pct = elSub && elSub.limit ? Math.min(100, elSub.used / elSub.limit * 100) : Math.min(100, u.credits / elDeviceLimit() * 100);
+        const bar = document.getElementById('elMeterBar'); if (bar) bar.style.width = pct.toFixed(1) + '%';
+      }
       const st = document.getElementById('rajVoiceStatus');
       if (st) {
-        const signedIn = typeof currentUser !== 'undefined' && !!currentUser;
-        st.textContent = !on ? 'Using the phone’s built-in voice (free, works offline).'
-          : !signedIn ? 'Sign in (Settings → Sync) so the voice server knows it’s you. Until then Raj uses the phone’s voice.'
-          : rajLastErr ? `Last try didn’t work: ${rajLastErr} Raj used the phone’s voice instead.`
-          : 'Natural voice on. Tap “Test voice” to hear it.';
-        st.classList.toggle('warn', on && (!signedIn || !!rajLastErr));
+        st.textContent = !wantCloud ? 'Using the phone’s built-in voice (free, works offline).'
+          : !hasKey ? 'Paste your ElevenLabs API key to turn on the natural voice on this device.'
+          : rajLastErr ? `Last line: ${rajLastErr}`
+          : 'Natural voice on for this device. Raj’s fixed lines and trivia use it; lines with your times and numbers use the phone voice.';
+        st.classList.toggle('warn', wantCloud && !!rajLastErr);
       }
     }
     window.renderRajVoiceUI = renderRajVoiceUI;
@@ -6572,24 +6642,51 @@
       prefs.rajVoice = mode === 'cloud' ? 'cloud' : 'device'; rajLastErr = '';
       if (mode === 'cloud' && !prefs.spokenReplyOn) { prefs.spokenReplyOn = true; try { applyPrefsUI(); } catch (e) {} }
       persistSessionToCloud(true); renderRajVoiceUI(); rajUnlock();
+      if (mode === 'cloud' && elKey()) elBalance(true).then(renderRajVoiceUI);
     };
-    window.setRajVoiceName = function (v) { prefs.rajVoiceName = v; persistSessionToCloud(true); renderRajVoiceUI(); };
-    window.setRajVoiceUrl = function (v) { prefs.rajVoiceUrl = String(v || '').trim(); rajLastErr = ''; persistSessionToCloud(true); renderRajVoiceUI(); };
+    window.setRajVoiceName = function (v) { prefs.rajElVoice = v; persistSessionToCloud(true); renderRajVoiceUI(); };
+    window.saveElKey = async function () {
+      const inp = document.getElementById('elKeyIn'); const v = String((inp && inp.value) || '').trim();
+      const st = document.getElementById('rajVoiceStatus');
+      if (!/^[A-Za-z0-9_\-]{20,}$/.test(v)) { if (st) { st.textContent = 'That doesn’t look like an ElevenLabs key — copy the whole key (it usually starts with “sk_”).'; st.classList.add('warn'); } return; }
+      try { localStorage.setItem(EL_KEY, v); } catch (e) {}
+      if (inp) inp.value = '';
+      rajLastErr = ''; rajUnlocked = false; rajUnlock();
+      renderRajVoiceUI(); await elBalance(true); renderRajVoiceUI();
+      showToast('Key saved on this device only');
+    };
+    window.removeElKey = function () {
+      try { localStorage.removeItem(EL_KEY); } catch (e) {}
+      elSub = null; elSubOk = null; renderRajVoiceUI(); showToast('Key removed from this device');
+    };
+    window.setElLimit = function (v) { prefs.rajElLimit = Math.max(500, Math.min(10000, Math.round(+v || 9000))); persistSessionToCloud(true); renderRajVoiceUI(); };
+    window.loadElVoices = async function () {
+      const st = document.getElementById('rajVoiceStatus');
+      if (!elKey()) { renderRajVoiceUI(); return; }
+      if (st) st.textContent = 'Loading your voices…';
+      try {
+        const r = await elFetch('/v1/voices', {}, 8000);
+        if (!r.ok) throw new Error(r.status === 401 ? 'To list your voices, give the key “Voices → Read” access (or just pick one from the list).' : `ElevenLabs error ${r.status}.`);
+        const j = await r.json();
+        const list = (j.voices || []).map((v) => [v.voice_id, `${v.name}${v.labels && v.labels.accent ? ' — ' + v.labels.accent : ''}${v.category && v.category !== 'premade' ? ' (yours)' : ''}`]);
+        prefs.rajElVoices = list.slice(0, 40); persistSessionToCloud(true);
+        renderRajVoiceUI(); if (st) st.textContent = `Loaded ${list.length} voice${list.length === 1 ? '' : 's'} from your account.`;
+      } catch (e) { rajLastErr = String(e.message || e); renderRajVoiceUI(); }
+    };
     window.testRajVoice = async function () {
       const st = document.getElementById('rajVoiceStatus');
-      const name = (RAJ_VOICES.find((x) => x[0] === rajVoiceName()) || [0, 'Raj'])[1].split(' —')[0];
-      const text = `Namaste! It’s Raj, now with my ${name} voice. Baby is lucky to have you, mama.`;
+      const name = ((document.getElementById('rajVoiceSel') || {}).selectedOptions || [{ text: 'Raj' }])[0].text.split(' —')[0];
+      const text = `Namaste! It’s Raj, with my new ${name} voice. Baby is lucky to have you, mama.`;
       rajUnlocked = false; rajUnlock();
-      if (st) { st.textContent = 'Asking the voice server…'; st.classList.remove('warn'); }
+      if (st) { st.textContent = 'Asking ElevenLabs…'; st.classList.remove('warn'); }
       try {
-        const u = await rajGetAudio(text, { rate: 1.02, pitch: 1.05, volume: 1 });
+        const u = await rajGetAudio(text, { rate: 1, volume: 1 }, { test: true });
         await rajPlay(u, { volume: 1 }); rajLastErr = '';
-        if (st) st.textContent = `✓ Natural voice working (${name}). Raj will use it for every line.`;
-      } catch (e) {
-        rajLastErr = String((e && e.message) || e); renderRajVoiceUI();
-      }
+        await elBalance(true); renderRajVoiceUI();
+        if (st) st.textContent = `✓ Natural voice working (${name}).`;
+      } catch (e) { rajLastErr = String((e && e.message) || e); renderRajVoiceUI(); }
     };
-    setTimeout(renderRajVoiceUI, 0);
+    setTimeout(() => { renderRajVoiceUI(); if (rajVoiceOn()) elBalance(false).then(renderRajVoiceUI); }, 0);
 
     function bootAppImmediately() {
       loadLocalFallbackState();
