@@ -792,6 +792,87 @@
     .band-steps code { background: var(--card-subtle); padding: 1px 5px; border-radius: 4px; }
     .band-link { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; } .band-link input { flex: 1; font-size: .8rem; }
     .linkish { background: none; border: none; padding: 0; color: var(--text); text-decoration: underline; font: inherit; cursor: pointer; }
+
+    /* ===== Clean-up: compact header, idle feed screen, tidy cards ===== */
+    .top-header { flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important; gap: 10px !important; padding-bottom: 4px; }
+    .top-header .brand-wrap { flex: none; }
+    .top-header .header-controls { margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+    .top-header .brand-subtitle { display: none; }
+    .top-header .brand-badge { width: 38px; height: 38px; }
+    .top-header .brand-title { font-size: 1.15rem; }
+    .top-header .header-controls { flex-wrap: nowrap !important; gap: 6px !important; margin-left: auto; min-width: 0; }
+    .top-header .header-controls .btn { min-height: 38px; padding-inline: 10px; }
+    .hdr-icon #voiceControlLabel { display: none; }
+    .hdr-icon.btn-listening { background: var(--rose, #d9534f); color: #fff; border-color: transparent; }
+    @media (max-width: 440px) {
+      .top-header .brand-wrap > div:not(.brand-badge) { display: none; }
+      #cloudStatusText { display: none; }
+      #babyChip { min-width: 0; overflow: hidden; }
+      #babyChipName { max-width: 9ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    }
+    .voice-bar:not(:has(#vbHeard:not(.hidden))):not(:has(#voiceOptions:not(.hidden))) { display: none; }
+
+    body.feed-idle .breast-cards-grid, body.feed-idle .finish-row, body.feed-idle #nursingBanner, body.feed-idle .controls-grid > :nth-child(n+3) { display: none !important; }
+    body.feed-idle .controls-grid { grid-template-columns: 1fr 1fr !important; margin-top: 10px; }
+    body.feed-idle .controls-grid > .span-3 { grid-column: auto !important; }
+    body.feed-idle .controls-grid > .btn { min-height: 46px; font-size: .92rem; opacity: .92; }
+    body:not(.feed-idle) #startFeedHero { display: none; }
+    body.feed-idle .timer-workspace { padding-block: 16px; }
+
+    .summary-grid { gap: 0 !important; background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow-sm, none); }
+    .summary-grid .summary-card { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; padding: 12px 14px !important; }
+    .summary-grid .summary-card:nth-child(odd) { border-right: 1px solid var(--border) !important; }
+    .summary-grid .summary-card:nth-child(-n+2) { border-bottom: 1px solid var(--border) !important; }
+    .summary-grid .summary-value { font-size: 1.15rem; }
+
+    .nf-more { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
+    .nf-more > summary { cursor: pointer; font-weight: 600; font-size: .88rem; color: var(--text-secondary); list-style: none; padding: 6px 0; }
+    .nf-more > summary::-webkit-details-marker { display: none; }
+    .nf-more > summary::before { content: '▸ '; }
+    .nf-more[open] > summary::before { content: '▾ '; }
+    .nf-more-sub { font-weight: 400; color: var(--text-muted); font-size: .78rem; }
+    .nf-more-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+
+    .set-sec { margin: 18px 2px 8px; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+    .settings-list + .panel-box, .settings-list + .push-box { margin-top: 8px; }
+    .set-check { display: flex; gap: 12px; align-items: flex-start; font-weight: 600; cursor: pointer; line-height: 1.35; }
+    .set-check input { width: 22px; height: 22px; accent-color: var(--sage); flex: none; margin-top: 1px; }
+    .set-check + .set-check { margin-top: 12px; }
+    .set-note { font-size: .8rem; color: var(--text-muted); margin: 6px 0 0 34px; }
+    .panel-box p { font-size: .84rem; margin: 6px 0 0 34px; }
+
+    .td-fold { margin-top: 12px; border: 1px solid var(--border); border-radius: 14px; padding: 4px 12px; background: var(--card-subtle); }
+    .td-fold > summary { cursor: pointer; font-weight: 600; font-size: .92rem; padding: 10px 0; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    .td-fold > summary::-webkit-details-marker { display: none; }
+    .td-fold > summary::after { content: '⌄'; color: var(--text-muted); transition: transform .2s; }
+    .td-fold[open] > summary::after { transform: rotate(180deg); }
+    .td-fold > summary small { font-weight: 400; color: var(--text-muted); font-size: .78rem; margin-left: 6px; }
+    .td-fold[open] { padding-bottom: 12px; }
+    .pl-vits .pl-why { font-size: .76rem; }
+    .pl-vits .pl-vit { padding-block: 8px; }
+    .ms-check { gap: 6px !important; }
+    .td-momsleep .pl-sub-head { flex-wrap: wrap; gap: 8px; }
+    .td-momsleep .ms-btns { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; }
+    .td-momsleep .ms-btns .btn { flex: 1 1 auto; }
+    .ms-check .btn { min-height: 34px; padding: 4px 10px; font-size: .82rem; }
+
+    .lm { display: none; }
+    @media (max-width: 760px) {
+      .log-table tr { display: block !important; padding: 12px 14px !important; }
+      .log-table td:nth-child(n+2):nth-child(-n+7) { display: none !important; }
+      .log-table td:first-child { display: block !important; }
+      .log-table td:first-child > strong { font-size: .78rem; font-weight: 600; color: var(--text-muted); text-transform: none; }
+      .lm { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin-top: 2px; }
+      .lm-time { font-weight: 650; font-size: 1rem; color: var(--text); }
+      .lm-tot { font-weight: 700; font-size: 1rem; text-align: right; color: var(--text); }
+      .lm-sides { grid-column: 1 / -1; font-size: .82rem; color: var(--text-secondary); }
+      .log-table td:nth-child(8) { display: block !important; padding-top: 6px !important; }
+      .log-table td:nth-child(8)::before { display: none !important; }
+      .log-table td.no-note { margin-top: -4px; }
+      .log-table td:nth-child(8) > div { justify-content: space-between !important; }
+      .log-table td:nth-child(8) .btn { min-height: 30px; padding: 2px 12px; font-size: .78rem; }
+      .log-table td.no-note > div > span:first-child { visibility: hidden; }
+    }
   </style>
 </head>
 
@@ -853,6 +934,7 @@
         <button id="cloudStatusBtn" type="button" class="btn btn-ghost btn-sm" onclick="openSyncModal()" title="Storage, sync &amp; backup">
           <span id="cloudStatusDot" class="sync-dot offline"></span><span id="cloudStatusText">On this device</span>
         </button>
+        <button id="voiceControlBtn" type="button" class="btn btn-ghost btn-sm vb-mic hdr-icon" onclick="toggleVoiceRecognition()" aria-label="Voice control"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><span id="voiceControlLabel">Voice: Off</span></button>
         <button id="settingsBtn" type="button" class="btn btn-ghost btn-sm" onclick="openSettings()" aria-label="Settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg><span class="hide-sm">Settings</span></button>
       </div>
     </header>
@@ -860,7 +942,6 @@
     <!-- VOICE (top) -->
     <section class="voice-bar surface" aria-label="Voice control">
       <div class="vb-row">
-        <button id="voiceControlBtn" type="button" class="btn btn-sm vb-mic" onclick="toggleVoiceRecognition()"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><span id="voiceControlLabel">Voice: Off</span></button>
         <div id="vbHeard" class="heard-pill vb-heard hidden" aria-live="polite"><span>Heard:</span><strong id="heardTranscript">Say a command</strong></div>
         <span class="vb-spacer"></span>
         <button id="voiceOptionsBtn" type="button" class="btn btn-sm btn-ghost" onclick="toggleVoiceOptions()" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg><span class="hide-sm">Voice options</span></button>
@@ -1042,7 +1123,7 @@
         <div class="next-feed-header">
           <div>
             <h2 class="section-heading"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Next feed</h2>
-            <p class="section-sub">Scheduled automatically when a feed starts or ends</p>
+            <p class="section-sub">Set automatically after every feed</p>
           </div>
           <button id="nextFeedToggleBtn" type="button" class="btn btn-sm" onclick="toggleNextFeedAlarmEnabled()">
             <span id="nextFeedToggleIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg></span><span id="nextFeedToggleLabel">Reminder: On</span>
@@ -1056,12 +1137,7 @@
             <div id="nextFeedCountdownText" class="summary-sub tabular-nums">Start or log a feed, or pick an interval below</div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-            <select id="nextFeedAnchorSelect" class="input-box" style="min-height:38px;padding-block:6px;width:auto;" onchange="changeNextFeedAnchor(this.value)">
-              <option value="start">From feed start</option>
-              <option value="end">From feed end</option>
-            </select>
-            <button type="button" class="btn btn-sm" onclick="scheduleNextFeedFromNow()"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg>From now</button>
-            <button id="nfManualBtn" type="button" class="btn btn-sm btn-ink" onclick="openManualNextFeed()"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Set time</button>
+            <button id="nfManualBtn" type="button" class="btn btn-sm btn-ink" onclick="openManualNextFeed()"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Change time</button>
             <button id="nfLockBtn" type="button" class="btn btn-sm" onclick="toggleLockSchedule()">🔓 Lock schedule</button>
           </div>
           <div id="nfcRow" class="nfc-row hidden" aria-live="off">
@@ -1070,6 +1146,14 @@
           </div>
         </div>
 
+        <details class="nf-more"><summary>More options <span class="nf-more-sub">interval, count from, Shortcuts, calendar</span></summary>
+        <div class="nf-more-row">
+          <select id="nextFeedAnchorSelect" class="input-box" style="min-height:38px;padding-block:6px;width:auto;" onchange="changeNextFeedAnchor(this.value)">
+            <option value="start">Count from feed start</option>
+            <option value="end">Count from feed end</option>
+          </select>
+          <button type="button" class="btn btn-sm" onclick="scheduleNextFeedFromNow()"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg>Restart count from now</button>
+        </div>
         <div class="preset-row">
           <div class="preset-pills" role="group" aria-label="Interval presets">
             <button type="button" class="btn btn-preset" data-mins="90" onclick="setNextFeedInterval(90)">1.5h</button>
@@ -1096,6 +1180,7 @@
           <button type="button" class="btn btn-sm" onclick="sendLastFeedToShortcut()"><svg class="i" aria-hidden="true"><use href="#i-bolt"/></svg>Send to Shortcut</button>
           <button type="button" class="btn btn-sm" onclick="downloadNextFeedICS()"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>Calendar (.ics)</button>
         </div>
+        </details>
       </section>
     </div>
 
@@ -1553,6 +1638,7 @@
         <h3 id="settingsHeading" class="modal-heading">Settings</h3>
         <button type="button" class="close-x" aria-label="Close" onclick="closeModal('settingsModal')"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
+      <h4 class="set-sec">Feeding</h4>
       <div class="settings-list">
         <button id="wakeLockBtn" type="button" class="btn set-row" onclick="toggleWakeLockPref()" title="Keep the screen awake while nursing">
           <span id="wakeLockIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg></span><span id="wakeLockLabel">Keep Awake: On</span>
@@ -1560,20 +1646,21 @@
         <button id="chimeBtn" type="button" class="btn set-row" onclick="openAlarmSettingsModal()" title="Alarm sound">
           <span id="chimeIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg></span><span id="chimeLabel">Alarm: Loud</span>
         </button>
+      </div>
+      <div class="panel-box">
+        <label class="set-check"><input id="autoFinishInput" type="checkbox" onchange="toggleAutoFinish(this.checked)" />Auto-log a feed after 10 minutes of no taps</label>
+        <p style="color:var(--text-secondary);">When a feed is paused for 10 minutes, or both sides are done and nobody taps for 10 minutes, the app logs it for you and shows Undo.</p>
+      </div>
+      <h4 class="set-sec">Raj &amp; voice</h4>
+      <div class="settings-list">
         <button id="aiVoiceBtn" type="button" class="btn set-row" onclick="toggleSpokenReply()" title="Spoken replies in an Indian English voice">
           <span id="aiVoiceIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-volume"/></svg></span><span id="aiVoiceLabel">Raj (AI voice): On</span>
         </button>
-        <button id="nightBtn" type="button" class="btn set-row" onclick="toggleNightMode()">
-          <span id="nightIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></span><span id="nightLabel">Night Mode</span>
-        </button>
+        <button type="button" class="btn set-row" onclick="closeModal('settingsModal'); openVoiceOptions()"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><span>Voice commands &amp; wake word</span></button>
       </div>
       <div class="panel-box">
-        <label style="display:flex;gap:12px;align-items:center;font-weight:600;cursor:pointer;"><input id="autoFinishInput" type="checkbox" style="width:22px;height:22px;accent-color:var(--sage);" onchange="toggleAutoFinish(this.checked)" />Auto-log a feed after 10 minutes of no taps</label>
-        <p style="color:var(--text-secondary);">When a feed is paused for 10 minutes, or both sides are done and nobody taps for 10 minutes, the app logs it for you and shows Undo.</p>
+        <label class="set-check"><input id="rajTipsLabel" type="checkbox" onchange="if (this.checked !== !!(prefs.rajTips && prefs.spokenReplyOn)) toggleRajTips()" />Raj reads the tips and trivia during feeds (💬 on the nursing screen)</label>
       </div>
-        <label style="display:flex;gap:12px;align-items:center;font-weight:600;cursor:pointer;margin-top:4px;"><input id="rajTipsLabel" type="checkbox" style="width:22px;height:22px;accent-color:var(--sage);" onchange="if (this.checked !== !!(prefs.rajTips && prefs.spokenReplyOn)) toggleRajTips()" />Raj reads the tips and trivia during feeds (💬 on the nursing screen)</label>
-        <label style="display:flex;gap:12px;align-items:center;font-weight:600;cursor:pointer;margin-top:10px;"><input id="animForceLabel" type="checkbox" style="width:22px;height:22px;accent-color:var(--sage);" onchange="toggleAnimForce(this.checked)" />Animations: show the walking baby and particles even when the phone’s Reduce Motion is on</label>
-        <p id="animForceNote" class="text-xs" style="opacity:.75;margin:4px 0 0 34px;"></p>
       <div class="push-box" id="rajVoiceBox">
         <h4>🗣️ Raj’s voice</h4>
         <label class="rv-opt"><input type="radio" name="rajVoiceMode" value="device" onchange="setRajVoiceMode('device')" /><span><strong>Phone voice</strong> — free, works offline, sounds robotic on iPhone</span></label>
@@ -1587,6 +1674,17 @@
         </div>
         <p id="rajVoiceStatus" class="push-note"></p>
       </div>
+      <h4 class="set-sec">Display</h4>
+      <div class="settings-list">
+        <button id="nightBtn" type="button" class="btn set-row" onclick="toggleNightMode()">
+          <span id="nightIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></span><span id="nightLabel">Night Mode</span>
+        </button>
+      </div>
+      <div class="panel-box">
+        <label class="set-check"><input id="animForceLabel" type="checkbox" onchange="toggleAnimForce(this.checked)" />Animations: show the walking baby and particles even when the phone’s Reduce Motion is on</label>
+        <p id="animForceNote" class="text-xs" class="set-note"></p>
+      </div>
+      <h4 class="set-sec">Connections</h4>
       <div class="push-box"><h4>⌚ Mom’s sleep from the Mi Band</h4><p class="push-note">Bring the band’s sleep into NurtureLog through Apple Health and a Shortcut (iPhone).</p><div class="push-btns"><button type="button" class="btn btn-sm btn-ink" onclick="closeModal('settingsModal'); openBandSetup()">Set up / check connection</button></div></div>
       <div class="push-box">
         <h4>🔔 Lock-screen reminders</h4>
@@ -3110,7 +3208,7 @@
         sinceSubEl.textContent = `Started at ${activeSession.sessionStartTime || 'now'}`;
       } else if (feeds.length > 0) {
         sinceEl.textContent = formatTimeAgo(feeds[0].createdAt);
-        sinceSubEl.textContent = `Last ended at ${feeds[0].endTime || feeds[0].dateISO}`;
+        sinceSubEl.textContent = feeds[0].endTime ? `Last ended at ${feeds[0].endTime}` : 'Since the last logged feed';
       } else {
         sinceEl.textContent = '—';
         sinceSubEl.textContent = 'No feeds recorded yet';
@@ -3147,10 +3245,23 @@
       if (existing && activeSession.hasStarted) { existing.outerHTML = buildLiveRowMarkup(); labelLogCells(); }
     }
 
+    window.openVoiceOptions = function () { const o = document.getElementById('voiceOptions'); if (o && o.classList.contains('hidden')) toggleVoiceOptions(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
     const LOG_LABELS = ['Date', 'Start', 'End', 'Left', 'Right', 'Last side', 'Total', 'Notes'];
     function labelLogCells() {
       document.querySelectorAll('#feedingTableBody tr').forEach((tr) => {
         Array.from(tr.cells).forEach((td, i) => { td.setAttribute('data-l', LOG_LABELS[i] || ''); });
+        const d0 = tr.cells[0]; if (d0 && !d0.dataset.pretty) { const m = (d0.textContent || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) { const dt = new Date(+m[1], +m[2] - 1, +m[3]); const t0 = new Date(); const y0 = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - 1); const lbl = dt.toDateString() === t0.toDateString() ? 'Today' : dt.toDateString() === y0.toDateString() ? 'Yesterday' : dt.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }); const st = d0.querySelector('strong') || d0; st.textContent = lbl; } d0.dataset.pretty = '1'; }
+        if (tr.cells.length >= 8 && !tr.cells[0].querySelector('.lm')) {
+          const tx = (i) => (tr.cells[i].textContent || '').trim();
+          const st = tx(1), en = tx(2), sd = tx(5);
+          const lm = document.createElement('div'); lm.className = 'lm';
+          lm.innerHTML = '<span class="lm-time"></span><span class="lm-tot"></span><span class="lm-sides"></span>';
+          lm.children[0].textContent = st && st !== '—' ? (en && en !== '—' ? `${st} – ${en}` : st) : 'Feed';
+          lm.children[1].textContent = tx(6);
+          lm.children[2].textContent = `Left ${tx(3)} · Right ${tx(4)}${sd ? ' · ended on ' + sd : ''}`;
+          tr.cells[0].appendChild(lm);
+        }
+        const nt = tr.cells[7]; if (nt) { const sp = nt.querySelector('span'); nt.classList.toggle('no-note', !!sp && sp.textContent.trim() === '—'); }
       });
     }
 
@@ -3193,6 +3304,7 @@
     }
 
     function renderAll() {
+      document.body.classList.toggle('feed-idle', !activeSession.hasStarted);
       renderTimerSection();
       renderNextFeedCard();
       renderSummaryStrip();
@@ -5403,10 +5515,10 @@
     ];
     // Mom's fixed daily times (minutes after midnight): 8 AM Natalac · 12 NN Obimin Plus · 6 PM Iron + ImmunPro · 10 PM Calcium
     const VIT_SLOTS = [
-      { keys: ['natalac'], label: 'Natalac Forte', min: 480, why: '8:00 AM, with breakfast.' },
-      { keys: ['obimin'], label: 'Obimin Plus', min: 720, why: '12:00 noon, with lunch.' },
-      { keys: ['iron', 'immun'], label: 'Iron + ImmunPro', min: 1080, why: '6:00 PM, far from the morning coffee. Keep tea, coffee and milk 2 hours away; vitamin C helps iron absorb.' },
-      { keys: ['calcium'], label: 'Calcium', min: 1320, why: '10:00 PM, 4 hours after iron so they don’t block each other.' }
+      { keys: ['natalac'], label: 'Natalac Forte', min: 480, why: 'With breakfast' },
+      { keys: ['obimin'], label: 'Obimin Plus', min: 720, why: 'With lunch' },
+      { keys: ['iron', 'immun'], label: 'Iron + ImmunPro', min: 1080, why: 'Keep coffee, tea and milk 2h away' },
+      { keys: ['calcium'], label: 'Calcium', min: 1320, why: '4h after iron' }
     ];
     const vitMin = (slot) => { const v = (prefs.plan || {}).vitTimes; return v && v[slot.keys[0]] != null ? v[slot.keys[0]] : slot.min; };
     const vitMed = (key) => { const v = PLAN_VITS.find((x) => x.key === key); return medsList.find((m) => m.active !== false && v.re.test(m.name)); };
@@ -5764,23 +5876,26 @@
           <div class="${planListOpen ? '' : 'hidden'}" id="planList"><ol class="pl-list pl-list-1">${restList}</ol>
             <div class="pl-total"><span>😴 Mom’s total sleep</span><strong class="tabular-nums">${fmtMins(Math.round(plan.sleepMin))}</strong><span class="pl-total-sub">${plan.blocks} block${plan.blocks === 1 ? '' : 's'} in the next 24 hours</span></div></div>` : ''}
         </div>
+        <details class="td-fold" id="planFigFold" ${prefs.planFigOpen ? 'open' : ''} ontoggle="prefs.planFigOpen = this.open; saveLocalFallbackState(); if (this.open && window.__lastPlan) drawPlanFig(window.__lastPlan);"><summary>Day at a glance <small>24-hour chart</small></summary>
         <div id="planFig" class="fig" aria-label="Next 24 hours: baby and mom"></div>
         <div class="legend pl-legend"><span><i class="lg-bar" style="background:var(--c-nurse)"></i>Baby feeds</span><span><i class="lg-bar" style="background:var(--c-sleep)"></i>Mom sleeps</span><span><i class="lg-bar" style="background:var(--c-diaper)"></i>Mom eats</span><span><i class="lg-dot" style="background:var(--c-bottle)"></i>Vitamins</span><span><i class="lg-bar" style="background:var(--c-sun)"></i>Outdoor</span><span><i class="lg-bar" style="background:var(--c-move)"></i>Mom moves</span></div>
         <div id="planInfo" class="fig-info"></div>
+        </details>
         <div class="pl-sub"><div class="pl-sub-head"><h3>Mom’s vitamins</h3><button type="button" class="btn btn-sm pl-vit-toggle ${vitOn() ? 'on' : ''}" onclick="toggleVitAlarms()" aria-pressed="${vitOn()}">${ic(vitOn() ? 'bell' : 'bell-off')}Reminders: ${vitOn() ? 'On' : 'Off'}</button></div>
-          <p>Spaced out so calcium never sits with iron. Times move with the meal windows. ${vitOn() ? 'An alarm rings at each time with Took it, Snooze and Skip, and every answer is logged.' : ''}</p>
+          <p class="pl-vit-intro">Every day at 8 AM, 12 NN, 6 PM and 10 PM.${vitOn() ? ' An alarm rings at each time.' : ''}</p>
           <ol class="pl-vits">${vitRows}</ol>
           <div class="pl-vit-foot"><span>Last 7 days: <strong>${wk.taken}</strong> taken${wk.skipped ? ` · ${wk.skipped} skipped` : ''}</span>
             <button type="button" class="btn btn-sm" onclick="setTab('activities'); setTimeout(() => { const c = document.getElementById('medsCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120)">Full log</button>
             ${prefs.medShortcutOn ? '<button type="button" class="btn btn-sm" onclick="sendNextVitToShortcut()">Set Clock alarm for next</button>' : ''}
             ${missingVits ? `<button type="button" class="btn btn-sm" onclick="addPlanVitamins()">Re-add missing (${missingVits})</button>` : ''}</div>
         </div>
+        <details class="td-fold"><summary>Mom’s bedtime, wake time &amp; tips</summary>
         <div class="pl-controls">
           <label class="pl-field"><span class="field-label">Mom’s bedtime</span><input type="time" id="planBed" class="input-box" value="${set.bed}" onchange="setPlanPref('bed', this.value)"></label>
           <label class="pl-field"><span class="field-label">Mom wakes</span><input type="time" id="planWake" class="input-box" value="${set.wake}" onchange="setPlanPref('wake', this.value)"></label>
         </div>
         <p class="pl-basis">${basis} Outdoor time stays inside 7–9 AM.</p>
-        <details class="td-tips"><summary>Tips &amp; guidance</summary>
+        <details class="td-tips" open><summary>Tips &amp; guidance</summary>
         <ul class="pl-tips">
           <li><strong>Feed on cues, not the clock.</strong> Early signs: hands to mouth, lip smacking, rooting. Crying is a late sign. Times shift as you log real feeds.</li>
           ${band.wake ? '<li><strong>Wake baby to feed if it’s been 4 hours</strong>, day or night, until baby is back to birth weight (usually by 2 weeks).</li>' : ''}
@@ -5791,8 +5906,10 @@
           <li>Growth spurts (around 1–2 weeks, 6 weeks, 3 months) mean extra feeds for a few days — normal and temporary.</li>
         </ul>
         <p class="pl-note">General guidance from the CDC, AAP, NHS and Mayo Clinic. Premature babies, slow weight gain or medical conditions need a plan from your pediatrician. Vitamin doses: follow your doctor or the label.</p>
+        </details>
         </details>`;
-      drawPlanFig(plan);
+      window.__lastPlan = plan;
+      { const fold = document.getElementById('planFigFold'); if (!fold || fold.open) drawPlanFig(plan); }
       if (window.renderMomSleep) window.renderMomSleep();
     }
     setInterval(() => { if (prefs.activeTab === 'today' && document.visibilityState === 'visible') renderToday(); }, 30000);
@@ -6306,34 +6423,22 @@
       const pf = plan && plan.items.find((x) => x.partner);
       if (blocks.length && last24 < 360) tip = `Short on sleep — today’s plan is adjusted: ${nap ? `nap at ${ms2clock(nap.t)}` : 'nap when baby sleeps'}${pf ? `, partner takes the ${ms2clock(pf.t)} feed` : nightF && !prefs.partnerHelp ? `. Tap 🤝 if your partner can take a night feed` : ''}.`;
       else if (blocks.length && last24 >= 420) tip = 'Nice — that’s a solid amount of rest for these weeks.';
-      // past-24h strip: actual sleep + feeds
-      const W = 600, H = 52, X = (t) => Math.max(0, Math.min(1, (t - (now - 864e5)) / 864e5)) * W;
-      const css = getComputedStyle(document.body), c = (v) => css.getPropertyValue(v).trim();
-      let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="ms-strip" role="img" aria-label="Mom’s sleep and baby’s feeds in the last 24 hours">`;
-      svg += `<rect x="0" y="6" width="${W}" height="16" rx="5" fill="${c('--card-subtle')}" stroke="${c('--border')}"/>`;
-      blocks.forEach((e) => { const a = X(e.ts), b = X(Math.min(e.endMs, now)); svg += `<rect x="${a}" y="6" width="${Math.max(3, b - a)}" height="16" rx="4" fill="${c('--c-sleep')}"/>`; });
-      if (sleeping) svg += `<rect x="${X(sleeping)}" y="6" width="${Math.max(3, W - X(sleeping))}" height="16" rx="4" fill="${c('--c-sleep')}" opacity=".5"/>`;
-      feeds.filter((f) => feedStartMs(f) > now - 864e5).forEach((f) => { svg += `<circle cx="${X(feedStartMs(f))}" cy="34" r="4" fill="${c('--c-nurse')}"/>`; });
-      svg += '</svg>';
       host.innerHTML = `
         <div class="pl-sub-head"><h3>Mom’s actual sleep</h3><span class="ms-btns">
           <button type="button" class="btn btn-sm ${sleeping ? 'btn-ink' : ''}" onclick="toggleMomSleeping()">${sleeping ? '☀️ Mom’s awake' : '😴 Mom sleeping'}</button>
           <button type="button" class="btn btn-sm" onclick="syncBand()">⟳ Sync band</button>
           <button type="button" class="btn btn-sm" onclick="addMomSleep()">＋ Add</button></span></div>
-        <div class="ms-check"><span>How are you feeling?</span>
+        <div class="ms-check"><span>Mom feels</span>
           ${[['good', '😊 Good'], ['tired', '😴 Tired'], ['unwell', '🤒 Unwell']].map(([v, l]) => `<button type="button" class="btn btn-sm ms-mood ${prefs.momState && prefs.momState.v === v && dayKey(prefs.momState.at) === getTodayISO() ? 'on' : ''}" onclick="setMomState('${v}')">${l}</button>`).join('')}
-          <button type="button" class="btn btn-sm ms-mood ${prefs.partnerHelp ? 'on' : ''}" onclick="togglePartnerHelp()" aria-pressed="${!!prefs.partnerHelp}">🤝 Partner can help at night</button></div>
+          <button type="button" class="btn btn-sm ms-mood ${prefs.partnerHelp ? 'on' : ''}" onclick="togglePartnerHelp()" aria-pressed="${!!prefs.partnerHelp}">🤝 Partner helps at night</button></div>
         ${sleeping ? `<p class="ms-now">Sleeping since ${ms2clock(sleeping)} · ${fmtMins(Math.round((now - sleeping) / 60000))}</p>` : ''}
         <div class="ms-stats">
           <span><strong class="tabular-nums">${blocks.length ? fmtMins(Math.round(last24)) : '—'}</strong> slept, last 24h</span>
           <span><strong>${blocks.length}</strong> block${blocks.length === 1 ? '' : 's'}${blocks.length ? ` · longest ${fmtMins(Math.round(longest))}` : ''}</span>
-          ${plan ? `<span>Planned next 24h: <strong>${fmtMins(Math.round(plan.sleepMin))}</strong></span>` : ''}
         </div>
-        ${svg}
-        <div class="ms-axis"><span>24h ago</span><span><i class="lg-bar" style="background:var(--c-sleep)"></i>Mom slept <i class="lg-dot" style="background:var(--c-nurse)"></i>Feeds</span><span>Now</span></div>
         ${tip ? `<p class="ms-tip">${escapeHTML(tip)}</p>` : ''}
         ${sleepHistoryHTML()}
-        <p class="ms-src"><button type="button" class="linkish" onclick="openBandSetup()">⌚ Mi Band setup</button> · ${lastImport ? `Last imported from the band: ${fmtDayLabel(dayKey(lastImport.endMs))}, ${ms2clock(lastImport.endMs)}.` : 'Connect the Mi Band through Apple Health with a Shortcut — see Settings → Mom’s sleep.'}</p>`;
+        <p class="ms-src"><button type="button" class="linkish" onclick="openBandSetup()">⌚ Mi Band setup</button> · ${lastImport ? `Last imported from the band: ${fmtDayLabel(dayKey(lastImport.endMs))}, ${ms2clock(lastImport.endMs)}.` : 'Not connected yet.'}</p>`;
     }
     window.renderMomSleep = renderMomSleep;
 
