@@ -1017,6 +1017,8 @@
     #settingsBtn { position: relative; }
     .upd-dot { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--terracotta, #e98a76); box-shadow: 0 0 0 2px var(--card, #fff); }
     #updStatus.warn { color: var(--text); font-weight: 600; }
+    .raj-hear { display: flex; gap: 8px; align-items: center; margin: 4px 0 2px; }
+    .raj-hear .input-box { flex: 1; min-width: 0; }
   </style>
 </head>
 
@@ -1812,6 +1814,14 @@
       </div>
       <div class="push-box" id="rajVoiceBox">
         <h4>🗣️ Raj’s voice</h4>
+        <div class="raj-hear">
+          <select id="rajSampleSel" class="input-box" aria-label="What Raj says">
+            <option value="hello">Hello</option><option value="feed">Feed reminder</option><option value="vit">Vitamin reminder</option>
+            <option value="switch">Switch sides</option><option value="trivia">Trivia</option><option value="night">Night tip</option>
+          </select>
+          <button type="button" class="btn btn-sm btn-ink" onclick="hearRaj()">▶ Hear Raj</button>
+        </div>
+        <p id="rajHearStatus" class="push-note">Test how Raj sounds with the voice picked below.</p>
         <label class="rv-opt"><input type="radio" name="rajVoiceMode" value="device" onchange="setRajVoiceMode('device')" /><span><strong>Phone voice</strong> — free, works offline</span></label>
         <label class="rv-opt"><input type="radio" name="rajVoiceMode" value="cloud" onchange="setRajVoiceMode('cloud')" /><span><strong>Natural voice</strong> — ElevenLabs free plan, no card. Set up on each device you want it on.</span></label>
         <div id="rajVoiceMore" class="hidden">
@@ -1825,7 +1835,6 @@
           <div class="el-meter"><div class="el-meter-track"><div id="elMeterBar" class="el-meter-bar"></div></div><div id="elMeter" class="el-meter-text"></div></div>
           <label class="field-label" for="elLimitIn">Monthly limit on this device (credits)</label>
           <input id="elLimitIn" class="input-box" type="number" inputmode="numeric" min="500" max="10000" step="500" onchange="setElLimit(this.value)" />
-          <div class="push-btns" style="margin-top:10px;"><button type="button" class="btn btn-sm btn-ink" onclick="testRajVoice()">▶ Test voice</button></div>
         </div>
         <p id="rajVoiceStatus" class="push-note"></p>
       </div>
@@ -6712,7 +6721,8 @@
     function fixedSet() {
       if (FIXED_SET) return FIXED_SET;
       const arr = []; try { arr.push(...NM_TRIVIA); } catch (e) {} try { arr.push(...NM_NIGHT); } catch (e) {}
-      FIXED_SET = new Set(arr.map((x) => String(typeof x === 'string' ? x : (x && x.text) || '').trim()).filter(Boolean));
+      const base = arr.map((x) => String((Array.isArray(x) ? x[1] : typeof x === 'string' ? x : (x && x.text) || '')).trim()).filter(Boolean);
+      FIXED_SET = new Set([...base, ...base.map((t) => { try { return window.speakable ? window.speakable(t) : t; } catch (e) { return t; } })]);
       return FIXED_SET;
     }
     function rajFixedLine(text) {
@@ -6889,6 +6899,36 @@
       } catch (e) { rajLastErr = String((e && e.message) || e); renderRajVoiceUI(); }
     };
     setTimeout(() => { renderRajVoiceUI(); if (rajVoiceOn()) elBalance(false).then(renderRajVoiceUI); }, 0);
+
+    /* ---- Settings: hear Raj with whichever voice is active (phone or natural) ---- */
+    const RAJ_SAMPLES = {
+      hello: () => 'Namaste! It’s Raj. I’ll keep you company during every feed.',
+      feed: () => 'Time to feed the baby. Start on the left side, mama.',
+      vit: () => 'Time for your Calcium, mama. Take it with a glass of water.',
+      switch: () => 'Halfway there! Time to switch sides.',
+      trivia: () => { try { const a = NM_TRIVIA.map((x) => (Array.isArray(x) ? x[1] : typeof x === 'string' ? x : (x && x.text) || '')).filter(Boolean); return a[Math.floor(Math.random() * a.length)]; } catch (e) { return 'Babies can recognise their mother’s voice from birth.'; } },
+      night: () => { try { const a = NM_NIGHT.map((x) => (Array.isArray(x) ? x[1] : typeof x === 'string' ? x : (x && x.text) || '')).filter(Boolean); return a[Math.floor(Math.random() * a.length)]; } catch (e) { return 'Sip some cold water and roll your shoulders. You’re doing great.'; } }
+    };
+    window.hearRaj = async function () {
+      const kind = (document.getElementById('rajSampleSel') || {}).value || 'hello';
+      const text = (RAJ_SAMPLES[kind] || RAJ_SAMPLES.hello)();
+      const st = document.getElementById('rajHearStatus');
+      const say = (t) => { if (st) st.textContent = t; };
+      if (rajVoiceOn()) {
+        const name = ((document.getElementById('rajVoiceSel') || {}).selectedOptions || [{ text: 'natural' }])[0].text.split(' —')[0];
+        say(`Asking ElevenLabs (${name})…`); rajUnlocked = false; rajUnlock();
+        try { const u = await rajGetAudio(text, { rate: 1, volume: 1 }, { test: true }); await rajPlay(u, { volume: 1 }); say(`▶ Natural voice (${name}) · “${text}”`); await elBalance(true); renderRajVoiceUI(); return; }
+        catch (e) { say(`Natural voice didn’t work (${(e && e.message) || e}) — playing the phone voice instead.`); }
+      }
+      try {
+        if (!window.speechSynthesis) { say('This browser can’t speak out loud.'); return; }
+        speechSynthesis.cancel();
+        const was = prefs.spokenReplyOn; prefs.spokenReplyOn = true; window.__rajDeviceOnly = true;
+        try { speakText(text); } finally { window.__rajDeviceOnly = false; prefs.spokenReplyOn = was; }
+        const v = (speechSynthesis.getVoices() || []).find((x) => /rishi|en-IN/i.test(x.name + ' ' + x.lang));
+        if (!rajVoiceOn()) say(`▶ Phone voice${v ? ` (${v.name})` : ''} · “${text}”${prefs.spokenReplyOn ? '' : ' — Raj is switched off for feeds; turn on “Raj (AI voice)” above to hear him during feeds.'}`);
+      } catch (e) { say('Couldn’t play the phone voice.'); }
+    };
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
@@ -7371,7 +7411,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-14T01:23';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-14T01:26';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7403,7 +7443,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-14T01:23') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-14T01:26') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
