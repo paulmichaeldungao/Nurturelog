@@ -1019,6 +1019,53 @@
     #updStatus.warn { color: var(--text); font-weight: 600; }
     .raj-hear { display: flex; gap: 8px; align-items: center; margin: 4px 0 2px; }
     .raj-hear .input-box { flex: 1; min-width: 0; }
+    /* ===== Mini games ===== */
+    .nm-game { position: fixed; inset: 0; z-index: 100000; background: #fff; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+    .nm-game.hidden { display: none; }
+    .nm-game canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    .g-hud { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 12px 8px; pointer-events: none; }
+    .g-hud > * { pointer-events: auto; }
+    .g-x { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.85); box-shadow: 0 2px 8px rgba(0,0,0,.12); font-size: 16px; color: #333; flex: none; }
+    .g-x.hidden { visibility: hidden; }
+    .g-feed { flex: 1; min-width: 0; font: 600 13px/1.2 -apple-system, system-ui, sans-serif; color: #4a4560; background: rgba(255,255,255,.8); border-radius: 99px; padding: 8px 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+    .g-score { text-align: right; font: 800 24px/1 -apple-system, system-ui, sans-serif; color: #3b3554; min-width: 64px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 0 #fff; }
+    .g-score small { display: block; font-size: 11px; font-weight: 600; opacity: .7; margin-top: 3px; }
+    .g-panel { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 70px 16px 24px; pointer-events: none; }
+    .g-panel.hidden, .g-panel:empty { display: none; }
+    .g-card { pointer-events: auto; width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto; background: rgba(255,255,255,.96); border-radius: 22px; padding: 18px; box-shadow: 0 12px 40px rgba(40,30,80,.18); text-align: center; color: #2e2a40; font-family: -apple-system, system-ui, sans-serif; }
+    .g-card.g-small { max-width: 320px; }
+    .g-title { font-size: 1.3rem; font-weight: 800; }
+    .g-sub { font-size: .86rem; color: #6b6680; margin: 6px 0 12px; }
+    .g-mode { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; border-radius: 16px; background: #f4eefb; padding: 14px; margin-top: 10px; color: inherit; font: inherit; }
+    .g-mode strong { display: block; font-size: 1.05rem; } .g-mode small { color: #6b6680; font-size: .8rem; }
+    .g-mi { font-size: 30px; } .g-mode > span:nth-child(2) { flex: 1; }
+    .g-mb { font-weight: 700; font-size: .8rem; color: #7c5cbf; white-space: nowrap; }
+    .g-big { width: 100%; border: 0; border-radius: 16px; padding: 15px; background: #7c5cbf; color: #fff; font: 700 1.05rem -apple-system, system-ui, sans-serif; margin-top: 8px; }
+    .g-link { border: 0; background: none; color: #6b5aa6; font: 600 .9rem -apple-system, system-ui, sans-serif; padding: 12px; margin-top: 6px; }
+    .g-final { font-size: 3.2rem; font-weight: 900; color: #7c5cbf; line-height: 1.1; margin-top: 4px; }
+    .g-new { background: #fff6d8; border-radius: 12px; padding: 10px; font-size: .88rem; text-align: left; margin-bottom: 6px; }
+    .g-new div + div { margin-top: 4px; }
+    .g-stickers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    .g-st { background: #f5f3f8; border-radius: 14px; padding: 8px 4px; opacity: .55; }
+    .g-st.on { opacity: 1; background: #fff3d6; }
+    .g-st span { font-size: 26px; display: block; } .g-st b { display: block; font-size: .74rem; margin-top: 2px; } .g-st small { display: block; font-size: .64rem; color: #77718a; line-height: 1.25; margin-top: 2px; }
+    .g-hats { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; font-size: .82rem; }
+    .g-hats button { border: 1px solid #ddd6ea; background: #fff; border-radius: 99px; padding: 6px 10px; font: 600 .8rem -apple-system, system-ui, sans-serif; color: #444; }
+    .g-hats button.on { background: #7c5cbf; color: #fff; border-color: #7c5cbf; }
+    .g-hats button:disabled { opacity: .45; }
+    .game-log { margin-bottom: 14px; padding: 14px 16px; border-radius: 20px; }
+    .gl-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .gl-head h3 { margin: 0; font-size: 1rem; }
+    .gl-stk { font-size: .95rem; letter-spacing: 1px; } .gl-stk small { font-size: .72rem; color: var(--text-muted); letter-spacing: 0; }
+    .gl-empty { font-size: .85rem; color: var(--text-secondary); margin: 8px 0 0; }
+    .gl-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 6px; }
+    .gl-stats div { background: var(--card-subtle); border-radius: 12px; padding: 8px 6px; text-align: center; }
+    .gl-stats small { display: block; font-size: .68rem; color: var(--text-muted); } .gl-stats strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+    .gl-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--border); }
+    .gl-row:last-child { border-bottom: 0; }
+    .gl-row b { display: block; font-size: .86rem; } .gl-row small { font-size: .76rem; color: var(--text-secondary); }
+    .gl-sc { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .game-log .g-link { width: 100%; padding: 8px; color: var(--text-secondary); }
   </style>
 </head>
 
@@ -1734,6 +1781,7 @@
       <button type="button" class="nm-icon-btn" onclick="minimizeNursing()" aria-label="Show full app"><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
       <div class="nm-title"><span>Feeding</span><span id="nmStarted" class="nm-started"></span></div>
       <span style="display:flex;gap:8px;">
+        <button id="nmGameBtn" type="button" class="nm-icon-btn nm-baby-btn" onclick="openGame()" aria-label="Play a mini game"><span aria-hidden="true">🎮</span></button>
         <button id="nmRajTipsBtn" type="button" class="nm-icon-btn nm-baby-btn" onclick="toggleRajTips()" aria-label="Raj reads the tips: off" aria-pressed="false"><span aria-hidden="true">💬</span></button>
         <button id="nmBabyBtn" type="button" class="nm-icon-btn nm-baby-btn" onclick="toggleNmBaby()" aria-label="Show or hide the walking baby" aria-pressed="true"><span aria-hidden="true">👶</span></button>
         <button id="nmMicBtn" type="button" class="nm-icon-btn" onclick="toggleVoiceRecognition()" aria-label="Voice control"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></button>
@@ -2724,7 +2772,7 @@
 
     function applyPrefsUI() {
       document.body.classList.toggle('night-mode', !!prefs.nightMode);
-      const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', prefs.nightMode ? '#12110f' : '#f6f4f0'); try { window.applyAnimForce && window.applyAnimForce(); window.renderRajVoiceUI && window.renderRajVoiceUI(); } catch (e) {}
+      const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', prefs.nightMode ? '#12110f' : '#f6f4f0'); try { window.applyAnimForce && window.applyAnimForce(); window.renderRajVoiceUI && window.renderRajVoiceUI(); window.renderGameLog && window.renderGameLog(); } catch (e) {}
       document.getElementById('nightIcon').innerHTML = ic(prefs.nightMode ? 'sun' : 'moon');
       document.getElementById('nightLabel').textContent = prefs.nightMode ? 'Day Mode' : 'Night Mode';
 
@@ -6932,7 +6980,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '2.7';
+    const NL_VER = '2.8';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7411,7 +7459,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-14T01:38';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-14T09:52';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7443,7 +7491,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-14T01:38') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-14T09:52') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -7470,6 +7518,329 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(maybeAutoCheck, 2000); });
     setTimeout(() => renderVersionBox('idle'), 0);
     window.renderVersionBox = renderVersionBox;
+
+    /* ---- Mini games on the breastfeeding screen: Baby Hop (runner) and Cloud Float (flappy-style) ----
+       One thumb: tap anywhere. Every game is saved (date, score, which feed and side) and shown in the Log tab. */
+    const GAME_STICKERS = [
+      { id: 'first', ico: '🎮', name: 'First game', how: 'Play any game' },
+      { id: 'hop100', ico: '🐣', name: 'Hop 100', how: 'Score 100 in Baby Hop' },
+      { id: 'hop300', ico: '🐥', name: 'Hop 300', how: 'Score 300 in Baby Hop' },
+      { id: 'hop700', ico: '🦘', name: 'Hop 700', how: 'Score 700 in Baby Hop', hat: 'sun' },
+      { id: 'float50', ico: '☁️', name: 'Float 50', how: 'Score 50 in Cloud Float' },
+      { id: 'float150', ico: '🌈', name: 'Float 150', how: 'Score 150 in Cloud Float', hat: 'rain' },
+      { id: 'float300', ico: '🚀', name: 'Float 300', how: 'Score 300 in Cloud Float' },
+      { id: 'bottles50', ico: '🍼', name: 'Milk collector', how: 'Collect 50 bottles in total' },
+      { id: 'bottles250', ico: '🥛', name: 'Milk master', how: 'Collect 250 bottles in total', hat: 'witch' },
+      { id: 'night', ico: '🌙', name: 'Night owl', how: 'Play between 12 and 5 AM' },
+      { id: 'multitask', ico: '🤱', name: 'Multitasking mama', how: 'Play 10 games during feeds' },
+      { id: 'days3', ico: '📅', name: 'Regular', how: 'Play on 3 different days' }
+    ];
+    const HAT_NAMES = { sun: 'Sun hat', rain: 'Rain hood', witch: 'Witch hat' };
+    const gameData = () => {
+      if (!prefs.game) prefs.game = { best: { hop: 0, float: 0 }, plays: 0, bottles: 0, feedPlays: 0, days: [], stickers: {}, hat: '', log: [] };
+      const g = prefs.game; g.best = g.best || { hop: 0, float: 0 }; g.stickers = g.stickers || {}; g.log = g.log || []; g.days = g.days || [];
+      return g;
+    };
+    const G = { open: false, mode: 'hop', state: 'menu', raf: 0, last: 0, imgs: {}, hud: 0 };
+    function gImg(src) { if (!G.imgs[src]) { const i = new Image(); i.src = src; G.imgs[src] = i; } return G.imgs[src]; }
+    const babySex = () => (prefs.babySex === 'girl' ? 'girl' : 'boy');
+    const gNight = () => { try { return isNightHours() || document.body.classList.contains('night-mode'); } catch (e) { return false; } };
+
+    function buildGameUI() {
+      if (document.getElementById('nmGame')) return;
+      const el = document.createElement('div'); el.id = 'nmGame'; el.className = 'nm-game hidden'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Mini game');
+      el.innerHTML = `
+        <canvas id="gCanvas" aria-label="Game area — tap anywhere"></canvas>
+        <div class="g-hud">
+          <button type="button" class="g-x" onclick="closeGame()" aria-label="Close game">✕</button>
+          <div class="g-feed" id="gFeed"></div>
+          <div class="g-score"><span id="gScore">0</span><small id="gBest"></small></div>
+          <button type="button" class="g-x" id="gPauseBtn" onclick="pauseGame()" aria-label="Pause">⏸</button>
+        </div>
+        <div class="g-panel" id="gPanel"></div>`;
+      document.body.appendChild(el);
+      const cv = el.querySelector('#gCanvas');
+      cv.addEventListener('pointerdown', (e) => { e.preventDefault(); gameTap(); }, { passive: false });
+      document.addEventListener('keydown', (e) => { if (G.open && (e.code === 'Space' || e.code === 'ArrowUp')) { e.preventDefault(); gameTap(); } });
+      window.addEventListener('resize', () => { if (G.open) sizeCanvas(); });
+      document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play') pauseGame(); });
+    }
+    function sizeCanvas() {
+      const cv = document.getElementById('gCanvas'); if (!cv) return;
+      const dpr = Math.min(3, window.devicePixelRatio || 1); G.dpr = dpr;
+      G.W = cv.clientWidth; G.H = cv.clientHeight;
+      cv.width = Math.round(G.W * dpr); cv.height = Math.round(G.H * dpr);
+      G.ctx = cv.getContext('2d'); G.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.openGame = function () {
+      buildGameUI();
+      G.open = true; document.getElementById('nmGame').classList.remove('hidden');
+      gImg(`baby/crawl-${babySex()}.webp?v=26`); gImg(`baby/nb-${babySex()}.webp?v=26`);
+      ['sun', 'rain', 'witch'].forEach((h) => gImg(`baby/hat-${h}.webp?v=26`));
+      requestAnimationFrame(() => { sizeCanvas(); showMenu(); });
+      clearInterval(G.hud); G.hud = setInterval(updateFeedChip, 500); updateFeedChip();
+    };
+    window.closeGame = function () {
+      G.open = false; G.state = 'menu'; cancelAnimationFrame(G.raf); clearInterval(G.hud);
+      const el = document.getElementById('nmGame'); if (el) el.classList.add('hidden');
+    };
+    function updateFeedChip() {
+      const c = document.getElementById('gFeed'); if (!c) return;
+      if (activeSession && activeSession.hasStarted) {
+        const clock = (document.getElementById('nmClock') || {}).textContent || '';
+        const side = (document.getElementById('nmSideText') || {}).textContent || '';
+        c.textContent = `⏱ ${clock} · ${side}${activeSession.isRunning ? '' : ' · paused'}`;
+      } else c.textContent = 'No feed running';
+    }
+    const panel = (html) => { const p = document.getElementById('gPanel'); p.innerHTML = html; p.classList.toggle('hidden', !html); };
+
+    function showMenu() {
+      G.state = 'menu'; cancelAnimationFrame(G.raf);
+      const g = gameData(); const got = GAME_STICKERS.filter((s) => g.stickers[s.id]).length;
+      document.getElementById('gScore').textContent = ''; document.getElementById('gBest').textContent = '';
+      document.getElementById('gPauseBtn').classList.add('hidden');
+      panel(`<div class="g-card">
+        <div class="g-title">Play while you feed</div>
+        <p class="g-sub">One thumb: tap anywhere. The feed timer keeps running.</p>
+        <button type="button" class="g-mode" onclick="startGame('hop')"><span class="g-mi">🧸</span><span><strong>Baby Hop</strong><small>Tap to hop over toys · grab the 🍼</small></span><span class="g-mb">Best ${g.best.hop || 0}</span></button>
+        <button type="button" class="g-mode" onclick="startGame('float')"><span class="g-mi">☁️</span><span><strong>Cloud Float</strong><small>Tap to float up · fly through the gaps</small></span><span class="g-mb">Best ${g.best.float || 0}</span></button>
+        <button type="button" class="g-link" onclick="showStickers()">🏅 Stickers ${got}/${GAME_STICKERS.length}${g.hat ? ` · wearing the ${HAT_NAMES[g.hat].toLowerCase()}` : ''}</button>
+      </div>`);
+      drawIdle();
+    }
+    window.showStickers = function () {
+      const g = gameData();
+      const hats = Object.keys(HAT_NAMES).filter((h) => GAME_STICKERS.some((s) => s.hat === h && g.stickers[s.id]));
+      panel(`<div class="g-card">
+        <div class="g-title">Stickers</div>
+        <div class="g-stickers">${GAME_STICKERS.map((s) => `<div class="g-st ${g.stickers[s.id] ? 'on' : ''}" title="${escapeHTML(s.how)}"><span>${g.stickers[s.id] ? s.ico : '🔒'}</span><b>${escapeHTML(s.name)}</b><small>${escapeHTML(s.how)}${s.hat ? ` · unlocks the ${HAT_NAMES[s.hat].toLowerCase()}` : ''}</small></div>`).join('')}</div>
+        <div class="g-hats"><span>Baby wears:</span>
+          <button type="button" class="${!g.hat ? 'on' : ''}" onclick="setGameHat('')">No hat</button>
+          ${Object.keys(HAT_NAMES).map((h) => hats.includes(h) ? `<button type="button" class="${g.hat === h ? 'on' : ''}" onclick="setGameHat('${h}')">${HAT_NAMES[h]}</button>` : `<button type="button" disabled>🔒 ${HAT_NAMES[h]}</button>`).join('')}
+        </div>
+        <button type="button" class="g-link" onclick="showMenuPublic()">← Back</button>
+      </div>`);
+    };
+    window.showMenuPublic = () => showMenu();
+    window.setGameHat = function (h) { gameData().hat = h; persistSessionToCloud(true); showStickers(); };
+    window.pauseGame = function () {
+      if (G.state !== 'play') return;
+      G.state = 'paused'; cancelAnimationFrame(G.raf);
+      panel(`<div class="g-card g-small"><div class="g-title">Paused</div><button type="button" class="g-big" onclick="resumeGame()">▶ Resume</button><button type="button" class="g-link" onclick="showMenuPublic()">Quit to menu</button></div>`);
+    };
+    window.resumeGame = function () { if (G.state !== 'paused') return; panel(''); G.state = 'play'; G.last = performance.now(); G.raf = requestAnimationFrame(loop); };
+
+    /* ---- the two games ---- */
+    window.startGame = function (mode) {
+      sizeCanvas();
+      G.mode = mode === 'float' ? 'float' : 'hop';
+      const W = G.W, H = G.H;
+      Object.assign(G, { state: 'play', t: 0, score: 0, dist: 0, bottles: 0, items: [], spawnIn: 1.2, startAt: Date.now(), newBest: false, flash: 0 });
+      G.u = Math.max(0.85, Math.min(1.6, Math.min(W / 390, H / 700)));   // size unit, so phones and iPads both look right
+      const u = G.u;
+      if (G.mode === 'hop') {
+        G.ground = Math.round(H * 0.74); G.speed = Math.max(230, W * 0.6);
+        G.b = { x: W * 0.14, y: G.ground, w: 92 * u, h: 70 * u, vy: 0, jumps: 0 };
+      } else {
+        G.speed = Math.max(150, W * 0.42); G.gap = Math.min(220 * u, H * 0.32);
+        G.b = { x: W * 0.2, y: H * 0.45, w: 104 * u, h: 59 * u, vy: 0 };
+        G.spawnIn = 0.6;
+      }
+      panel(''); document.getElementById('gPauseBtn').classList.remove('hidden');
+      document.getElementById('gBest').textContent = `Best ${gameData().best[G.mode] || 0}`;
+      G.last = performance.now(); cancelAnimationFrame(G.raf); G.raf = requestAnimationFrame(loop);
+    };
+    function gameTap() {
+      if (G.state === 'over') { if (Date.now() - G.overAt > 500) startGame(G.mode); return; }
+      if (G.state === 'paused') { resumeGame(); return; }
+      if (G.state !== 'play') return;
+      const b = G.b;
+      if (G.mode === 'hop') {
+        if (b.y >= G.ground - 0.5) { b.vy = -Math.max(800, G.H * 1.1); b.jumps = 1; }
+        else if (b.jumps < 2) { b.vy = -Math.max(640, G.H * 0.88); b.jumps = 2; }   // a forgiving double hop
+      } else b.vy = -Math.max(420, G.H * 0.62);
+    }
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    function spawn() {
+      const W = G.W, H = G.H;
+      if (G.mode === 'hop') {
+        const r = Math.random();
+        const u = G.u;
+        if (r < 0.18 && G.t > 8) G.items.push({ k: 'air', e: '🎈', x: W + 30, y: G.ground - 118 * u, s: 40 * u });
+        else G.items.push({ k: 'toy', e: ['🧸', '🦆', '🧱', '🚂', '🪀'][Math.floor(Math.random() * 5)], x: W + 30, y: G.ground, s: rnd(40, 52) * u });
+        if (Math.random() < 0.55) G.items.push({ k: 'milk', e: '🍼', x: W + 30 + rnd(120, 220), y: G.ground - rnd(50, 175) * u, s: 34 * u });
+        const minGap = 0.75 * Math.max(0.6, 1 - G.t / 120);
+        G.spawnIn = rnd(minGap, minGap + 0.8);
+      } else {
+        const gap = Math.max(150 * G.u, G.gap - G.t * 0.8), top = 70;
+        const cy = rnd(top + gap / 2 + 20, H - 60 - gap / 2);
+        G.items.push({ k: 'pillar', x: W + 40, w: 70 * G.u, cy, gap, passed: false, hue: Math.floor(rnd(0, 4)) });
+        if (Math.random() < 0.5) G.items.push({ k: 'milk', e: '🍼', x: W + 40 + 35 * G.u, y: cy + 14 + rnd(-gap / 5, gap / 5), s: 32 * G.u });
+        G.spawnIn = Math.max(1.05, 1.55 - G.t / 90);
+      }
+    }
+    function hit(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
+    function loop(ts) {
+      if (G.state !== 'play') return;
+      const dt = Math.min(0.05, (ts - G.last) / 1000); G.last = ts; G.t += dt;
+      const b = G.b, H = G.H;
+      if (G.mode === 'hop') {
+        G.speed = Math.min(Math.max(560, G.W * 1.3), G.speed + dt * 9);
+        b.vy += Math.max(2300, H * 3.1) * dt; b.y += b.vy * dt;
+        if (b.y > G.ground) { b.y = G.ground; b.vy = 0; b.jumps = 0; }
+        G.dist += G.speed * dt; G.score = Math.floor(G.dist / 28) + G.bottles * 5;
+      } else {
+        G.speed = Math.min(300, G.speed + dt * 3);
+        b.vy += Math.max(1350, H * 1.9) * dt; b.y += b.vy * dt;
+        if (b.y < 64 || b.y + b.h > H - 8) return gameOver();
+      }
+      G.spawnIn -= dt; if (G.spawnIn <= 0) spawn();
+      const box = G.mode === 'hop' ? { x: b.x + b.w * 0.26, y: b.y - b.h * 0.8, w: b.w * 0.5, h: b.h * 0.68 } : { x: b.x + b.w * 0.2, y: b.y + b.h * 0.15, w: b.w * 0.6, h: b.h * 0.7 };
+      for (const it of G.items) {
+        it.x -= G.speed * dt;
+        if (it.k === 'pillar') {
+          const topH = it.cy - it.gap / 2, botY = it.cy + it.gap / 2;
+          if (hit(box, { x: it.x + 6, y: 0, w: it.w - 12, h: topH - 4 }) || hit(box, { x: it.x + 6, y: botY + 4, w: it.w - 12, h: H - botY })) return gameOver();
+          if (!it.passed && it.x + it.w < b.x) { it.passed = true; G.score += 10; }
+        } else if (!it.gone) {
+          const ib = it.k === 'milk' ? { x: it.x - it.s * 0.5, y: it.y - it.s, w: it.s, h: it.s } : { x: it.x - it.s * 0.3, y: it.y - it.s * 0.75, w: it.s * 0.6, h: it.s * 0.65 };  // generous for bottles, forgiving for toys
+          if (hit(box, ib)) {
+            if (it.k === 'milk') { it.gone = true; G.bottles++; if (G.mode === 'float') G.score += 5; G.flash = 0.25; try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} }
+            else return gameOver();
+          }
+        }
+      }
+      G.items = G.items.filter((it) => it.x > -120 && !(it.gone && it.k === 'milk'));
+      G.flash = Math.max(0, G.flash - dt);
+      document.getElementById('gScore').textContent = G.score;
+      draw();
+      G.raf = requestAnimationFrame(loop);
+    }
+
+    /* ---- drawing ---- */
+    function sky(ctx, W, H) {
+      const n = gNight();
+      const gr = ctx.createLinearGradient(0, 0, 0, H);
+      gr.addColorStop(0, n ? '#1e2340' : '#dff0ff'); gr.addColorStop(1, n ? '#3a3561' : '#fff4ea');
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+      const t = G.t || 0, sp = G.mode === 'hop' ? 0.15 : 0.25;
+      ctx.globalAlpha = n ? 0.25 : 0.85; ctx.fillStyle = '#fff';
+      for (let i = 0; i < 5; i++) { const x = ((i * 173 - t * 40 * sp * 3) % (W + 160) + W + 160) % (W + 160) - 80, y = 90 + (i * 61) % (H * 0.35); cloud(ctx, x, y, 22 + (i % 3) * 8); }
+      ctx.globalAlpha = 1;
+      if (n) { ctx.fillStyle = 'rgba(255,255,230,.8)'; for (let i = 0; i < 24; i++) { const x = (i * 97) % W, y = (i * 53) % (H * 0.55) + 70; ctx.fillRect(x, y, 1.6, 1.6); } }
+    }
+    function cloud(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.arc(x + r, y - r * 0.4, r * 0.9, 0, 7); ctx.arc(x + r * 1.9, y, r * 0.8, 0, 7); ctx.fill(); }
+    function drawBaby(ctx) {
+      const b = G.b, sex = babySex();
+      const img = gImg(G.mode === 'hop' ? `baby/crawl-${sex}.webp?v=26` : `baby/nb-${sex}.webp?v=26`);
+      const flip = sex === 'girl';   // the girl pictures face left; the game moves right
+      ctx.save();
+      if (G.mode === 'hop') {
+        const bob = b.y >= G.ground - 0.5 ? Math.sin(G.t * 18) * 1.5 : 0;
+        ctx.translate(b.x, b.y - b.h + bob);
+        if (flip) { ctx.translate(b.w, 0); ctx.scale(-1, 1); }
+        if (img.complete && img.naturalWidth) ctx.drawImage(img, 0, 0, b.w, b.h); else { ctx.font = `${b.h}px serif`; ctx.fillText('👶', 0, b.h); }
+      } else {
+        ctx.translate(b.x + b.w / 2, b.y + b.h / 2); ctx.rotate(Math.max(-0.35, Math.min(0.45, b.vy / 1400))); ctx.translate(-b.w / 2, -b.h / 2);
+        if (flip) { ctx.translate(b.w, 0); ctx.scale(-1, 1); }
+        if (img.complete && img.naturalWidth) ctx.drawImage(img, 0, 0, b.w, b.h); else { ctx.font = `${b.h}px serif`; ctx.fillText('👶', 0, b.h); }
+      }
+      const hat = gameData().hat;
+      if (hat) { const hi = gImg(`baby/hat-${hat}.webp?v=26`); if (hi.complete && hi.naturalWidth) { const hw = b.w * (G.mode === 'hop' ? 0.42 : 0.36), hh = hw * hi.naturalHeight / hi.naturalWidth; const hx = b.w * (G.mode === 'hop' ? 0.74 : 0.79) - hw / 2, hy = (G.mode === 'hop' ? 0.02 : 0.0) * b.h - hh * 0.62; ctx.drawImage(hi, hx, hy, hw, hh); } }
+      ctx.restore();
+    }
+    const PILLAR = [['#ffd6e0', '#f3a6bb'], ['#d6ecff', '#9cc4ec'], ['#e5f7d9', '#a9d796'], ['#fff1c9', '#f0cf7a']];
+    function draw() {
+      const ctx = G.ctx, W = G.W, H = G.H; if (!ctx) return;
+      sky(ctx, W, H);
+      if (G.mode === 'hop') {
+        ctx.fillStyle = gNight() ? '#4b4475' : '#f6e3cf'; ctx.fillRect(0, G.ground, W, H - G.ground);
+        ctx.strokeStyle = gNight() ? '#6c64a0' : '#e7c9a8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, G.ground + 1); ctx.lineTo(W, G.ground + 1); ctx.stroke();
+        ctx.fillStyle = gNight() ? 'rgba(255,255,255,.12)' : 'rgba(200,160,120,.35)';
+        for (let i = 0; i < 12; i++) { const x = ((i * 67 - G.dist) % W + W) % W; ctx.fillRect(x, G.ground + 14 + (i % 3) * 9, 14, 2); }
+      }
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      for (const it of G.items) {
+        if (it.k === 'pillar') {
+          const [f, s] = PILLAR[it.hue], topH = it.cy - it.gap / 2, botY = it.cy + it.gap / 2;
+          const col = (y, h, capTop) => { ctx.fillStyle = f; ctx.strokeStyle = s; ctx.lineWidth = 3; roundRect(ctx, it.x, y, it.w, h, 18); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(it.x + it.w / 2, capTop ? y + h - 16 : y + 16, 6, 0, 7); ctx.fill(); };
+          col(-20, topH + 20, true); col(botY, H - botY + 20, false);
+        } else if (!it.gone) { ctx.font = `${it.s}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.fillText(it.e, it.x, it.y); }
+      }
+      drawBaby(ctx);
+      if (G.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${G.flash})`; ctx.fillRect(0, 0, W, H); }
+    }
+    function drawIdle() {
+      const ctx = G.ctx; if (!ctx) return;
+      G.t = 0; G.mode = G.mode || 'hop'; sky(ctx, G.W, G.H);
+    }
+    function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+    /* ---- game over: save, rewards, log ---- */
+    function gameOver() {
+      G.state = 'over'; G.overAt = Date.now(); cancelAnimationFrame(G.raf); draw();
+      document.getElementById('gPauseBtn').classList.add('hidden');
+      const g = gameData(), score = G.score, mode = G.mode;
+      const prevBest = g.best[mode] || 0, isBest = score > prevBest && score > 0;
+      if (isBest) g.best[mode] = score;
+      const now = new Date(); const iso = getTodayISO(now);
+      const during = !!(activeSession && activeSession.hasStarted);
+      const rec = { id: 'g' + Date.now(), at: Date.now(), mode, score, bottles: G.bottles, secs: Math.round((Date.now() - G.startAt) / 1000), best: isBest,
+        feed: during ? { dateISO: activeSession.dateISO || iso, start: activeSession.sessionStartTime || (activeSession.left && activeSession.left.startTime) || (activeSession.right && activeSession.right.startTime) || '', side: activeSession.activeSide || (activeSession.lastSideUsed || '').toLowerCase() } : null };
+      g.log.unshift(rec); g.log = g.log.slice(0, 300);
+      g.plays = (g.plays || 0) + 1; g.bottles = (g.bottles || 0) + G.bottles; if (during) g.feedPlays = (g.feedPlays || 0) + 1;
+      if (!g.days.includes(iso)) { g.days.push(iso); g.days = g.days.slice(-40); }
+      // rewards
+      const h = now.getHours();
+      const test = { first: g.plays >= 1, hop100: g.best.hop >= 100, hop300: g.best.hop >= 300, hop700: g.best.hop >= 700, float50: g.best.float >= 50, float150: g.best.float >= 150, float300: g.best.float >= 300,
+        bottles50: g.bottles >= 50, bottles250: g.bottles >= 250, night: h < 5, multitask: (g.feedPlays || 0) >= 10, days3: g.days.length >= 3 };
+      const fresh = GAME_STICKERS.filter((s) => test[s.id] && !g.stickers[s.id]);
+      fresh.forEach((s) => { g.stickers[s.id] = Date.now(); if (s.hat && !g.hat) g.hat = s.hat; });
+      try { saveLocalFallbackState(); persistSessionToCloud(true); } catch (e) {}
+      try { renderGameLog(); } catch (e) {}
+      panel(`<div class="g-card g-small">
+        <div class="g-title">${isBest ? '🏆 New best!' : 'Game over'}</div>
+        <div class="g-final">${score}</div>
+        <p class="g-sub">${mode === 'hop' ? 'Baby Hop' : 'Cloud Float'} · 🍼 ${G.bottles} · best ${g.best[mode]}</p>
+        ${fresh.length ? `<div class="g-new">${fresh.map((s) => `<div>${s.ico} <b>${escapeHTML(s.name)}</b>${s.hat ? ` — unlocked the ${HAT_NAMES[s.hat].toLowerCase()}!` : ''}</div>`).join('')}</div>` : ''}
+        <p class="g-sub">${during ? 'Saved to the Log with this feed.' : 'Saved to the Log.'}</p>
+        <button type="button" class="g-big" onclick="startGame('${mode}')">↻ Play again</button>
+        <button type="button" class="g-link" onclick="showMenuPublic()">Menu</button>
+      </div>`);
+      if ((isBest || fresh.length) && typeof celebrate === 'function') { try { celebrate(document.querySelector('#gPanel .g-final'), 18); } catch (e) {} }
+      if (isBest && prefs.spokenReplyOn && !isNightHours()) { try { speakText('New high score! Shabash!'); } catch (e) {} }
+    }
+
+    /* ---- Log tab: Mini games card ---- */
+    const clockMin = (s) => { const m = String(s || '').match(/(\d{1,2}):(\d{2})\s*([AP]M)?/i); if (!m) return null; let h = +m[1] % 12; if (m[3] && /p/i.test(m[3])) h += 12; if (!m[3]) h = +m[1]; return h * 60 + +m[2]; };
+    function feedLabel(r) {
+      if (!r.feed) return 'Not during a feed';
+      const side = r.feed.side ? (r.feed.side[0].toUpperCase() + r.feed.side.slice(1)) : '';
+      const day = (feeds || []).filter((f) => f.dateISO === r.feed.dateISO).sort((a, b) => (clockMin(a.startTime) ?? 0) - (clockMin(b.startTime) ?? 0));
+      const idx = day.findIndex((f) => f.startTime === r.feed.start);
+      if (idx >= 0) return `Feed ${idx + 1}${r.feed.start ? ` (${r.feed.start})` : ''}${side ? ' · ' + side : ''}`;
+      const live = activeSession && activeSession.hasStarted && (activeSession.sessionStartTime || '') === r.feed.start;
+      return `${live ? 'Current feed' : 'Feed'}${r.feed.start ? ` (${r.feed.start})` : ''}${side ? ' · ' + side : ''}`;
+    }
+    function dayWord(ts) { const d = new Date(ts), t = new Date(); const y = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1); return d.toDateString() === t.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }); }
+    let gameLogAll = false;
+    function renderGameLog() {
+      let host = document.getElementById('gameLogCard');
+      const logPanel = document.querySelector('[data-panel="log"]'); if (!logPanel) return;
+      if (!host) { host = document.createElement('section'); host.id = 'gameLogCard'; host.className = 'surface game-log'; logPanel.insertBefore(host, logPanel.querySelector('.log-card')); }
+      const g = gameData();
+      if (!g.plays) { host.innerHTML = `<div class="gl-head"><h3>🎮 Mini games</h3></div><p class="gl-empty">Tap 🎮 on the breastfeeding screen to play Baby Hop or Cloud Float with one thumb. Scores show up here with the feed they were played in.</p>`; return; }
+      const got = GAME_STICKERS.filter((s) => g.stickers[s.id]);
+      const rows = g.log.slice(0, gameLogAll ? 60 : 8);
+      host.innerHTML = `<div class="gl-head"><h3>🎮 Mini games</h3><span class="gl-stk" title="${got.map((s) => s.name).join(', ')}">${got.map((s) => s.ico).join('') || '—'} <small>${got.length}/${GAME_STICKERS.length}</small></span></div>
+        <div class="gl-stats"><div><small>Best Hop</small><strong>${g.best.hop || 0}</strong></div><div><small>Best Float</small><strong>${g.best.float || 0}</strong></div><div><small>Games</small><strong>${g.plays}</strong></div><div><small>🍼 collected</small><strong>${g.bottles || 0}</strong></div></div>
+        <div class="gl-list">${rows.map((r) => `<div class="gl-row"><div><b>${dayWord(r.at)} · ${new Date(r.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</b><small>${escapeHTML(feedLabel(r))}</small></div><div class="gl-sc">${r.mode === 'hop' ? '🧸' : '☁️'} ${r.score}${r.best ? ' 🏆' : ''}</div></div>`).join('')}</div>
+        ${g.log.length > 8 ? `<button type="button" class="g-link" onclick="toggleGameLogAll()">${gameLogAll ? 'Show fewer' : `Show all ${Math.min(60, g.log.length)}`}</button>` : ''}`;
+    }
+    window.renderGameLog = renderGameLog;
+    window.toggleGameLogAll = () => { gameLogAll = !gameLogAll; renderGameLog(); };
+    { const _st = window.setTab; if (typeof _st === 'function') window.setTab = function (t) { const r = _st.apply(this, arguments); if (t === 'log') try { renderGameLog(); } catch (e) {} return r; }; }
+    setTimeout(() => { try { renderGameLog(); } catch (e) {} }, 0);
 
     function bootAppImmediately() {
       loadLocalFallbackState();
