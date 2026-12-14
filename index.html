@@ -6810,6 +6810,7 @@
     async function elErr(res) {
       let d = ''; try { const j = await res.json(); d = (j.detail && (j.detail.message || j.detail.status)) || j.detail || ''; d = typeof d === 'string' ? d : JSON.stringify(d); } catch (e) {}
       if (res.status === 401) return /quota|limit/i.test(d) ? 'This key’s credit limit is used up — Raj uses the phone voice until it resets.' : 'ElevenLabs didn’t accept the key. Check it, and that it has Text to Speech access.';
+      if (/free.?user|paid|subscription|upgrade|library/i.test(d)) return 'That voice needs a paid ElevenLabs plan — pick a default voice or one you designed (marked “yours”).';
       if (res.status === 402 || /quota/i.test(d)) return 'This month’s free credits are used up — Raj uses the phone voice until they reset.';
       if (res.status === 429) return 'ElevenLabs is busy right now — using the phone voice for this line.';
       if (res.status === 404 || /voice/i.test(d)) return 'That voice isn’t available on this account — pick another voice.';
@@ -6932,7 +6933,8 @@
         const r = await elFetch('/v1/voices', {}, 8000);
         if (!r.ok) throw new Error(r.status === 401 ? 'To list your voices, give the key “Voices → Read” access (or just pick one from the list).' : `ElevenLabs error ${r.status}.`);
         const j = await r.json();
-        const list = (j.voices || []).map((v) => [v.voice_id, `${v.name}${v.labels && v.labels.accent ? ' — ' + v.labels.accent : ''}${v.category && v.category !== 'premade' ? ' (yours)' : ''}`]);
+        const rank = (v) => v.category === 'generated' || v.category === 'cloned' ? 0 : v.category === 'premade' ? 2 : 1;
+        const list = (j.voices || []).slice().sort((a, b) => rank(a) - rank(b)).map((v) => [v.voice_id, `${v.name}${v.labels && v.labels.accent ? ' — ' + v.labels.accent : ''}${v.category === 'generated' || v.category === 'cloned' ? ' (yours)' : v.category && v.category !== 'premade' ? ' (library · paid plan)' : ''}`]);
         prefs.rajElVoices = list.slice(0, 40); persistSessionToCloud(true);
         renderRajVoiceUI(); if (st) st.textContent = `Loaded ${list.length} voice${list.length === 1 ? '' : 's'} from your account.`;
       } catch (e) { rajLastErr = String(e.message || e); renderRajVoiceUI(); }
@@ -6984,7 +6986,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '2.9';
+    const NL_VER = '2.9.1';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7463,7 +7465,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-14T10:14';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-14T15:06';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7495,7 +7497,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-14T10:14') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-14T15:06') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
