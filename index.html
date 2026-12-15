@@ -2362,7 +2362,7 @@
         if ((data.updatedAt || 0) <= lastSessionCloudWriteMs) return;
         if (data.prefs) { prefs = { ...prefs, ...data.prefs, activeTab: prefs.activeTab }; if (!data.prefs.voiceV2) { prefs.wakeWordOn = false; prefs.voiceV2 = true; } applyPrefsUI(); }
         if (data.profile) profile = { ...profile, ...data.profile };
-        if (data.nextFeedState) nextFeedState = { ...nextFeedState, ...data.nextFeedState };
+        if (data.nextFeedState && (data.nextFeedState.scheduledAtMs || 0) >= (nextFeedState.scheduledAtMs || 0)) nextFeedState = { ...nextFeedState, ...data.nextFeedState };
         saveLocalFallbackState();
         renderAll();
       }, onErr);
@@ -2372,6 +2372,7 @@
         const data = snap.data();
         const newer = (data.updatedAt || 0) > lastSessionCloudWriteMs + 1500;
         if (data.sleepState && newer) sleepState = { ...sleepState, ...data.sleepState };
+        if (data.nextFeedState && newer && (data.nextFeedState.scheduledAtMs || 0) >= (nextFeedState.scheduledAtMs || 0)) nextFeedState = { ...nextFeedState, ...data.nextFeedState };
         if (data.activeSession && newer && !activeSession.isRunning) {
           const incoming = { ...createEmptySession(), ...data.activeSession };
           incoming.isRunning = false;
@@ -3220,6 +3221,7 @@
       if (!t) { set('', 'bell', 'Next feed not scheduled', 'It sets itself when a feed starts or ends', 'Waiting'); return; }
       const diff = t - Date.now();
       const due = formatClock(new Date(t));
+      if (diff <= 0 && activeSession && activeSession.hasStarted) { set('on feeding', 'bottle', 'Feeding now', 'The next feed time updates when this feed ends', 'In progress'); tickNextFeedCountdown(); return; }
       const clock = nextFeedState.shortcutAlarmMs && Math.abs(nextFeedState.shortcutAlarmMs - t) < 60000 ? ' · Clock alarm sent' : '';
       const side = getRecommendedSide().label.replace(' Breast', '');
       if (diff > 0) {
@@ -3242,7 +3244,7 @@
       const pill = document.getElementById('nextFeedPill'), cnt = document.getElementById('nfCount'), bar = document.getElementById('nfBar'), row = document.getElementById('nfcRow');
       if (!pill || !cnt || !bar || !row) return;
       const t = nextFeedState.targetTimestampMs;
-      const live = prefs.nextFeedEnabled && t;
+      const live = prefs.nextFeedEnabled && t && !(activeSession && activeSession.hasStarted && t <= Date.now());
       row.classList.toggle('hidden', !live);
       if (!live) return;
       const now = Date.now(), diff = t - now;
@@ -3302,7 +3304,7 @@
         const overdueMins = Math.floor(Math.abs(diffMs) / 60000);
         subEl.textContent = overdueMins === 0 ? 'Due right now!' : `Overdue by ${overdueMins}m`;
 
-        if (prefs.nextFeedEnabled && !nextFeedState.alarmTriggered && Math.abs(diffMs) < 15 * 60000) {
+        if (prefs.nextFeedEnabled && !nextFeedState.alarmTriggered && !(activeSession && activeSession.hasStarted) && Math.abs(diffMs) < 15 * 60000) {
           nextFeedState.alarmTriggered = true;
           persistSessionToCloud(true);
           startContinuousAlarm('nextFeed');
@@ -3626,6 +3628,7 @@
 
       window.closeModal('entryModal');
       renderAll();
+      if (window.rescheduleFromLoggedFeed) window.rescheduleFromLoggedFeed(entryObj);
       await persistFeedToCloud(entryObj);
       showToast(editId ? 'Entry updated' : 'Manual entry saved');
     };
@@ -5280,6 +5283,27 @@
       clearTimeout(choiceTimer); choiceTimer = setTimeout(hideNextFeedChoice, 90000);
     }
     window.offerNextFeedChoice = offerNextFeedChoice;
+    // A feed typed in by hand (Log → add entry) moves the next-feed time, just like the timer does.
+    window.rescheduleFromLoggedFeed = function (feed) {
+      if (!feed || !prefs.nextFeedEnabled) return;
+      if (activeSession && activeSession.hasStarted) return;
+      const fs = feedStartMs(feed); if (!fs) return;
+      const newest = Math.max(...feeds.map(feedStartMs).filter(Boolean));
+      if (fs < newest) return; // an older feed — the schedule already follows a later one
+      const cur = nextFeedState.targetTimestampMs;
+      if (nextFeedState.manual && cur && cur > Date.now() && cur > fs) return; // your own time still ahead — keep it
+      if (prefs.lockedSchedule) {
+        if (realignLockedToFeed(feed)) return;
+        const lt = window.lockedNextTarget && window.lockedNextTarget();
+        if (lt) scheduleNextFeedAt(lt, 'locked schedule');
+      } else {
+        const base = (prefs.nextFeedAnchor || 'start') === 'end' ? (feed.createdAt || fs) : fs;
+        scheduleNextFeedAt(base + effectiveIntervalMins() * 60000, 'from logged feed');
+      }
+      persistSessionToCloud(true); renderAll(); if (typeof renderFeedPlan === 'function') renderFeedPlan();
+      const t = nextFeedState.targetTimestampMs;
+      if (t) showToast(`Next feed moved to ${formatClock(new Date(t))}`);
+    };
     function hideNextFeedChoice() { const el = document.getElementById('nextChoice'); if (el) el.classList.add('hidden'); clearTimeout(choiceTimer); }
     window.hideNextFeedChoice = hideNextFeedChoice;
 
@@ -6986,7 +7010,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '2.9.1';
+    const NL_VER = '2.9.2';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7465,7 +7489,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-14T15:06';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-15T19:48';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7497,7 +7521,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-14T15:06') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-15T19:48') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
