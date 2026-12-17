@@ -1121,6 +1121,10 @@
     .rep-photo-txt { display: flex; flex-direction: column; gap: 2px; font-size: .85rem; }
     .rep-photo-txt .link-btn { background: none; border: 0; padding: 0; color: var(--text-secondary); text-decoration: underline; font: inherit; cursor: pointer; }
     .rep-photo-note { font-size: .78rem; color: var(--text-secondary); }
+    .na-perms { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--card-subtle); }
+    .na-title { font-weight: 700; }
+    .na-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .86rem; }
+    .na-get { font-weight: 700; color: var(--text); }
 </style>
 </head>
 
@@ -6474,6 +6478,7 @@
           if (sun) list.push({ id: 130, title: '☀️ Outdoor window', body: `Good time for ${name}’s morning outdoor time (shade, before 9 AM).`, at: sun.t, channelId: 'mom', extra: { kind: 'sun' } });
         }
       } catch (e) {}
+      if (window.partnerMutesOwn && window.partnerMutesOwn()) list.length = 0; // partner's phone: only late alarms, unless he asked for every reminder
       const sig = JSON.stringify(list.map((n) => [n.id, Math.round(n.at / 60000), n.title]));
       if (sig === nativeLastSig) return;
       nativeLastSig = sig;
@@ -7160,7 +7165,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.3.4';
+    const NL_VER = '3.4';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7639,7 +7644,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-18T02:32';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-18T06:05';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7671,7 +7676,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-18T02:32') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-18T06:05') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8113,6 +8118,10 @@
     window.partnerMutesOwn = () => isDad() && !devPrefs.ownReminders;
     window.partnerIsDad = isDad;
 
+    // Real phone alarms — only inside the NurtureLog Android app (window.Capacitor + the NativeAlarm plugin)
+    const NA = (() => { try { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.NativeAlarm ? C.Plugins.NativeAlarm : null; } catch (e) { return null; } })();
+    window.hasRealAlarm = () => !!NA;
+    const naStop = () => { if (NA) NA.stop().catch(() => {}); };
     let remote = null;          // Mom's session as last seen from the cloud { s, at }
     let nudge = null;           // the shared reminder doc
     let unsubNudge = null;
@@ -8230,11 +8239,11 @@
       document.getElementById('paSub').textContent = ctx.sub || '';
       document.getElementById('paActions').innerHTML = ctx.buttons.map((b, i) => `<button type="button" class="btn btn-sm ${b[2] || ''}" onclick="partnerAlertBtn(${i})">${b[0]}</button>`).join('');
       document.getElementById('partnerAlert').classList.remove('hidden');
-      if (ctx.loud && isDad()) ringLoud(); else if (ctx.loud) startContinuousAlarm('partner'); else { try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} try { playSingleAlarmPhrase('gentle'); } catch (e) {} }
+      if (ctx.loud && isDad() && NA) { /* the phone's real alarm rings (scheduled for this moment) */ } else if (ctx.loud && isDad()) ringLoud(); else if (ctx.loud) startContinuousAlarm('partner'); else { try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} try { playSingleAlarmPhrase('gentle'); } catch (e) {} }
       notify(ctx.title, ctx.sub || '', ctx.tag);
     }
     function hidePartnerAlert() { stopRing(); alertCtx = null; const el = document.getElementById('partnerAlert'); if (el) el.classList.add('hidden'); }
-    window.partnerAlertBtn = function (i) { const c = alertCtx; if (activeAlarmType === 'partner') window.stopActiveAlarm(true); hidePartnerAlert(); if (c && c.buttons[i] && c.buttons[i][1]) c.buttons[i][1](); };
+    window.partnerAlertBtn = function (i) { const c = alertCtx; naStop(); if (activeAlarmType === 'partner') window.stopActiveAlarm(true); hidePartnerAlert(); if (c && c.buttons[i] && c.buttons[i][1]) c.buttons[i][1](); };
     { const _s = window.stopActiveAlarm; window.stopActiveAlarm = function (silent) { const wasPartner = activeAlarmType === 'partner'; const r = _s.apply(this, arguments); if (wasPartner && !silent) hidePartnerAlert(); return r; }; }
 
     /* ---- Mom's phone: a reminder from Dad ---- */
@@ -8346,7 +8355,7 @@
     const again = (() => { try { return JSON.parse(localStorage.getItem('nurturelog_partner_again_v1')) || {}; } catch (e) { return {}; } })();
     const saveAgain = () => { try { localStorage.setItem('nurturelog_partner_again_v1', JSON.stringify(again)); } catch (e) {} };
     const due = (key) => !fired[key] || (again[key] && Date.now() >= again[key]);
-    function snoozeAlert(key, mins) { again[key] = Date.now() + mins * 60000; saveAgain(); showToast(`I’ll check again at ${hm(again[key])}`); }
+    function snoozeAlert(key, mins) { again[key] = Date.now() + mins * 60000; saveAgain(); naSig = ''; setTimeout(() => naSyncInner(), 300); showToast(`I’ll check again at ${hm(again[key])}`); }
     function lateAlert(key, title, sub, kind) {
       fired[key] = Date.now(); saveFired(); delete again[key]; saveAgain();
       const loud = devPrefs.alertStyle !== 'notify';
@@ -8354,8 +8363,54 @@
         buttons: [['Dismiss', null], [`Snooze ${SNOOZE_ALERT_MIN}m`, () => snoozeAlert(key, SNOOZE_ALERT_MIN)], ['Text Mom', () => window.textMom(kind)],
           ['🔔 Remind Mom', () => { window.sendNudge(kind); snoozeAlert(key, SNOOZE_ALERT_MIN); }, 'btn-ink']] });
     }
+    /* ---- schedule the phone's real alarms ahead of time, so they ring even when the app is closed ---- */
+    let naSig = '';
+    function feedStillLate(T) { return T && !remoteFeeding() && !feeds.some((f) => feedStartMs(f) >= T - 45 * 60000); }
+    async function naSyncInner() {
+      if (!NA) return;
+      const want = [], now = Date.now();
+      if (isDad()) {
+        const T = nextFeedState.targetTimestampMs, fk = 'feed|' + T;
+        if (devPrefs.feedLate && prefs.nextFeedEnabled && feedStillLate(T) && (!fired[fk] || again[fk])) {
+          const at = Math.max(T + devPrefs.feedGrace * 60000, again[fk] || 0);
+          if (at > now + 5000 && at - T < 4 * 36e5) want.push({ id: 1, at, title: 'Feed is late', body: `The ${hm(T)} feed hasn’t started yet. Tap to open NurtureLog.` });
+        }
+        if (devPrefs.vitLate) VIT_SLOTS.forEach((slot, i) => {
+          const st = slotStatusToday(slot.keys); if (!st || st.done) return;
+          const key = 'vit|' + getTodayISO() + '|' + slot.keys[0]; if (fired[key] && !again[key]) return;
+          const due = vitDue(slot), at = Math.max(due + devPrefs.vitGrace * 60000, again[key] || 0);
+          if (at > now + 5000) want.push({ id: 10 + i, at, title: `${slot.label} not taken yet`, body: `It was due at ${hm(due)}. Tap to open NurtureLog.` });
+        });
+      }
+      const sig = JSON.stringify(want.map((w) => [w.id, Math.round(w.at / 30000)]));
+      if (sig === naSig) return;
+      naSig = sig;
+      for (const id of [1, 10, 11, 12, 13, 14, 15]) if (!want.some((w) => w.id === id)) { try { await NA.cancel({ id }); } catch (e) {} }
+      for (const w of want) { try { await NA.schedule(w); } catch (e) {} }
+    }
+    const nativeAlarmSyncFn = naSyncInner;
+    window.nativeAlarmSync = () => { naSig = ''; return nativeAlarmSyncFn(); };
+    // the alarm is ringing: stop it at once if Mom already did it
+    async function nativeRingCheck() {
+      if (!NA) return;
+      let st; try { st = await NA.status(); } catch (e) { return; }
+      if (!st || !st.ringing) return;
+      if (!isDad()) { naStop(); return; }
+      let still = true;
+      if (st.id === 1) still = feedStillLate(nextFeedState.targetTimestampMs);
+      else { const slot = VIT_SLOTS[st.id - 10]; const s0 = slot && slotStatusToday(slot.keys); still = !!(s0 && !s0.done); }
+      if (!still) { naStop(); hidePartnerAlert(); showToast(st.id === 1 ? 'Mom already started the feed — alarm stopped' : 'Vitamins are ticked — alarm stopped'); }
+    }
+    if (NA) {
+      setInterval(() => { naSyncInner(); }, 30000);
+      setInterval(() => { nativeRingCheck(); }, 4000);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { nativeRingCheck(); naSyncInner(); } else { naSig = ''; naSyncInner(); } });
+      setTimeout(() => { naSyncInner(); nativeRingCheck(); }, 3000);
+    }
+
     function checkPartner() {
       renderPartnerCard();
+      if (NA) naSyncInner();
       if (!isDad() || alertCtx) return;
       const now = Date.now();
       if (devPrefs.feedLate && prefs.nextFeedEnabled) {
@@ -8417,7 +8472,7 @@
       const nLine = n ? `Your reminder ${hm(n.at)} · ${n.ackId === n.id ? `Mom: ${escapeHTML(n.ackWord || 'got it')} ✓` : n.seenId === n.id ? 'Seen on Mom’s phone' : 'Not seen yet (her app may be closed — text her)'}` : '';
       const html = `<div class="pc-top"><span class="pc-dot ${live ? 'on' : ''}"></span><div class="pc-main"><div class="pc-head">${head}</div><div class="pc-sub">${sub}</div><div class="pc-sub">${vitLine}</div>${nLine ? `<div class="pc-sub pc-n">${nLine}</div>` : ''}</div></div>
         <div class="pc-ctl">${ctl}</div>
-        <button type="button" class="pc-watch ${watchOn ? 'on' : ''}" onclick="toggleAlarmWatch()">${watchOn ? '🔔 Alarm watch on — rings even when locked · Turn off' : devPrefs.watch ? '🔔 Tap to resume Alarm watch' : '🔔 Turn on Alarm watch (rings even when locked)'}</button>
+        ${NA ? `<div class="pc-watch on">🔔 Real alarms on — rings like your Clock app when something runs late</div>` : `<button type="button" class="pc-watch ${watchOn ? 'on' : ''}" onclick="toggleAlarmWatch()">${watchOn ? '🔔 Alarm watch on — rings even when locked · Turn off' : devPrefs.watch ? '🔔 Tap to resume Alarm watch' : '🔔 Turn on Alarm watch (rings even when locked)'}</button>`}
         <div class="pc-btns"><button type="button" class="btn btn-sm btn-ink" onclick="openRemindMom()">🔔 Remind Mom</button><button type="button" class="btn btn-sm" onclick="textMom('feed')">💬 Text</button></div>`;
       const sig = html.replace(/\d+:\d\d(:\d\d)?/g, '#');
       if (card._sig === sig && document.getElementById('pcT')) return; // only numbers changed: the 1-second ticker updates them
@@ -8450,21 +8505,33 @@
           <label class="pl-field"><span class="field-label">Mom’s mobile number (for “Text”)</span><input type="tel" class="input-box" value="${escapeHTML(devPrefs.momPhone || '')}" placeholder="09xx xxx xxxx" onchange="setFamily('momPhone', this.value)"></label>
           <label class="pl-field"><span class="field-label">My name on reminders</span><input type="text" class="input-box" maxlength="20" value="${escapeHTML(devPrefs.name || 'Dad')}" onchange="setFamily('name', this.value)"></label>
           <div class="push-btns"><button type="button" class="btn btn-sm ${perm === 'granted' ? '' : 'btn-ink'}" onclick="allowPartnerNotifications()" ${perm === 'granted' || perm === 'unsupported' ? 'disabled' : ''}>${perm === 'granted' ? 'Notifications allowed ✓' : 'Allow notifications'}</button><button type="button" class="btn btn-sm" onclick="testPartnerAlert()">Test alert</button></div>
-          <p class="push-note"><strong>Alarm watch</strong> (button on your card) keeps NurtureLog running quietly, like a music app, so late alerts ring loudly even with the screen locked. It plays through the <em>media</em> volume — keep that up. Leave Chrome open in the background (don’t swipe it away), and turn off Battery Saver for Chrome if alerts stop. These settings stay on this phone only.</p>
+          ${NA ? `<div id="naPerms" class="na-perms"></div>` : `<p class="push-note"><a class="na-get" href="https://github.com/paulmichaeldungao/Nurturelog/releases/download/android-app/NurtureLog.apk">🔔 Get the NurtureLog Android app</a> for real alarms — they ring on alarm volume like your Clock app, even with the phone locked or the app closed.</p>`}
+          <p class="push-note ${NA ? 'hidden' : ''}"><strong>Alarm watch</strong> (button on your card) keeps NurtureLog running quietly, like a music app, so late alerts ring loudly even with the screen locked. It plays through the <em>media</em> volume — keep that up. Leave Chrome open in the background (don’t swipe it away), and turn off Battery Saver for Chrome if alerts stop. These settings stay on this phone only.</p>
         </div>` : `<p class="push-note">On Mom’s phone, reminders from Dad ring here with “On it ✓” so he knows you saw it.</p>`}`;
     }
-    window.renderFamilySettings = renderFamilySettings;
+    const _renderFam = renderFamilySettings;
+    window.renderFamilySettings = function () { _renderFam(); renderNaPerms(); };
+    async function renderNaPerms() {
+      const box = document.getElementById('naPerms'); if (!box || !NA) return;
+      let p = {}; try { p = await NA.permissions(); } catch (e) {}
+      const row = (ok, label, which) => `<div class="na-row"><span>${ok ? '✓' : '!'} ${label}</span>${ok ? '' : `<button type="button" class="btn btn-sm btn-ink" onclick="naOpen('${which}')">Allow</button>`}</div>`;
+      box.innerHTML = `<div class="na-title">🔔 Real alarms</div>` + row(p.notifications !== false, 'Notifications', 'app') + row(p.exact !== false, 'Alarms & reminders (rings on time)', 'exact') + row(p.fullScreen !== false, 'Full-screen alarm over the lock screen', 'fullScreen') +
+        `<div class="na-row"><span>Battery: set NurtureLog to <b>Unrestricted</b></span><button type="button" class="btn btn-sm" onclick="naOpen('app')">Open</button></div>`;
+    }
+    window.naOpen = (which) => { if (NA) NA.openSettings({ which }).catch(() => showToast('Open Settings → Apps → NurtureLog')); };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') renderNaPerms(); });
     window.setFamily = function (k, v) {
       if (k === 'feedGrace' || k === 'vitGrace') v = Math.max(5, Math.min(240, Math.round(+v || DEV_DEFAULTS[k])));
       if (k === 'name') v = String(v || '').trim().slice(0, 20) || 'Dad';
       devPrefs[k] = v; saveDev();
       if (k === 'role') { showToast(v === 'dad' ? 'This is now the partner’s phone' : 'This is now Mom’s phone'); if (v === 'dad' && activeAlarmType) window.stopActiveAlarm(true); }
-      renderFamilySettings(); renderPartnerCard();
+      renderFamilySettings(); renderNaPerms(); renderPartnerCard(); if (NA) window.nativeAlarmSync();
     };
     window.testPartnerAlert = function () {
       closeModal('settingsModal');
       showPartnerAlert({ title: 'Test alert', sub: 'This is how a late feed or vitamin alert looks.', tag: 'test', loud: devPrefs.alertStyle !== 'notify', buttons: [['Dismiss', null, 'btn-ink']] });
       notify('NurtureLog test', 'Notifications are working.', 'test');
+      if (NA) { NA.schedule({ id: 99, at: Date.now() + 5000, title: 'NurtureLog test alarm', body: 'This is how a late feed rings. Tap Stop.' }).then(() => showToast('Real alarm test in 5 seconds — lock the phone to see it')).catch(() => {}); }
     };
     setTimeout(() => { renderFamilySettings(); renderPartnerCard(); }, 0);
 
