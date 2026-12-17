@@ -1102,6 +1102,19 @@
     .partner-alert { z-index: 9999; }
     .partner-alert .alarm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .partner-alert .alarm-actions .btn { width: 100%; justify-content: center; white-space: nowrap; }
+
+    /* ---- pediatrician report ---- */
+    .rep-open { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 12px; border-radius: 16px; border: 1px solid var(--border, rgba(0,0,0,.08)); background: var(--surface, #fff); color: inherit; cursor: pointer; font: inherit; }
+    .rep-open .rep-ico { font-size: 1.5rem; }
+    .rep-open span:nth-child(2) { flex: 1; display: flex; flex-direction: column; }
+    .rep-open small { color: var(--text-secondary); font-size: .8rem; }
+    .rep-ranges { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+    .rep-chip { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border, rgba(0,0,0,.15)); background: transparent; color: inherit; font: inherit; font-size: .85rem; cursor: pointer; }
+    .rep-chip.on { background: var(--ink, #4b4f7a); color: #fff; border-color: transparent; }
+    .rep-custom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .rep-period { font-size: .85rem; color: var(--text-secondary); margin: 6px 0; }
+    .rep-summary { margin: 0 0 10px; padding-left: 18px; font-size: .88rem; display: grid; gap: 4px; }
+    .rep-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 </style>
 </head>
 
@@ -1455,6 +1468,7 @@
 
     <div class="tab-panel hidden" data-panel="log">
     <!-- LOG -->
+    <button type="button" class="rep-open" onclick="openReport()"><span class="rep-ico" aria-hidden="true">📄</span><span><strong>Report for the pediatrician</strong><small>PDF with charts and a summary · share or download</small></span><span aria-hidden="true">›</span></button>
     <section class="log-card surface" aria-label="Feeding log">
       <div class="log-topbar">
         <div>
@@ -1669,6 +1683,32 @@
         <p style="color:var(--text-secondary);">These sounds play while the app is open, and are set to keep playing in silent mode where iPadOS allows it. Leave <strong>Keep Awake</strong> on while nursing. The next-feed <strong>Clock alarm</strong> from the Shortcut rings with the app closed; its loudness follows <strong>Settings → Sounds → Ringtone and Alerts</strong>, so turn that slider all the way up.</p>
       </div>
       <div class="modal-actions"><button type="button" class="btn btn-ink" onclick="closeModal('alarmSettingsModal')">Done</button></div>
+    </div>
+  </div>
+
+  <div id="reportModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="reportHeading">
+    <div class="modal-dialog">
+      <div class="modal-top">
+        <h3 id="reportHeading" class="modal-heading">Report for the pediatrician</h3>
+        <button type="button" class="close-x" aria-label="Close" onclick="closeModal('reportModal')"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div id="repRanges" class="rep-ranges" role="group" aria-label="Dates">
+        <button type="button" class="rep-chip" data-r="7" onclick="setRepRange('7')">Last 7 days</button>
+        <button type="button" class="rep-chip" data-r="14" onclick="setRepRange('14')">14 days</button>
+        <button type="button" class="rep-chip" data-r="30" onclick="setRepRange('30')">30 days</button>
+        <button type="button" class="rep-chip" data-r="all" onclick="setRepRange('all')">Since birth</button>
+        <button type="button" class="rep-chip" data-r="custom" onclick="setRepRange('custom')">Pick dates</button>
+      </div>
+      <div id="repCustom" class="rep-custom hidden">
+        <label class="pl-field"><span class="field-label">From</span><input type="date" id="repFrom" class="input-box" onchange="repPreview()"></label>
+        <label class="pl-field"><span class="field-label">To</span><input type="date" id="repTo" class="input-box" onchange="repPreview()"></label>
+      </div>
+      <p id="repPeriod" class="rep-period"></p>
+      <ul id="repSummary" class="rep-summary"></ul>
+      <label class="set-check"><input type="checkbox" id="repTable" checked>Include the full feed log (every feed, with notes)</label>
+      <label class="set-check"><input type="checkbox" id="repVit" checked>Include Mom’s breastfeeding vitamins</label>
+      <p class="push-note">Includes feeds, a 24-hour pattern, left/right balance, diapers, growth, bottles, baby sleep, health notes and milestones. Games are left out.</p>
+      <div class="rep-btns"><button type="button" class="btn" onclick="downloadReport()">Download PDF</button><button type="button" class="btn btn-ink" onclick="shareReport()">Share PDF</button></div>
     </div>
   </div>
 
@@ -7099,7 +7139,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.2.2';
+    const NL_VER = '3.3';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7578,7 +7618,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-17T22:51';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-17T22:55';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7610,7 +7650,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-17T22:51') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-17T22:55') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8406,6 +8446,344 @@
       notify('NurtureLog test', 'Notifications are working.', 'test');
     };
     setTimeout(() => { renderFamilySettings(); renderPartnerCard(); }, 0);
+
+    (function () {
+    /* ---- Pediatrician report: a real PDF made on the phone (no internet needed), with charts and a summary ---- */
+    const PDFW = 595.28, PDFH = 841.89;
+    const HW = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
+    const HBW = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584];
+    const WINANSI = { '’': 146, '‘': 145, '“': 147, '”': 148, '•': 149, '–': 150, '—': 150, '…': 133, '·': 183, '°': 176, '×': 215, '½': 189 };
+    function pdfText(str) { // keep only what the built-in PDF font can show
+      let out = '';
+      for (const ch of String(str == null ? '' : str)) {
+        const c = ch.codePointAt(0);
+        if (WINANSI[ch]) out += String.fromCharCode(WINANSI[ch]);
+        else if (c >= 32 && c < 127) out += ch;
+        else if (c >= 160 && c < 256) out += ch;
+        else if (c === 8594) out += '->';
+      }
+      return out.replace(/\s+/g, ' ');
+    }
+    function textW(str, size, bold) { const w = bold ? HBW : HW; let t = 0; for (const ch of str) { const c = ch.charCodeAt(0); t += c >= 32 && c < 127 ? w[c - 32] : 556; } return t * size / 1000; }
+    const hex = (h) => { h = h.replace('#', ''); return [0, 2, 4].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255).toFixed(3)).join(' '); };
+
+    function makePdf() {
+      const pages = []; let cur = null;
+      const P = {
+        page() { cur = []; pages.push(cur); return P; },
+        get pageNo() { return pages.length; },
+        onPage(i) { cur = pages[i]; return P; },
+        fill(c) { cur.push(`${hex(c)} rg`); return P; },
+        stroke(c, w) { cur.push(`${hex(c)} RG ${(w || 1).toFixed(2)} w`); return P; },
+        rect(x, y, w, h, mode) { cur.push(`${x.toFixed(2)} ${(PDFH - y - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re ${mode || 'f'}`); return P; },
+        rrect(x, y, w, h, r, mode) {
+          r = Math.min(r, w / 2, h / 2); const k = r * 0.5523, Y = (v) => (PDFH - v).toFixed(2), X = (v) => v.toFixed(2);
+          cur.push(`${X(x + r)} ${Y(y)} m ${X(x + w - r)} ${Y(y)} l ${X(x + w - r + k)} ${Y(y)} ${X(x + w)} ${Y(y + r - k)} ${X(x + w)} ${Y(y + r)} c ${X(x + w)} ${Y(y + h - r)} l ${X(x + w)} ${Y(y + h - r + k)} ${X(x + w - r + k)} ${Y(y + h)} ${X(x + w - r)} ${Y(y + h)} c ${X(x + r)} ${Y(y + h)} l ${X(x + r - k)} ${Y(y + h)} ${X(x)} ${Y(y + h - r + k)} ${X(x)} ${Y(y + h - r)} c ${X(x)} ${Y(y + r)} l ${X(x)} ${Y(y + r - k)} ${X(x + r - k)} ${Y(y)} ${X(x + r)} ${Y(y)} c h ${mode || 'f'}`);
+          return P;
+        },
+        line(x1, y1, x2, y2) { cur.push(`${x1.toFixed(2)} ${(PDFH - y1).toFixed(2)} m ${x2.toFixed(2)} ${(PDFH - y2).toFixed(2)} l S`); return P; },
+        poly(pts) { if (pts.length < 2) return P; cur.push(pts.map((p, i) => `${p[0].toFixed(2)} ${(PDFH - p[1]).toFixed(2)} ${i ? 'l' : 'm'}`).join(' ') + ' S'); return P; },
+        circle(cx, cy, r, mode) { return P.rrect(cx - r, cy - r, 2 * r, 2 * r, r, mode); },
+        text(x, y, str, size, opt) {
+          opt = opt || {}; const s = pdfText(str); const w = textW(s, size, opt.bold);
+          const xx = opt.align === 'right' ? x - w : opt.align === 'center' ? x - w / 2 : x;
+          cur.push(`BT /${opt.bold ? 'F2' : 'F1'} ${size} Tf ${hex(opt.color || '#1f2433')} rg ${xx.toFixed(2)} ${(PDFH - y).toFixed(2)} Td (${s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)')}) Tj ET`);
+          return w;
+        },
+        wrap(str, size, maxW, bold) {
+          const words = pdfText(str).split(' '), lines = []; let line = '';
+          words.forEach((wd) => { const t = line ? line + ' ' + wd : wd; if (textW(t, size, bold) > maxW && line) { lines.push(line); line = wd; } else line = t; });
+          if (line) lines.push(line); return lines;
+        },
+        bytes() {
+          const objs = [];
+          const add = (s) => { objs.push(s); return objs.length; };
+          const f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+          const f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+          const pagesId = objs.length + 1; objs.push(null);
+          const kids = [];
+          pages.forEach((ops) => {
+            const body = ops.join('\n');
+            const cs = add(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
+            kids.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PDFW} ${PDFH}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${cs} 0 R >>`));
+          });
+          objs[pagesId - 1] = `<< /Type /Pages /Kids [${kids.map((k) => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
+          const cat = add(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
+          const info = add(`<< /Producer (NurtureLog) /Title (${pdfText('Feeding report').replace(/[()\\]/g, '')}) >>`);
+          let out = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'; const offs = [];
+          objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+          const xref = out.length;
+          out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+          out += `trailer\n<< /Size ${objs.length + 1} /Root ${cat} 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF`;
+          const b = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) b[i] = out.charCodeAt(i) & 255;
+          return b;
+        }
+      };
+      return P;
+    }
+
+    /* ---- gather the numbers for a date range ---- */
+    function isoToMs(iso) { const [Y, M, D] = iso.split('-').map(Number); return new Date(Y, M - 1, D).getTime(); }
+    function addDays(iso, n) { const d = new Date(isoToMs(iso)); d.setDate(d.getDate() + n); return getTodayISO(d); }
+    function reportData(fromISO, toISO) {
+      const t0 = isoToMs(fromISO), t1 = isoToMs(addDays(toISO, 1));
+      const days = []; for (let d = fromISO; d <= toISO; d = addDays(d, 1)) days.push(d);
+      const fs = feeds.map((f) => ({ f, s: feedStartMs(f), dur: (f.leftDurationSec || 0) + (f.rightDurationSec || 0) })).filter((x) => x.s >= t0 && x.s < t1).sort((a, b) => a.s - b.s);
+      const ev = (type) => events.filter((e) => e.type === type && e.ts >= t0 && e.ts < t1).sort((a, b) => a.ts - b.ts);
+      const per = days.map((iso) => {
+        const a = isoToMs(iso), b = isoToMs(addDays(iso, 1));
+        const df = fs.filter((x) => x.s >= a && x.s < b);
+        const dd = events.filter((e) => e.type === 'diaper' && e.ts >= a && e.ts < b);
+        return { iso, feeds: df.length, L: df.reduce((m, x) => m + (x.f.leftDurationSec || 0), 0) / 60, R: df.reduce((m, x) => m + (x.f.rightDurationSec || 0), 0) / 60,
+          wet: dd.filter((e) => (e.data || {}).kind !== 'Dirty').length, dirty: dd.filter((e) => (e.data || {}).kind !== 'Wet').length, list: df };
+      });
+      const gaps = []; for (let i = 1; i < fs.length; i++) gaps.push((fs[i].s - fs[i - 1].s) / 60000);
+      const nightGaps = []; for (let i = 1; i < fs.length; i++) { const h = new Date(fs[i - 1].s).getHours(); if (h >= 18 || h < 6) nightGaps.push((fs[i].s - fs[i - 1].s) / 60000); }
+      const totL = fs.reduce((m, x) => m + (x.f.leftDurationSec || 0), 0), totR = fs.reduce((m, x) => m + (x.f.rightDurationSec || 0), 0);
+      const growthAll = events.filter((e) => e.type === 'growth' && e.ts < t1).sort((a, b) => a.ts - b.ts);
+      const vitEv = events.filter((e) => e.type === 'med' && e.ts >= t0 && e.ts < t1);
+      const fullDays = per.filter((p) => isoToMs(addDays(p.iso, 1)) <= Date.now()).length || per.length;
+      return { fromISO, toISO, days, per, fs, gaps, nightGaps, totL, totR, fullDays,
+        diapers: ev('diaper'), bottles: ev('bottle'), sleeps: ev('sleep'), pumps: ev('pump'), health: ev('health'), notes: ev('note'),
+        growth: growthAll, growthIn: growthAll.filter((e) => e.ts >= t0), vit: { taken: vitEv.filter((e) => !(e.data || {}).skipped).length, skipped: vitEv.filter((e) => (e.data || {}).skipped).length } };
+    }
+    const avg = (a) => (a.length ? a.reduce((m, x) => m + x, 0) / a.length : 0);
+    const median = (a) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+    const hrs = (min) => { min = Math.round(min); const h = Math.floor(min / 60); return h ? `${h}h ${String(min % 60).padStart(2, '0')}m` : `${min}m`; };
+    const dShort = (iso) => { const d = new Date(isoToMs(iso)); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+    const dLong = (iso) => new Date(isoToMs(iso)).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    const clk = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+    function summaryLines(D) {
+      const name = (profile && profile.name) || 'Baby', n = D.fs.length, out = [];
+      if (!n) { out.push(`No breastfeeds were logged between ${dShort(D.fromISO)} and ${dShort(D.toISO)}.`); return out; }
+      const perDay = n / D.fullDays;
+      out.push(`${name} breastfed ${n} time${n === 1 ? '' : 's'} over ${D.days.length} day${D.days.length > 1 ? 's' : ''} — about ${perDay.toFixed(1)} feeds a day.`);
+      out.push(`A typical feed lasted ${hrs(median(D.fs.map((x) => x.dur / 60)))} (both sides together), starting about every ${hrs(median(D.gaps))}.`);
+      if (D.nightGaps.length) out.push(`Longest stretch between feeds: ${hrs(Math.max(...D.gaps))}; at night the usual gap was ${hrs(median(D.nightGaps))}.`);
+      const tot = D.totL + D.totR; if (tot) { const lp = Math.round(D.totL / tot * 100); out.push(`Sides were ${Math.abs(lp - 50) <= 10 ? 'well balanced' : 'uneven'}: left ${lp}%, right ${100 - lp}% of nursing time.`); }
+      if (D.diapers.length) { const w = D.per.reduce((m, p) => m + p.wet, 0) / D.fullDays, d = D.per.reduce((m, p) => m + p.dirty, 0) / D.fullDays; out.push(`Diapers: about ${w.toFixed(1)} wet and ${d.toFixed(1)} dirty a day.`); }
+      const wts = D.growth.filter((g) => (g.data || {}).weightKg);
+      if (wts.length) { const last = wts[wts.length - 1], first = wts.find((g) => g.ts >= isoToMs(D.fromISO)) || wts[0]; const ch = last.data.weightKg - first.data.weightKg; out.push(`Latest weight ${last.data.weightKg} kg (${dShort(getTodayISO(new Date(last.ts)))})${wts.length > 1 && first !== last ? `, ${ch >= 0 ? '+' : ''}${Math.round(ch * 1000)} g since ${dShort(getTodayISO(new Date(first.ts)))}` : ''}.`); }
+      if (D.bottles.length) out.push(`Bottles: ${D.bottles.length} given, ${Math.round(D.bottles.reduce((m, e) => m + ((e.data || {}).ml || 0), 0))} ml in total.`);
+      const temps = D.health.filter((e) => /temp/i.test((e.data || {}).kind || ''));
+      if (temps.length) out.push(`Temperatures logged: ${temps.map((e) => (e.data || {}).value).filter(Boolean).join(', ')}.`);
+      return out;
+    }
+
+    /* ---- draw the report ---- */
+    const C = { ink: '#1f2433', soft: '#6b7280', line: '#e5e7eb', band: '#f4eef7', rose: '#e0628a', indigo: '#5b5fc7', mint: '#2fae86', amber: '#e3a23a', sky: '#4aa3df', night: '#eef0fb', card: '#f8f7fb' };
+    function buildReport(fromISO, toISO, opts) {
+      const D = reportData(fromISO, toISO), P = makePdf(), M = 40, W = PDFW - 2 * M;
+      const name = (profile && profile.name) || 'Baby';
+      let y = 0;
+      const newPage = () => { P.page(); y = M; };
+      const need = (h) => { if (y + h > PDFH - 50) { newPage(); return true; } return false; };
+      const heading = (t, sub) => { need(40); P.text(M, y + 14, t, 13, { bold: true }); if (sub) P.text(M + W, y + 14, sub, 8.5, { color: C.soft, align: 'right' }); y += 22; };
+
+      /* page 1 header */
+      newPage();
+      P.fill(C.band).rrect(M - 10, y - 10, W + 20, 96, 14);
+      P.fill(C.rose).circle(M + 22, y + 30, 22);
+      P.text(M + 22, y + 37, (name[0] || 'B').toUpperCase(), 20, { bold: true, color: '#ffffff', align: 'center' });
+      P.text(M + 56, y + 18, 'Feeding & care report', 19, { bold: true });
+      P.text(M + 56, y + 36, `${name}${prefs.babySex === 'girl' ? ' · girl' : prefs.babySex === 'boy' ? ' · boy' : ''}${profile.birthISO ? ` · born ${dLong(profile.birthISO)}` : ''}`, 10.5, { color: C.ink });
+      let age = ''; try { if (profile.birthISO) { const dd = Math.round((isoToMs(toISO) - isoToMs(profile.birthISO)) / 864e5); age = `${Math.floor(dd / 7)} weeks ${dd % 7} days old on ${dShort(toISO)}`; } } catch (e) {}
+      P.text(M + 56, y + 51, `${age ? age + ' · ' : ''}Period: ${dShort(fromISO)} – ${dShort(toISO)} (${D.days.length} days)`, 9.5, { color: C.soft });
+      P.text(M + 56, y + 66, `Prepared for the pediatrician · made ${new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}`, 8.5, { color: C.soft });
+      y += 104;
+
+      /* summary */
+      const lines = summaryLines(D);
+      const wrapped = lines.map((l) => P.wrap(l, 9.8, W - 34));
+      const sh = 26 + wrapped.reduce((m, w) => m + w.length * 13 + 3, 0);
+      P.fill(C.card).rrect(M, y, W, sh, 10); P.text(M + 12, y + 17, 'Summary', 11, { bold: true, color: C.rose });
+      let sy = y + 32; wrapped.forEach((w) => { P.fill(C.rose).circle(M + 16, sy - 3, 2); w.forEach((ln) => { P.text(M + 24, sy, ln, 9.8); sy += 13; }); sy += 3; });
+      y += sh + 12;
+
+      /* key numbers */
+      const wts = D.growth.filter((g) => (g.data || {}).weightKg); const lastW = wts[wts.length - 1];
+      const tot = D.totL + D.totR;
+      const tiles = [
+        ['Feeds per day', D.fs.length ? (D.fs.length / D.fullDays).toFixed(1) : '—', `${D.fs.length} feeds in total`],
+        ['Typical feed', D.fs.length ? hrs(median(D.fs.map((x) => x.dur / 60))) : '—', 'both sides, median'],
+        ['Time between feeds', D.gaps.length ? hrs(median(D.gaps)) : '—', 'start to start, median'],
+        ['Longest stretch', D.gaps.length ? hrs(Math.max(...D.gaps)) : '—', 'between feed starts'],
+        ['Left / right', tot ? `${Math.round(D.totL / tot * 100)} / ${100 - Math.round(D.totL / tot * 100)}%` : '—', 'share of nursing time'],
+        ['Wet diapers', D.diapers.length ? (D.per.reduce((m, p) => m + p.wet, 0) / D.fullDays).toFixed(1) : '—', 'per day'],
+        ['Dirty diapers', D.diapers.length ? (D.per.reduce((m, p) => m + p.dirty, 0) / D.fullDays).toFixed(1) : '—', 'per day'],
+        ['Latest weight', lastW ? `${lastW.data.weightKg} kg` : '—', lastW ? dShort(getTodayISO(new Date(lastW.ts))) : 'not logged']
+      ];
+      const tw = (W - 3 * 8) / 4;
+      tiles.forEach((t, i) => {
+        const x = M + (i % 4) * (tw + 8), yy = y + Math.floor(i / 4) * 62;
+        P.stroke(C.line, 0.8).rrect(x, yy, tw, 54, 8, 'S');
+        P.text(x + 10, yy + 15, t[0], 8, { color: C.soft });
+        P.text(x + 10, yy + 34, t[1], 15, { bold: true });
+        P.text(x + 10, yy + 47, t[2], 7.5, { color: C.soft });
+      });
+      y += 132;
+
+      /* chart helpers */
+      const barChart = (title, sub, series, colors, labels, unit) => {
+        const H = 120; need(H + 50); heading(title, labels ? null : sub);
+        const n = D.per.length, cw = W - 30, bw = Math.max(2, Math.min(26, cw / n * 0.7)), step = cw / n;
+        const totals = D.per.map((p) => series.reduce((m, k) => m + (p[k] || 0), 0)), max = Math.max(1, ...totals);
+        const nice = (v) => { const p = Math.pow(10, Math.floor(Math.log10(v))); return [1, 2, 5, 10].map((m) => m * p).find((m) => m >= v) || v; };
+        const top = nice(max * 1.12), x0 = M + 30, y0 = y + H;
+        P.stroke(C.line, 0.6); [0, 0.5, 1].forEach((f) => { P.line(x0, y0 - H * f, M + W, y0 - H * f); P.text(x0 - 5, y0 - H * f + 3, String(Math.round(top * f)), 7, { color: C.soft, align: 'right' }); });
+        D.per.forEach((p, i) => {
+          let yy = y0; const x = x0 + i * step + (step - bw) / 2;
+          series.forEach((k, j) => { const h = (p[k] || 0) / top * H; if (h > 0.3) { P.fill(colors[j]).rect(x, yy - h, bw, h); yy -= h; } });
+          if (totals[i] && n <= 16) P.text(x + bw / 2, yy - 3, unit === 'min' ? String(Math.round(totals[i])) : String(totals[i]), 7, { color: C.ink, align: 'center' });
+          if (n <= 16 || i % Math.ceil(n / 12) === 0) P.text(x + bw / 2, y0 + 10, dShort(p.iso), 6.5, { color: C.soft, align: 'center' });
+        });
+        if (labels) { let lx = M + W; labels.slice().reverse().forEach((l, j) => { const c = colors[labels.length - 1 - j]; const w = P.text(lx, y - 9, l, 8, { color: C.soft, align: 'right' }); P.fill(c).rect(lx - w - 11, y - 16, 8, 8); lx -= w + 24; }); }
+        y += H + 22;
+      };
+
+      /* feeds per day */
+      barChart('Feeds per day', `average ${D.fs.length ? (D.fs.length / D.fullDays).toFixed(1) : 0} a day`, ['feeds'], [C.rose], null, 'n');
+
+      /* 24-hour pattern */
+      {
+        const rows = D.per.slice(-21), rh = Math.max(9, Math.min(16, 220 / rows.length)), H = rows.length * rh;
+        need(H + 60); heading('24-hour feeding pattern', rows.length < D.per.length ? `last ${rows.length} days · each bar is one feed` : 'each bar is one feed');
+        const x0 = M + 46, cw = W - 46, X = (h) => x0 + h / 24 * cw;
+        P.fill(C.night).rect(x0, y, X(6) - x0, H).rect(X(18), y, x0 + cw - X(18), H);
+        P.stroke(C.line, 0.5); for (let h = 0; h <= 24; h += 3) { P.line(X(h), y, X(h), y + H); P.text(X(h), y + H + 10, h === 0 || h === 24 ? '12a' : h === 12 ? '12p' : h < 12 ? `${h}a` : `${h - 12}p`, 6.5, { color: C.soft, align: 'center' }); }
+        rows.forEach((p, i) => {
+          const yy = y + i * rh; P.text(M, yy + rh * 0.7, dShort(p.iso), 7, { color: C.soft });
+          const a = isoToMs(p.iso);
+          p.list.forEach((x) => { const h0 = (x.s - a) / 36e5, h1 = Math.min(24, h0 + Math.max(x.dur, 300) / 3600); P.fill(C.indigo).rrect(X(h0), yy + rh * 0.18, Math.max(2.5, X(h1) - X(h0)), rh * 0.64, 1.5); });
+        });
+        P.fill(C.night).rect(M + W - 120, y + H + 16, 8, 8); P.text(M + W - 108, y + H + 23, 'night (6 pm – 6 am)', 7, { color: C.soft });
+        y += H + 34;
+      }
+
+      /* nursing minutes per day, left/right */
+      barChart('Minutes at the breast per day', 'left and right', ['L', 'R'], [C.rose, C.indigo], ['Left', 'Right'], 'min');
+
+      /* diapers */
+      if (D.diapers.length) barChart('Diapers per day', `${D.diapers.length} logged`, ['wet', 'dirty'], [C.sky, C.amber], ['Wet', 'Dirty'], 'n');
+
+      /* growth */
+      if (D.growth.length) {
+        heading('Growth', 'all measurements up to the end of the period');
+        const gw = D.growth.filter((g) => (g.data || {}).weightKg);
+        if (gw.length >= 2) {
+          const H = 90; need(H + 20);
+          const t0 = gw[0].ts, t1 = gw[gw.length - 1].ts || t0 + 1, ws = gw.map((g) => g.data.weightKg), lo = Math.min(...ws) - 0.1, hi = Math.max(...ws) + 0.1;
+          const X = (t) => M + 34 + (t - t0) / Math.max(1, t1 - t0) * (W - 50), Y = (w) => y + H - (w - lo) / (hi - lo) * H;
+          P.stroke(C.line, 0.5); [lo, (lo + hi) / 2, hi].forEach((w) => { P.line(M + 34, Y(w), M + W, Y(w)); P.text(M + 30, Y(w) + 3, w.toFixed(1), 7, { color: C.soft, align: 'right' }); });
+          P.stroke(C.mint, 2).poly(gw.map((g) => [X(g.ts), Y(g.data.weightKg)]));
+          gw.forEach((g) => { P.fill(C.mint).circle(X(g.ts), Y(g.data.weightKg), 3); P.text(X(g.ts), Y(g.data.weightKg) - 6, String(g.data.weightKg), 7, { align: 'center' }); P.text(X(g.ts), y + H + 11, dShort(getTodayISO(new Date(g.ts))), 6.5, { color: C.soft, align: 'center' }); });
+          y += H + 22;
+        }
+        D.growth.slice(-8).forEach((g) => { need(14); const d = g.data || {}; P.text(M, y + 9, dLong(getTodayISO(new Date(g.ts))), 8.5, { color: C.soft }); P.text(M + 140, y + 9, [d.weightKg ? `Weight ${d.weightKg} kg` : '', d.lengthCm ? `Length ${d.lengthCm} cm` : '', d.headCm ? `Head ${d.headCm} cm` : ''].filter(Boolean).join('   ·   '), 9); y += 14; });
+        y += 10;
+      }
+
+      /* other care */
+      const other = [];
+      if (D.bottles.length) other.push(['Bottles', `${D.bottles.length} given · ${Math.round(D.bottles.reduce((m, e) => m + ((e.data || {}).ml || 0), 0))} ml total · ${[...new Set(D.bottles.map((e) => (e.data || {}).kind || 'Breast milk'))].join(', ')}`]);
+      if (D.pumps.length) other.push(['Pumping', `${D.pumps.length} sessions · ${Math.round(D.pumps.reduce((m, e) => m + ((e.data || {}).leftMl || 0) + ((e.data || {}).rightMl || 0), 0))} ml total`]);
+      if (D.sleeps.length) { const ms = D.sleeps.filter((e) => e.endMs).reduce((m, e) => m + (e.endMs - e.ts), 0); other.push(['Baby sleep (logged)', `${D.sleeps.length} naps/sleeps · ${hrs(ms / 60000)} in total`]); }
+      if (opts.vit && (D.vit.taken || D.vit.skipped)) other.push(["Mom's supplements", `${D.vit.taken} doses taken, ${D.vit.skipped} skipped (breastfeeding vitamins)`]);
+      D.health.forEach((e) => other.push([`${(e.data || {}).kind || 'Health'} · ${dShort(getTodayISO(new Date(e.ts)))} ${clk(e.ts)}`, `${(e.data || {}).value || ''}${e.note ? ' — ' + e.note : ''}` || '—']));
+      D.notes.forEach((e) => other.push([`Milestone · ${dShort(getTodayISO(new Date(e.ts)))}`, (e.data || {}).text || e.note || '']));
+      if (other.length) {
+        heading('Other care & notes');
+        other.forEach(([k, v]) => { const ls = P.wrap(v, 9, W - 150); need(ls.length * 12 + 4); P.text(M, y + 9, k, 8.5, { bold: true }); ls.forEach((l, i) => P.text(M + 150, y + 9 + i * 12, l, 9)); y += ls.length * 12 + 5; });
+        y += 8;
+      }
+
+      /* feed log table */
+      if (opts.table && D.fs.length) {
+        newPage(); heading('Feed log', `${D.fs.length} feeds · times as logged`);
+        const cols = [['Date', 0], ['Start', 92], ['End', 150], ['Left', 210], ['Right', 255], ['Total', 302], ['Last side', 352], ['Note', 420]];
+        const hdr = () => { P.fill(C.band).rect(M, y, W, 16); cols.forEach(([t, x]) => P.text(M + 6 + x, y + 11, t, 7.5, { bold: true, color: C.soft })); y += 18; };
+        hdr();
+        let lastDay = '';
+        D.fs.forEach((x, i) => {
+          const f = x.f, note = P.wrap(f.note || '', 7.5, W - 426), rh = Math.max(13, note.length * 9 + 4);
+          if (need(rh)) hdr();
+          const day = getTodayISO(new Date(x.s));
+          if (i % 2) P.fill('#fbfaf8').rect(M, y, W, rh);
+          if (day !== lastDay) { P.stroke(C.line, 0.6).line(M, y, M + W, y); }
+          const cells = [day !== lastDay ? dShort(day) : '', clk(x.s), f.endTime && f.endTime !== '—' ? f.endTime.replace(/^0/, '') : '', `${Math.round((f.leftDurationSec || 0) / 60)}m`, `${Math.round((f.rightDurationSec || 0) / 60)}m`, `${Math.round(x.dur / 60)}m`, f.lastSideUsed || ''];
+          cells.forEach((c, j) => P.text(M + 6 + cols[j][1], y + 9.5, c, 8, { bold: j === 0 }));
+          note.forEach((l, j) => P.text(M + 6 + cols[7][1], y + 9.5 + j * 9, l, 7.5, { color: C.soft }));
+          lastDay = day; y += rh;
+        });
+      }
+
+      /* footer on every page */
+      const n = P.pageNo;
+      for (let i = 0; i < n; i++) {
+        P.onPage(i);
+        P.stroke(C.line, 0.6).line(M, PDFH - 34, M + W, PDFH - 34);
+        P.text(M, PDFH - 22, 'NurtureLog · logged by the parents at home · not a medical record', 7, { color: C.soft });
+        P.text(M + W, PDFH - 22, `${name} · ${dShort(fromISO)} – ${dShort(toISO)} · page ${i + 1} of ${n}`, 7, { color: C.soft, align: 'right' });
+      }
+      return { P, D, n };
+    }
+
+    function reportBytes(fromISO, toISO, opts) {
+      const { P, D } = buildReport(fromISO, toISO, opts);
+      return { bytes: P.bytes(), D };
+    }
+
+    /* ---- the Report sheet in the Log tab ---- */
+    let repRange = '7';
+    function repDates() {
+      const today = getTodayISO();
+      if (repRange === 'custom') {
+        let a = document.getElementById('repFrom').value || addDays(today, -6), b = document.getElementById('repTo').value || today;
+        if (a > b) [a, b] = [b, a]; return [a, b];
+      }
+      if (repRange === 'all') {
+        const first = feeds.length ? getTodayISO(new Date(Math.min(...feeds.map(feedStartMs)))) : today;
+        return [profile && profile.birthISO && profile.birthISO < first ? profile.birthISO : first, today];
+      }
+      return [addDays(today, -(+repRange - 1)), today];
+    }
+    function repPreview() {
+      const [a, b] = repDates(), D = reportData(a, b);
+      document.getElementById('repPeriod').textContent = `${dLong(a)} – ${dLong(b)} · ${D.days.length} days · ${D.fs.length} feed${D.fs.length === 1 ? '' : 's'}${D.diapers.length ? ` · ${D.diapers.length} diaper${D.diapers.length === 1 ? '' : 's'}` : ''}${D.growth.length ? ` · ${D.growth.length} growth entr${D.growth.length === 1 ? 'y' : 'ies'}` : ''}`;
+      document.getElementById('repSummary').innerHTML = summaryLines(D).map((l) => `<li>${escapeHTML(l)}</li>`).join('');
+      document.querySelectorAll('#repRanges .rep-chip').forEach((c) => c.classList.toggle('on', c.dataset.r === repRange));
+      document.getElementById('repCustom').classList.toggle('hidden', repRange !== 'custom');
+    }
+    window.openReport = function () {
+      const today = getTodayISO();
+      if (!document.getElementById('repFrom').value) { document.getElementById('repFrom').value = addDays(today, -6); document.getElementById('repTo').value = today; }
+      repPreview(); document.getElementById('reportModal').classList.remove('hidden');
+    };
+    window.setRepRange = function (r) { repRange = r; repPreview(); };
+    window.repPreview = repPreview;
+    function repFile() {
+      const [a, b] = repDates();
+      const { bytes } = reportBytes(a, b, { table: document.getElementById('repTable').checked, vit: document.getElementById('repVit').checked });
+      const nm = ((profile && profile.name) || 'Baby').replace(/[^\w\s-]/g, '').trim() || 'Baby';
+      return new File([bytes], `NurtureLog report ${nm} ${a} to ${b}.pdf`, { type: 'application/pdf' });
+    }
+    window.downloadReport = function () {
+      const f = repFile(), url = URL.createObjectURL(f), a = document.createElement('a');
+      a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      showToast('Report saved — check your Downloads');
+    };
+    window.shareReport = async function () {
+      const f = repFile();
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: f.name.replace(/\.pdf$/, ''), text: `Feeding report for ${(profile && profile.name) || 'baby'}` }); return; }
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+      window.downloadReport(); showToast('Sharing isn’t available here — saved the PDF instead');
+    };
+    window.__reportBytes = (a, b, o) => reportBytes(a, b, o || { table: true, vit: true }).bytes;
+
+    })();
 
     function bootAppImmediately() {
       loadLocalFallbackState();
