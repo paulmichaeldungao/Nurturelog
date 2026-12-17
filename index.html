@@ -5717,6 +5717,9 @@
         return { gap: dayGap, kind: 'day' };
       };
       const manualT = nextFeedState.manual && nextFeedState.targetTimestampMs && nextFeedState.targetTimestampMs > nowMs - 15 * 60000 ? nextFeedState.targetTimestampMs : null;
+      // the next feed in the list is always the same time as the Next feed banner
+      const bannerT = !manualT && prefs.nextFeedEnabled && nextFeedState.targetTimestampMs && nextFeedState.targetTimestampMs > nowMs ? nextFeedState.targetTimestampMs : null;
+      let usedBanner = false;
       let t = anchor, kind = 'day', usedManual = false;
       if (t == null) { t = nowMs; items.push({ kind: 'feed', t, end: t + fl * 60000, label: 'Feed when baby shows hunger cues', predicted: true }); }
       else items.push({ kind: 'feed', t, end: t + fl * 60000, label: running ? 'Feeding now' : 'Last feed (logged)', actual: true });
@@ -5741,9 +5744,11 @@
         const g = gapAfter(t);
         if (g.kind === 'bedtime') usedLong.add(g.bed);
         let next = t + g.gap * 60000;
-        if (manualT && !usedManual && !running) { next = manualT; usedManual = true; }
+        let pinned = false;
+        if (manualT && !usedManual && !running) { next = manualT; usedManual = true; pinned = true; }
+        else if (bannerT && !usedBanner && !running) { next = bannerT; usedBanner = true; pinned = true; }
         // don't jump over bedtime: add a bedtime top-up feed so the long stretch lines up with mom's night
-        if (g.kind === 'day') for (const [bed] of nightsAround(t, set)) { if (!usedLong.has(bed) && t < bed - 100 * 60000 && next > bed + 90 * 60000) next = bed - 30 * 60000; }
+        if (g.kind === 'day' && !pinned) for (const [bed] of nightsAround(t, set)) { if (!usedLong.has(bed) && t < bed - 100 * 60000 && next > bed + 90 * 60000) next = bed - 30 * 60000; }
         if (next < nowMs) next = Math.max(next, nowMs); // overdue → due now
         if (next > horizon) break;
         const gk = gapAfter(next).kind;
@@ -7014,7 +7019,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.0.1';
+    const NL_VER = '3.0.2';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7493,7 +7498,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-17T16:07';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-17T21:04';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7525,7 +7530,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-17T16:07') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-17T21:04') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
