@@ -1073,7 +1073,29 @@
     .g-score { font-size: 18px; } .g-score small { font-size: 8px; margin-top: 6px; }
     .g-title { font-size: 1rem; line-height: 1.5; } .g-final { font-size: 2.2rem; margin: 10px 0 6px; } .g-big { font-size: .8rem; line-height: 1.6; } .g-mb { font-size: .58rem; }
     .nm-game canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
-  </style>
+  
+    /* ---- Family / partner ---- */
+    .partner-card { margin: 8px 12px 0; padding: 12px 14px; border-radius: 18px; background: var(--surface, #fff); border: 1px solid var(--border, rgba(0,0,0,.08)); box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+    .partner-card .pc-top { display: flex; gap: 10px; align-items: flex-start; }
+    .pc-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--text-secondary, #888); margin-top: 6px; flex: none; opacity: .5; }
+    .pc-dot.on { background: #2fbf71; opacity: 1; box-shadow: 0 0 0 4px rgba(47,191,113,.2); }
+    .pc-main { flex: 1; min-width: 0; }
+    .pc-head { font-weight: 700; font-size: 1rem; }
+    .pc-head b { font-size: 1.15rem; }
+    .pc-sub { font-size: .82rem; color: var(--text-secondary); margin-top: 2px; }
+    .pc-warn { color: var(--rose, #d9534f); font-weight: 600; }
+    .pc-n { font-style: italic; }
+    .pc-btns { display: flex; gap: 8px; margin-top: 10px; }
+    .pc-btns .btn { flex: 1; }
+    .rm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+    .rm-btn { padding: 14px 8px; font-weight: 600; }
+    .fam-dad { margin-top: 10px; display: grid; gap: 10px; }
+    .fam-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .fam-row .set-check { flex: 1; min-width: 0; }
+    .fam-late { flex: none; font-size: .88rem; color: var(--text-secondary); white-space: nowrap; }
+    .fam-dad input.fam-num { width: 72px !important; min-width: 72px; max-width: 72px; height: 38px; padding: 4px 8px; margin: 0 6px; display: inline-block; text-align: center; flex: none; }
+    .partner-alert { z-index: 9999; }
+</style>
 </head>
 
 <body>
@@ -1200,6 +1222,13 @@
           <button type="button" class="btn btn-ink btn-sm" onclick="medBannerTook()"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Took it</button>
         </div>
       </div>
+      <div id="partnerAlert" class="alarm-alert-banner partner-alert hidden" role="alert">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span class="alarm-icon"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg></span>
+          <div><strong id="paTitle" style="color:var(--rose);font-size:1rem;display:block;">Reminder</strong><span id="paSub" style="font-size:.84rem;color:var(--text-secondary);"></span></div>
+        </div>
+        <div id="paActions" class="alarm-actions"></div>
+      </div>
     </div>
 
     <button id="nextFeedPill" type="button" class="nf-pill" onclick="goToNextFeedCard()" aria-live="polite">
@@ -1207,6 +1236,8 @@
       <span class="nf-main"><span id="nfTitle" class="nf-title">Next feed not scheduled</span><span id="nfSub" class="nf-sub">Start a feed or set an interval</span></span>
       <span class="nf-count"><span id="nfTag" class="nf-tag">Off</span></span>
     </button>
+
+    <section id="partnerCard" class="partner-card hidden" aria-live="polite" aria-label="Mom right now"></section>
 
     <nav class="tabbar" role="tablist" aria-label="Sections">
       <button type="button" class="tab-btn" data-tab="feed" onclick="setTab('feed')"><svg class="i" aria-hidden="true"><use href="#i-drop"/></svg><span>Feed</span></button>
@@ -1634,6 +1665,24 @@
     </div>
   </div>
 
+  <div id="remindMomModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="remindMomHeading">
+    <div class="modal-dialog">
+      <div class="modal-top">
+        <h3 id="remindMomHeading" class="modal-heading">Remind Mom</h3>
+        <button type="button" class="close-x" aria-label="Close" onclick="closeModal('remindMomModal')"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <p class="section-sub" style="color:var(--text-secondary);">Her phone rings with your message and she taps “On it ✓”.</p>
+      <div class="rm-grid">
+        <button type="button" class="btn rm-btn" onclick="sendNudge('feed')">🍼 Feeding time</button>
+        <button type="button" class="btn rm-btn" onclick="sendNudge('vit')">💊 Vitamins</button>
+        <button type="button" class="btn rm-btn" onclick="sendNudge('water')">💧 Drink water</button>
+        <button type="button" class="btn rm-btn" onclick="sendNudge('rest')">😴 Go rest</button>
+      </div>
+      <label class="pl-field"><span class="field-label">Or your own message</span><input id="remindMomText" class="input-box" maxlength="200" placeholder="e.g. Pump a bottle before bed"></label>
+      <button type="button" class="btn btn-ink" style="width:100%;margin-top:8px" onclick="sendNudge('custom')">Send</button>
+    </div>
+  </div>
+
   <div id="manualNfModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="manualNfHeading">
     <div class="modal-dialog">
       <div class="modal-top">
@@ -1924,6 +1973,8 @@
         <div class="panel-title">👶 Baby animation follows baby’s age</div>
         <p id="babyStageNote" style="margin:0;color:var(--text-secondary);"></p>
       </div>
+      <h4 class="set-sec">Family</h4>
+      <div id="familyBox" class="panel-box"></div>
       <h4 class="set-sec">Connections</h4>
       <div class="push-box"><h4>⌚ Mom’s sleep from the Mi Band</h4><p class="push-note">Bring the band’s sleep into NurtureLog through Apple Health and a Shortcut (iPhone).</p><div class="push-btns"><button type="button" class="btn btn-sm btn-ink" onclick="closeModal('settingsModal'); openBandSetup()">Set up / check connection</button></div></div>
       <div class="push-box">
@@ -2375,6 +2426,7 @@
         if (!snap.exists()) { isInitialSessionLoad = false; return; }
         const data = snap.data();
         const newer = (data.updatedAt || 0) > lastSessionCloudWriteMs + 1500;
+        if (newer && window.onRemoteSession) window.onRemoteSession(data);
         if (data.sleepState && newer) sleepState = { ...sleepState, ...data.sleepState };
         if (data.nextFeedState && newer && (data.nextFeedState.scheduledAtMs || 0) >= (nextFeedState.scheduledAtMs || 0)) nextFeedState = { ...nextFeedState, ...data.nextFeedState };
         if (data.activeSession && newer && !activeSession.isRunning) {
@@ -2382,7 +2434,7 @@
           incoming.isRunning = false;
           incoming.lastTickMs = null;
           if (incoming.hasStarted || activeSession.hasStarted) {
-            if (incoming.hasStarted && !activeSession.hasStarted) { restoredPausedBanner = true; showToast('Feed in progress on another device, shown here as paused'); }
+            if (incoming.hasStarted && !activeSession.hasStarted && !(window.partnerIsDad && window.partnerIsDad())) { restoredPausedBanner = true; showToast('Feed in progress on another device, shown here as paused'); }
             activeSession = incoming;
             document.getElementById('liveNoteInput').value = activeSession.note || '';
           }
@@ -2391,6 +2443,7 @@
         saveLocalFallbackState();
         renderAll();
       }, onErr);
+      if (window.partnerListen) window.partnerListen();
 
       updateCloudBadge('synced', 'Synced', label);
     }
@@ -3308,7 +3361,7 @@
         const overdueMins = Math.floor(Math.abs(diffMs) / 60000);
         subEl.textContent = overdueMins === 0 ? 'Due right now!' : `Overdue by ${overdueMins}m`;
 
-        if (prefs.nextFeedEnabled && !nextFeedState.alarmTriggered && !(activeSession && activeSession.hasStarted) && Math.abs(diffMs) < 15 * 60000) {
+        if (prefs.nextFeedEnabled && !nextFeedState.alarmTriggered && !(activeSession && activeSession.hasStarted) && !(window.partnerMutesOwn && window.partnerMutesOwn()) && Math.abs(diffMs) < 15 * 60000) {
           nextFeedState.alarmTriggered = true;
           persistSessionToCloud(true);
           startContinuousAlarm('nextFeed');
@@ -5980,7 +6033,7 @@
       });
       Object.keys(vitState.due).forEach((k) => { if (now - vitState.due[k] > 36 * 36e5) { delete vitState.due[k]; delete vitState.rang[k]; if (vitState.snooze) delete vitState.snooze[k]; } });
       saveVit();
-      if (!vitOn() || activeAlarmType) return;
+      if (!vitOn() || activeAlarmType || (window.partnerMutesOwn && window.partnerMutesOwn())) return;
       for (const [k, t] of Object.entries(vitState.due)) {
         const [iso, key] = k.split('|');
         if (iso !== getTodayISO() || now < t || now - t > 4 * 36e5 || vitState.rang[k]) continue;
@@ -6030,6 +6083,7 @@
       const prev = { due: vitState.due[k], snooze: (vitState.snooze || {})[k], rang: vitState.rang[k] };
       const until = Date.now() + m * 60000;
       vitState.snooze = vitState.snooze || {}; vitState.snooze[k] = until; vitState.due[k] = until; vitState.rang[k] = false; saveVit();
+      if (window.partnerShare) window.partnerShare({ vitSnooze: { [k]: until } });
       if (currentVitSlot && currentVitSlot.keys[0] === ks[0]) { currentVitSlot = null; if (activeAlarmType === 'med') window.stopActiveAlarm(true); }
       if (typeof renderToday === 'function') renderToday(); if (typeof renderFeedPlan === 'function') renderFeedPlan();
       const slot = VIT_SLOTS.find((x) => x.keys[0] === ks[0]);
@@ -7038,7 +7092,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.0.3';
+    const NL_VER = '3.1';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7517,7 +7571,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-17T22:03';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-17T22:15';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7549,7 +7603,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-17T22:03') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-17T22:15') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -7977,6 +8031,230 @@
     window.toggleGameLogAll = () => { gameLogAll = !gameLogAll; renderGameLog(); };
     { const _st = window.setTab; if (typeof _st === 'function') window.setTab = function (t) { const r = _st.apply(this, arguments); if (t === 'log') try { renderGameLog(); } catch (e) {} return r; }; }
     setTimeout(() => { try { renderGameLog(); } catch (e) {} }, 0);
+
+    /* ---- Family: this phone can be Mom's or the partner's (Dad). Dad sees Mom's feed live, can remind her,
+       and his phone alerts him when a feed or vitamins run late. Settings here stay on this phone only. ---- */
+    const DEV_KEY = 'nurturelog_device_v1';
+    const devPrefs = (() => { try { return JSON.parse(localStorage.getItem(DEV_KEY)) || {}; } catch (e) { return {}; } })();
+    if (!devPrefs.id) devPrefs.id = 'dev_' + Math.random().toString(36).slice(2, 10);
+    const DEV_DEFAULTS = { role: 'mom', feedLate: true, feedGrace: 15, vitLate: true, vitGrace: 30, alertStyle: 'alarm', ownReminders: false, momPhone: '' };
+    Object.keys(DEV_DEFAULTS).forEach((k) => { if (!(k in devPrefs)) devPrefs[k] = DEV_DEFAULTS[k]; });
+    const saveDev = () => { try { localStorage.setItem(DEV_KEY, JSON.stringify(devPrefs)); } catch (e) {} };
+    saveDev();
+    const isDad = () => devPrefs.role === 'dad';
+    window.partnerMutesOwn = () => isDad() && !devPrefs.ownReminders;
+    window.partnerIsDad = isDad;
+
+    let remote = null;          // Mom's session as last seen from the cloud { s, at }
+    let nudge = null;           // the shared reminder doc
+    let unsubNudge = null;
+    const fired = (() => { try { return JSON.parse(localStorage.getItem('nurturelog_partner_fired_v1')) || {}; } catch (e) { return {}; } })();
+    const saveFired = () => { const cut = Date.now() - 2 * 864e5; Object.keys(fired).forEach((k) => { if (fired[k] < cut) delete fired[k]; }); try { localStorage.setItem('nurturelog_partner_fired_v1', JSON.stringify(fired)); } catch (e) {} };
+    const hm = (ms) => formatClock(new Date(ms));
+    const mmss = (sec) => { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(s).padStart(2, '0'); };
+    const agoTxt = (ms) => { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 60 ? `${m}m ago` : `${Math.floor(m / 60)}h ${m % 60}m ago`; };
+
+    /* ---- cloud hooks ---- */
+    window.onRemoteSession = function (data) {
+      if (data && data.activeSession) remote = { s: data.activeSession, at: data.updatedAt || Date.now() };
+      renderPartnerCard();
+    };
+    function nudgeRef() { return userDoc('settings', 'nudge'); }
+    async function shareNudge(patch) {
+      if (!cloudReady()) throw new Error('offline');
+      await withWatchdog(fbMods.setDoc(nudgeRef(), sanitizeForFirestore(patch), { merge: true }), 10000, 'Send reminder');
+    }
+    window.partnerShare = (patch) => { shareNudge(patch).catch(() => {}); };
+    window.partnerListen = function () {
+      if (unsubNudge) { try { unsubNudge(); } catch (e) {} unsubNudge = null; }
+      if (!cloudReady()) return;
+      unsubNudge = fbMods.onSnapshot(nudgeRef(), (snap) => {
+        nudge = snap.exists() ? snap.data() : null;
+        if (nudge && nudge.id && nudge.from !== devPrefs.id && !isDad()) receiveNudge(nudge);
+        renderPartnerCard();
+      }, () => {});
+    };
+    { const _stop = stopCloudListeners; stopCloudListeners = function () { if (unsubNudge) { try { unsubNudge(); } catch (e) {} unsubNudge = null; } return _stop.apply(this, arguments); }; }
+
+    /* ---- phone notifications (shown even when the app is in the background) ---- */
+    function notify(title, body, tag) {
+      try {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        const opts = { body, tag: tag || 'nurturelog', renotify: true, requireInteraction: true, vibrate: [300, 150, 300, 150, 600], icon: 'icon-192.png', badge: 'icon-192.png' };
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then((r) => r.showNotification(title, opts)).catch(() => {});
+        else new Notification(title, opts);
+      } catch (e) {}
+    }
+    window.allowPartnerNotifications = async function () {
+      try { const p = await Notification.requestPermission(); showToast(p === 'granted' ? 'Notifications allowed ✓' : 'Notifications are blocked — allow them in Chrome’s site settings'); }
+      catch (e) { showToast('This browser can’t show notifications'); }
+      renderFamilySettings();
+    };
+
+    /* ---- the alert banner (Dad's late alerts, and Mom's reminder from Dad) ---- */
+    let alertCtx = null;
+    function showPartnerAlert(ctx) {
+      alertCtx = ctx;
+      document.getElementById('paTitle').textContent = ctx.title;
+      document.getElementById('paSub').textContent = ctx.sub || '';
+      document.getElementById('paActions').innerHTML = ctx.buttons.map((b, i) => `<button type="button" class="btn btn-sm ${b[2] || ''}" onclick="partnerAlertBtn(${i})">${b[0]}</button>`).join('');
+      document.getElementById('partnerAlert').classList.remove('hidden');
+      if (ctx.loud) startContinuousAlarm('partner'); else { try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} try { playSingleAlarmPhrase('gentle'); } catch (e) {} }
+      if (document.visibilityState !== 'visible') notify(ctx.title, ctx.sub || '', ctx.tag);
+    }
+    function hidePartnerAlert() { alertCtx = null; const el = document.getElementById('partnerAlert'); if (el) el.classList.add('hidden'); }
+    window.partnerAlertBtn = function (i) { const c = alertCtx; if (activeAlarmType === 'partner') window.stopActiveAlarm(true); hidePartnerAlert(); if (c && c.buttons[i] && c.buttons[i][1]) c.buttons[i][1](); };
+    { const _s = window.stopActiveAlarm; window.stopActiveAlarm = function (silent) { const wasPartner = activeAlarmType === 'partner'; const r = _s.apply(this, arguments); if (wasPartner && !silent) hidePartnerAlert(); return r; }; }
+
+    /* ---- Mom's phone: a reminder from Dad ---- */
+    let lastSeenNudge = (() => { try { return localStorage.getItem('nurturelog_nudge_seen_v1') || ''; } catch (e) { return ''; } })();
+    function receiveNudge(n) {
+      if (n.id === lastSeenNudge || Date.now() - (n.at || 0) > 30 * 60000 || n.ackId === n.id) return;
+      lastSeenNudge = n.id; try { localStorage.setItem('nurturelog_nudge_seen_v1', n.id); } catch (e) {}
+      const ack = (word) => shareNudge({ ackId: n.id, ackAt: Date.now(), ackWord: word }).catch(() => {});
+      shareNudge({ seenId: n.id, seenAt: Date.now() }).catch(() => {});
+      showPartnerAlert({ title: `💌 Reminder from ${n.fromName || 'Dad'}`, sub: n.text, tag: 'nudge', loud: true,
+        buttons: [['Snooze 10m', () => { ack('snoozed'); setTimeout(() => { lastSeenNudge = ''; receiveNudge({ ...n, at: Date.now() }); }, 10 * 60000); }], ['On it ✓', () => ack('on it'), 'btn-ink']] });
+      try { speakText(`Reminder from ${n.fromName || 'Dad'}. ${n.text}`); } catch (e) {}
+    }
+
+    /* ---- Dad's phone: send a reminder ---- */
+    const NUDGES = {
+      feed: () => { const t = nextFeedState.targetTimestampMs; let side = ''; try { side = getRecommendedSide().label.replace(' Breast', ''); } catch (e) {} return `Feeding time${t ? ` (due ${hm(t)})` : ''}${side ? ` — start ${side}` : ''}.`; },
+      vit: () => { const v = nextLateVit(true); return v ? `Time for your ${v.slot.label}${v.slot.why ? ' — ' + v.slot.why.toLowerCase() : ''}.` : 'Time for your vitamins.'; },
+      water: () => 'Drink a glass of water, mama 💧',
+      rest: () => 'Baby’s settled — go rest, I’ve got this 💜'
+    };
+    window.openRemindMom = function () { document.getElementById('remindMomText').value = ''; document.getElementById('remindMomModal').classList.remove('hidden'); };
+    window.sendNudge = async function (kind) {
+      const text = kind === 'custom' ? String(document.getElementById('remindMomText').value || '').trim() : NUDGES[kind]();
+      if (!text) { showToast('Type a message first'); return; }
+      closeModal('remindMomModal');
+      const n = { id: 'n' + Date.now(), kind, text: text.slice(0, 200), at: Date.now(), from: devPrefs.id, fromName: devPrefs.name || 'Dad', seenId: '', ackId: '' };
+      try { await shareNudge(n); nudge = { ...(nudge || {}), ...n }; showToast('Reminder sent to Mom’s phone'); renderPartnerCard(); }
+      catch (e) { showActionToast('Couldn’t reach the cloud — send it as a text instead?', [['Text Mom', () => textMom(text), 'btn-ink']], 12000); }
+    };
+    function textMom(text) {
+      const num = String(devPrefs.momPhone || '').replace(/[^\d+]/g, '');
+      location.href = `sms:${num}${/iPhone|iPad/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(text)}`;
+    }
+    window.textMom = function (kind) { textMom(NUDGES[kind || 'feed']()); };
+
+    /* ---- Dad's phone: watch for late tasks ---- */
+    function vitDue(slot) {
+      const t0 = dayBounds(getTodayISO())[0], k = getTodayISO() + '|' + slot.keys[0];
+      const sz = nudge && nudge.vitSnooze && nudge.vitSnooze[k];
+      return Math.max(t0 + slot.min * 60000, sz || 0);
+    }
+    function nextLateVit(anyDue) {
+      const now = Date.now();
+      for (const slot of VIT_SLOTS) {
+        const st = slotStatusToday(slot.keys); if (!st || st.done) continue;
+        const due = vitDue(slot);
+        if (anyDue ? due <= now + 15 * 60000 : due <= now) return { slot, due, st };
+      }
+      return null;
+    }
+    function remoteFeeding() {
+      if (activeSession && activeSession.isRunning) return true;
+      return !!(remote && remote.s && remote.s.hasStarted && Date.now() - remote.at < 3 * 36e5);
+    }
+    function lateAlert(key, title, sub, kind) {
+      fired[key] = Date.now(); saveFired();
+      const loud = devPrefs.alertStyle !== 'notify';
+      showPartnerAlert({ title, sub, tag: key, loud,
+        buttons: [['Dismiss', null], ['Text Mom', () => window.textMom(kind)], ['🔔 Remind Mom', () => window.sendNudge(kind), 'btn-ink']] });
+    }
+    function checkPartner() {
+      renderPartnerCard();
+      if (!isDad() || alertCtx) return;
+      const now = Date.now();
+      if (devPrefs.feedLate && prefs.nextFeedEnabled) {
+        const T = nextFeedState.targetTimestampMs, late = T ? now - T : -1;
+        const fedSince = T && feeds.some((f) => feedStartMs(f) >= T - 45 * 60000);
+        if (T && late >= devPrefs.feedGrace * 60000 && late < 4 * 36e5 && !remoteFeeding() && !fedSince && !fired['feed|' + T]) {
+          lateAlert('feed|' + T, `Feed is ${Math.round(late / 60000)} min late`, `It was due at ${hm(T)} and hasn’t started yet.`, 'feed');
+          return;
+        }
+      }
+      if (devPrefs.vitLate) {
+        for (const slot of VIT_SLOTS) {
+          const st = slotStatusToday(slot.keys); if (!st || st.done) continue;
+          const due = vitDue(slot), late = now - due, key = 'vit|' + getTodayISO() + '|' + slot.keys[0];
+          if (late >= devPrefs.vitGrace * 60000 && late < 4 * 36e5 && !fired[key]) {
+            lateAlert(key, `${slot.label} not taken yet`, `Due at ${hm(due)} — ${Math.round(late / 60000)} min ago.`, 'vit');
+            return;
+          }
+        }
+      }
+    }
+    window.checkPartner = checkPartner; window.__partnerReceive = (n) => receiveNudge(n);
+    setInterval(checkPartner, 30000);
+    setTimeout(checkPartner, 5000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(checkPartner, 800); });
+
+    /* ---- Dad's live card ---- */
+    function renderPartnerCard() {
+      const card = document.getElementById('partnerCard'); if (!card) return;
+      card.classList.toggle('hidden', !isDad());
+      document.body.classList.toggle('role-dad', isDad());
+      if (!isDad()) return;
+      const s = remote && remote.s, now = Date.now();
+      let head, sub, live = false;
+      if (s && s.hasStarted && now - remote.at < 3 * 36e5) {
+        const side = s.activeSide || (s.lastSideUsed || '').toLowerCase();
+        const secs = (k) => { const d = s[k] || {}; let e = d.elapsedSeconds || 0; if (s.isRunning && s.activeSide === k && s.lastTickMs) e += (now - s.lastTickMs) / 1000; return e; };
+        const L = secs('left'), R = secs('right');
+        live = !!s.isRunning;
+        head = `${live ? 'Feeding now' : 'Feed paused'} · ${side ? side[0].toUpperCase() + side.slice(1) : ''} <b class="tabular-nums">${mmss(side === 'right' ? R : L)}</b>`;
+        sub = `Started ${escapeHTML(s.sessionStartTime || '')} · Left ${mmss(L)} · Right ${mmss(R)} · total ${mmss(L + R)}`;
+      } else {
+        const last = feeds.length ? Math.max(...feeds.map(feedStartMs)) : null;
+        head = 'Not feeding right now';
+        sub = last ? `Last feed ${hm(last)} (${agoTxt(last)})` : 'No feeds logged yet';
+      }
+      const lv = nextLateVit(false), done = VIT_SLOTS.filter((sl) => { const x = slotStatusToday(sl.keys); return x && x.done && !x.skipped; }).length;
+      const vitLine = lv ? `<span class="pc-warn">Vitamins: ${escapeHTML(lv.slot.label)} was due ${hm(lv.due)}</span>` : `Vitamins ${done}/${VIT_SLOTS.length} today`;
+      const n = nudge && nudge.from === devPrefs.id && Date.now() - (nudge.at || 0) < 6 * 36e5 ? nudge : null;
+      const nLine = n ? `Your reminder ${hm(n.at)} · ${n.ackId === n.id ? `Mom: ${escapeHTML(n.ackWord || 'got it')} ✓` : n.seenId === n.id ? 'Seen on Mom’s phone' : 'Not seen yet (her app may be closed — text her)'}` : '';
+      card.innerHTML = `<div class="pc-top"><span class="pc-dot ${live ? 'on' : ''}"></span><div class="pc-main"><div class="pc-head">${head}</div><div class="pc-sub">${sub}</div><div class="pc-sub">${vitLine}</div>${nLine ? `<div class="pc-sub pc-n">${nLine}</div>` : ''}</div></div>
+        <div class="pc-btns"><button type="button" class="btn btn-sm btn-ink" onclick="openRemindMom()">🔔 Remind Mom</button><button type="button" class="btn btn-sm" onclick="textMom('feed')">💬 Text</button></div>`;
+    }
+    setInterval(() => { if (isDad() && remote && remote.s && remote.s.isRunning && document.visibilityState === 'visible') renderPartnerCard(); }, 1000);
+
+    /* ---- Settings: Family ---- */
+    function renderFamilySettings() {
+      const box = document.getElementById('familyBox'); if (!box) return;
+      const perm = 'Notification' in window ? Notification.permission : 'unsupported';
+      box.innerHTML = `
+        <div class="panel-title">👨‍👩‍👧 Whose phone is this?</div>
+        <label class="rv-opt"><input type="radio" name="famRole" value="mom" ${!isDad() ? 'checked' : ''} onchange="setFamily('role','mom')"> <span><strong>Mom’s phone</strong> — feeding timer, reminders, Raj</span></label>
+        <label class="rv-opt"><input type="radio" name="famRole" value="dad" ${isDad() ? 'checked' : ''} onchange="setFamily('role','dad')"> <span><strong>Partner’s phone (Dad)</strong> — watch Mom’s feed live, remind her, get alerts when something runs late</span></label>
+        ${isDad() ? `<div class="fam-dad">
+          <div class="fam-row"><label class="set-check"><input type="checkbox" ${devPrefs.feedLate ? 'checked' : ''} onchange="setFamily('feedLate', this.checked)">Alert me when a feed is late</label><span class="fam-late">by <input type="number" inputmode="numeric" min="5" max="120" step="5" class="input-box fam-num" aria-label="Minutes late for a feed" value="${devPrefs.feedGrace}" onchange="setFamily('feedGrace', this.value)"> min</span></div>
+          <div class="fam-row"><label class="set-check"><input type="checkbox" ${devPrefs.vitLate ? 'checked' : ''} onchange="setFamily('vitLate', this.checked)">Alert me when vitamins are late</label><span class="fam-late">by <input type="number" inputmode="numeric" min="5" max="240" step="5" class="input-box fam-num" aria-label="Minutes late for vitamins" value="${devPrefs.vitGrace}" onchange="setFamily('vitGrace', this.value)"> min</span></div>
+          <label class="pl-field"><span class="field-label">How should my phone alert me?</span><select class="input-box" onchange="setFamily('alertStyle', this.value)"><option value="alarm" ${devPrefs.alertStyle !== 'notify' ? 'selected' : ''}>Alarm — rings until I tap</option><option value="notify" ${devPrefs.alertStyle === 'notify' ? 'selected' : ''}>Notification — one buzz</option></select></label>
+          <label class="set-check"><input type="checkbox" ${devPrefs.ownReminders ? 'checked' : ''} onchange="setFamily('ownReminders', this.checked)">Also ring my phone at every feed time and vitamin time (not only when late)</label>
+          <label class="pl-field"><span class="field-label">Mom’s mobile number (for “Text”)</span><input type="tel" class="input-box" value="${escapeHTML(devPrefs.momPhone || '')}" placeholder="09xx xxx xxxx" onchange="setFamily('momPhone', this.value)"></label>
+          <label class="pl-field"><span class="field-label">My name on reminders</span><input type="text" class="input-box" maxlength="20" value="${escapeHTML(devPrefs.name || 'Dad')}" onchange="setFamily('name', this.value)"></label>
+          <div class="push-btns"><button type="button" class="btn btn-sm ${perm === 'granted' ? '' : 'btn-ink'}" onclick="allowPartnerNotifications()" ${perm === 'granted' || perm === 'unsupported' ? 'disabled' : ''}>${perm === 'granted' ? 'Notifications allowed ✓' : 'Allow notifications'}</button><button type="button" class="btn btn-sm" onclick="testPartnerAlert()">Test alert</button></div>
+          <p class="push-note">Alerts work while NurtureLog is open on this phone — it can be in the background, or on the charger with the screen dim. If the phone locks for a long time, Android may pause the app. These settings stay on this phone only.</p>
+        </div>` : `<p class="push-note">On Mom’s phone, reminders from Dad ring here with “On it ✓” so he knows you saw it.</p>`}`;
+    }
+    window.renderFamilySettings = renderFamilySettings;
+    window.setFamily = function (k, v) {
+      if (k === 'feedGrace' || k === 'vitGrace') v = Math.max(5, Math.min(240, Math.round(+v || DEV_DEFAULTS[k])));
+      if (k === 'name') v = String(v || '').trim().slice(0, 20) || 'Dad';
+      devPrefs[k] = v; saveDev();
+      if (k === 'role') { showToast(v === 'dad' ? 'This is now the partner’s phone' : 'This is now Mom’s phone'); if (v === 'dad' && activeAlarmType) window.stopActiveAlarm(true); }
+      renderFamilySettings(); renderPartnerCard();
+    };
+    window.testPartnerAlert = function () {
+      closeModal('settingsModal');
+      showPartnerAlert({ title: 'Test alert', sub: 'This is how a late feed or vitamin alert looks.', tag: 'test', loud: devPrefs.alertStyle !== 'notify', buttons: [['Dismiss', null, 'btn-ink']] });
+      notify('NurtureLog test', 'Notifications are working.', 'test');
+    };
+    setTimeout(() => { renderFamilySettings(); renderPartnerCard(); }, 0);
 
     function bootAppImmediately() {
       loadLocalFallbackState();
