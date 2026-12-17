@@ -1089,6 +1089,8 @@
     .pc-ctl .btn { flex: 1; padding: 10px 6px; font-weight: 700; }
     .pc-wait { flex: 1; text-align: center; font-size: .85rem; color: var(--text-secondary); padding: 10px 0; }
     .pc-btns { display: flex; gap: 8px; margin-top: 8px; }
+    .pc-watch { display: block; width: 100%; margin-top: 8px; padding: 8px 10px; border-radius: 12px; border: 1px dashed var(--border, rgba(0,0,0,.2)); background: transparent; color: var(--text-secondary); font-size: .82rem; font-weight: 600; text-align: center; cursor: pointer; }
+    .pc-watch.on { border-style: solid; border-color: #2fbf71; color: #1f8f53; background: rgba(47,191,113,.08); }
     .pc-btns .btn { flex: 1; }
     .rm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
     .rm-btn { padding: 14px 8px; font-weight: 600; }
@@ -7095,7 +7097,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.2';
+    const NL_VER = '3.2.1';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7574,7 +7576,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-17T22:26';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-17T22:46';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7606,7 +7608,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-17T22:26') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-17T22:46') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8096,6 +8098,67 @@
       renderFamilySettings();
     };
 
+    /* ---- Alarm watch: a quiet audio loop keeps the page awake in the background and with the screen locked,
+       so a late alert can ring like a real alarm (loud, looping until tapped). ---- */
+    function makeWav(seconds, fill) {
+      const rate = 22050, n = Math.floor(rate * seconds), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+      const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+      str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-32767, Math.min(32767, Math.round(fill(i / rate) * 32767))), true);
+      return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    }
+    let watchQuietUrl = null, watchAlarmUrl = null, watchAudio = null, watchOn = false, alarmRinging = false;
+    function watchUrls() {
+      if (!watchQuietUrl) watchQuietUrl = makeWav(2, (t) => Math.sin(t * 2 * Math.PI * 40) * 0.0008); // practically silent
+      if (!watchAlarmUrl) watchAlarmUrl = makeWav(1.6, (t) => {
+        const beep = [0, 0.22, 0.44].find((b) => t >= b && t < b + 0.16);
+        if (beep == null) return 0;
+        const f = beep === 0.44 ? 1320 : 988, e = Math.min(1, (t - beep) * 80, (beep + 0.16 - t) * 80);
+        return (Math.sin(t * 2 * Math.PI * f) > 0 ? 0.9 : -0.9) * e * 0.85;
+      });
+    }
+    function mediaInfo(title) {
+      try {
+        if (!('mediaSession' in navigator)) return;
+        navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'NurtureLog', album: 'Alarm watch', artwork: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] });
+        navigator.mediaSession.setActionHandler('pause', () => { if (alarmRinging) window.partnerAlertBtn(0); else window.toggleAlarmWatch(false); });
+        navigator.mediaSession.setActionHandler('stop', () => { if (alarmRinging) window.partnerAlertBtn(0); else window.toggleAlarmWatch(false); });
+      } catch (e) {}
+    }
+    async function playLoop(url, vol) {
+      if (!watchAudio) { watchAudio = new Audio(); watchAudio.loop = true; watchAudio.setAttribute('playsinline', ''); }
+      if (watchAudio.src !== url) watchAudio.src = url;
+      watchAudio.volume = vol;
+      await watchAudio.play();
+    }
+    window.toggleAlarmWatch = async function (on) {
+      on = on == null ? !watchOn : !!on;
+      devPrefs.watch = on; saveDev();
+      if (on) {
+        watchUrls();
+        try { await playLoop(watchQuietUrl, 1); watchOn = true; mediaInfo('Watching Mom’s feeds & vitamins'); showToast('Alarm watch on — your phone will ring for late feeds, even locked'); }
+        catch (e) { watchOn = false; showToast('Tap the screen once, then turn on Alarm watch again'); }
+      } else {
+        watchOn = false; if (watchAudio && !alarmRinging) { try { watchAudio.pause(); } catch (e) {} }
+        try { if ('mediaSession' in navigator) navigator.mediaSession.metadata = null; } catch (e) {}
+        showToast('Alarm watch off');
+      }
+      renderPartnerCard(); renderFamilySettings();
+    };
+    function ringLoud() {
+      watchUrls(); alarmRinging = true;
+      playLoop(watchAlarmUrl, 1).then(() => mediaInfo('🔔 NurtureLog alert — tap to stop')).catch(() => { alarmRinging = false; startContinuousAlarm('partner'); });
+    }
+    function stopRing() {
+      if (!alarmRinging) return;
+      alarmRinging = false;
+      if (watchOn) playLoop(watchQuietUrl, 1).then(() => mediaInfo('Watching Mom’s feeds & vitamins')).catch(() => {});
+      else if (watchAudio) { try { watchAudio.pause(); } catch (e) {} }
+    }
+    // after a reload the browser needs one tap before sound can play: resume the watch on the first tap
+    document.addEventListener('pointerdown', () => { if (isDad() && devPrefs.watch && !watchOn) window.toggleAlarmWatch(true); }, { capture: true });
+
     /* ---- the alert banner (Dad's late alerts, and Mom's reminder from Dad) ---- */
     let alertCtx = null;
     function showPartnerAlert(ctx) {
@@ -8104,10 +8167,10 @@
       document.getElementById('paSub').textContent = ctx.sub || '';
       document.getElementById('paActions').innerHTML = ctx.buttons.map((b, i) => `<button type="button" class="btn btn-sm ${b[2] || ''}" onclick="partnerAlertBtn(${i})">${b[0]}</button>`).join('');
       document.getElementById('partnerAlert').classList.remove('hidden');
-      if (ctx.loud) startContinuousAlarm('partner'); else { try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} try { playSingleAlarmPhrase('gentle'); } catch (e) {} }
-      if (document.visibilityState !== 'visible') notify(ctx.title, ctx.sub || '', ctx.tag);
+      if (ctx.loud && isDad()) ringLoud(); else if (ctx.loud) startContinuousAlarm('partner'); else { try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} try { playSingleAlarmPhrase('gentle'); } catch (e) {} }
+      notify(ctx.title, ctx.sub || '', ctx.tag);
     }
-    function hidePartnerAlert() { alertCtx = null; const el = document.getElementById('partnerAlert'); if (el) el.classList.add('hidden'); }
+    function hidePartnerAlert() { stopRing(); alertCtx = null; const el = document.getElementById('partnerAlert'); if (el) el.classList.add('hidden'); }
     window.partnerAlertBtn = function (i) { const c = alertCtx; if (activeAlarmType === 'partner') window.stopActiveAlarm(true); hidePartnerAlert(); if (c && c.buttons[i] && c.buttons[i][1]) c.buttons[i][1](); };
     { const _s = window.stopActiveAlarm; window.stopActiveAlarm = function (silent) { const wasPartner = activeAlarmType === 'partner'; const r = _s.apply(this, arguments); if (wasPartner && !silent) hidePartnerAlert(); return r; }; }
 
@@ -8244,7 +8307,7 @@
         }
       }
     }
-    window.checkPartner = checkPartner; window.__partnerReceive = (n) => receiveNudge(n); window.__partnerCmd = (c) => runRemoteCmd(c);
+    window.checkPartner = checkPartner; window.__partnerReceive = (n) => receiveNudge(n); window.__partnerCmd = (c) => runRemoteCmd(c); window.__watchState = () => [watchOn, alarmRinging, watchAudio && watchAudio.src === watchAlarmUrl, watchAudio && !watchAudio.paused];
     setInterval(checkPartner, 30000);
     setTimeout(checkPartner, 5000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(checkPartner, 800); });
@@ -8284,6 +8347,7 @@
       const nLine = n ? `Your reminder ${hm(n.at)} · ${n.ackId === n.id ? `Mom: ${escapeHTML(n.ackWord || 'got it')} ✓` : n.seenId === n.id ? 'Seen on Mom’s phone' : 'Not seen yet (her app may be closed — text her)'}` : '';
       const html = `<div class="pc-top"><span class="pc-dot ${live ? 'on' : ''}"></span><div class="pc-main"><div class="pc-head">${head}</div><div class="pc-sub">${sub}</div><div class="pc-sub">${vitLine}</div>${nLine ? `<div class="pc-sub pc-n">${nLine}</div>` : ''}</div></div>
         <div class="pc-ctl">${ctl}</div>
+        <button type="button" class="pc-watch ${watchOn ? 'on' : ''}" onclick="toggleAlarmWatch()">${watchOn ? '🔔 Alarm watch on — rings even when locked · Turn off' : devPrefs.watch ? '🔔 Tap to resume Alarm watch' : '🔔 Turn on Alarm watch (rings even when locked)'}</button>
         <div class="pc-btns"><button type="button" class="btn btn-sm btn-ink" onclick="openRemindMom()">🔔 Remind Mom</button><button type="button" class="btn btn-sm" onclick="textMom('feed')">💬 Text</button></div>`;
       const sig = html.replace(/\d+:\d\d(:\d\d)?/g, '#');
       if (card._sig === sig && document.getElementById('pcT')) return; // only numbers changed: the 1-second ticker updates them
@@ -8316,7 +8380,7 @@
           <label class="pl-field"><span class="field-label">Mom’s mobile number (for “Text”)</span><input type="tel" class="input-box" value="${escapeHTML(devPrefs.momPhone || '')}" placeholder="09xx xxx xxxx" onchange="setFamily('momPhone', this.value)"></label>
           <label class="pl-field"><span class="field-label">My name on reminders</span><input type="text" class="input-box" maxlength="20" value="${escapeHTML(devPrefs.name || 'Dad')}" onchange="setFamily('name', this.value)"></label>
           <div class="push-btns"><button type="button" class="btn btn-sm ${perm === 'granted' ? '' : 'btn-ink'}" onclick="allowPartnerNotifications()" ${perm === 'granted' || perm === 'unsupported' ? 'disabled' : ''}>${perm === 'granted' ? 'Notifications allowed ✓' : 'Allow notifications'}</button><button type="button" class="btn btn-sm" onclick="testPartnerAlert()">Test alert</button></div>
-          <p class="push-note">Alerts work while NurtureLog is open on this phone — it can be in the background, or on the charger with the screen dim. If the phone locks for a long time, Android may pause the app. These settings stay on this phone only.</p>
+          <p class="push-note"><strong>Alarm watch</strong> (button on your card) keeps NurtureLog running quietly, like a music app, so late alerts ring loudly even with the screen locked. It plays through the <em>media</em> volume — keep that up. Leave Chrome open in the background (don’t swipe it away), and turn off Battery Saver for Chrome if alerts stop. These settings stay on this phone only.</p>
         </div>` : `<p class="push-note">On Mom’s phone, reminders from Dad ring here with “On it ✓” so he knows you saw it.</p>`}`;
     }
     window.renderFamilySettings = renderFamilySettings;
