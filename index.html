@@ -1100,6 +1100,8 @@
     .fam-late { flex: none; font-size: .88rem; color: var(--text-secondary); white-space: nowrap; }
     .fam-dad input.fam-num { width: 72px !important; min-width: 72px; max-width: 72px; height: 38px; padding: 4px 8px; margin: 0 6px; display: inline-block; text-align: center; flex: none; }
     .partner-alert { z-index: 9999; }
+    .partner-alert .alarm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .partner-alert .alarm-actions .btn { width: 100%; justify-content: center; white-space: nowrap; }
 </style>
 </head>
 
@@ -7097,7 +7099,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.2.1';
+    const NL_VER = '3.2.2';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7576,7 +7578,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-17T22:46';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-17T22:51';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7608,7 +7610,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-17T22:46') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-17T22:51') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8278,11 +8280,18 @@
       if (activeSession && activeSession.isRunning) return true;
       return !!(remote && remote.s && remote.s.hasStarted && Date.now() - remote.at < 3 * 36e5);
     }
+    // snoozed alerts come back if the task still isn't done
+    const SNOOZE_ALERT_MIN = 10;
+    const again = (() => { try { return JSON.parse(localStorage.getItem('nurturelog_partner_again_v1')) || {}; } catch (e) { return {}; } })();
+    const saveAgain = () => { try { localStorage.setItem('nurturelog_partner_again_v1', JSON.stringify(again)); } catch (e) {} };
+    const due = (key) => !fired[key] || (again[key] && Date.now() >= again[key]);
+    function snoozeAlert(key, mins) { again[key] = Date.now() + mins * 60000; saveAgain(); showToast(`I’ll check again at ${hm(again[key])}`); }
     function lateAlert(key, title, sub, kind) {
-      fired[key] = Date.now(); saveFired();
+      fired[key] = Date.now(); saveFired(); delete again[key]; saveAgain();
       const loud = devPrefs.alertStyle !== 'notify';
       showPartnerAlert({ title, sub, tag: key, loud,
-        buttons: [['Dismiss', null], ['Text Mom', () => window.textMom(kind)], ['🔔 Remind Mom', () => window.sendNudge(kind), 'btn-ink']] });
+        buttons: [['Dismiss', null], [`Snooze ${SNOOZE_ALERT_MIN}m`, () => snoozeAlert(key, SNOOZE_ALERT_MIN)], ['Text Mom', () => window.textMom(kind)],
+          ['🔔 Remind Mom', () => { window.sendNudge(kind); snoozeAlert(key, SNOOZE_ALERT_MIN); }, 'btn-ink']] });
     }
     function checkPartner() {
       renderPartnerCard();
@@ -8291,8 +8300,8 @@
       if (devPrefs.feedLate && prefs.nextFeedEnabled) {
         const T = nextFeedState.targetTimestampMs, late = T ? now - T : -1;
         const fedSince = T && feeds.some((f) => feedStartMs(f) >= T - 45 * 60000);
-        if (T && late >= devPrefs.feedGrace * 60000 && late < 4 * 36e5 && !remoteFeeding() && !fedSince && !fired['feed|' + T]) {
-          lateAlert('feed|' + T, `Feed is ${Math.round(late / 60000)} min late`, `It was due at ${hm(T)} and hasn’t started yet.`, 'feed');
+        if (T && late >= devPrefs.feedGrace * 60000 && late < 4 * 36e5 && !remoteFeeding() && !fedSince && due('feed|' + T)) {
+          lateAlert('feed|' + T, `Feed is ${Math.round(late / 60000)} min late`, `It was due at ${hm(T)} and hasn’t started yet.${again['feed|' + T] ? ' (Still not started after your snooze.)' : ''}`, 'feed');
           return;
         }
       }
@@ -8300,7 +8309,7 @@
         for (const slot of VIT_SLOTS) {
           const st = slotStatusToday(slot.keys); if (!st || st.done) continue;
           const due = vitDue(slot), late = now - due, key = 'vit|' + getTodayISO() + '|' + slot.keys[0];
-          if (late >= devPrefs.vitGrace * 60000 && late < 4 * 36e5 && !fired[key]) {
+          if (late >= devPrefs.vitGrace * 60000 && late < 4 * 36e5 && due(key)) {
             lateAlert(key, `${slot.label} not taken yet`, `Due at ${hm(due)} — ${Math.round(late / 60000)} min ago.`, 'vit');
             return;
           }
