@@ -7139,7 +7139,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.3';
+    const NL_VER = '3.3.1';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7618,7 +7618,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-17T22:55';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-17T23:21';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7650,7 +7650,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-17T22:55') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-17T23:21') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8453,6 +8453,7 @@
     const HW = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
     const HBW = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584];
     const WINANSI = { '’': 146, '‘': 145, '“': 147, '”': 148, '•': 149, '–': 150, '—': 150, '…': 133, '·': 183, '°': 176, '×': 215, '½': 189 };
+    const WIN_CODES = new Set(Object.values(WINANSI));
     function pdfText(str) { // keep only what the built-in PDF font can show
       let out = '';
       for (const ch of String(str == null ? '' : str)) {
@@ -8460,6 +8461,7 @@
         if (WINANSI[ch]) out += String.fromCharCode(WINANSI[ch]);
         else if (c >= 32 && c < 127) out += ch;
         else if (c >= 160 && c < 256) out += ch;
+        else if (c >= 128 && c < 160 && WIN_CODES.has(c)) out += ch; // already converted (text that was wrapped first)
         else if (c === 8594) out += '->';
       }
       return out.replace(/\s+/g, ' ');
@@ -8535,7 +8537,9 @@
         const df = fs.filter((x) => x.s >= a && x.s < b);
         const dd = events.filter((e) => e.type === 'diaper' && e.ts >= a && e.ts < b);
         return { iso, feeds: df.length, L: df.reduce((m, x) => m + (x.f.leftDurationSec || 0), 0) / 60, R: df.reduce((m, x) => m + (x.f.rightDurationSec || 0), 0) / 60,
-          wet: dd.filter((e) => (e.data || {}).kind !== 'Dirty').length, dirty: dd.filter((e) => (e.data || {}).kind !== 'Wet').length, list: df };
+          wet: dd.filter((e) => (e.data || {}).kind !== 'Dirty').length, dirty: dd.filter((e) => (e.data || {}).kind !== 'Wet').length, diapers: dd.length, lastDiaper: dd.length ? Math.max(...dd.map((e) => e.ts)) : null, list: df,
+          sleepH: events.filter((e) => e.type === 'sleep' && e.endMs && e.endMs > a && e.ts < b).reduce((m, e) => m + (Math.min(b, e.endMs) - Math.max(a, e.ts)), 0) / 36e5,
+          bottleMl: events.filter((e) => e.type === 'bottle' && e.ts >= a && e.ts < b).reduce((m, e) => m + ((e.data || {}).ml || 0), 0) };
       });
       const gaps = []; for (let i = 1; i < fs.length; i++) gaps.push((fs[i].s - fs[i - 1].s) / 60000);
       const nightGaps = []; for (let i = 1; i < fs.length; i++) { const h = new Date(fs[i - 1].s).getHours(); if (h >= 18 || h < 6) nightGaps.push((fs[i].s - fs[i - 1].s) / 60000); }
@@ -8566,6 +8570,7 @@
       const wts = D.growth.filter((g) => (g.data || {}).weightKg);
       if (wts.length) { const last = wts[wts.length - 1], first = wts.find((g) => g.ts >= isoToMs(D.fromISO)) || wts[0]; const ch = last.data.weightKg - first.data.weightKg; out.push(`Latest weight ${last.data.weightKg} kg (${dShort(getTodayISO(new Date(last.ts)))})${wts.length > 1 && first !== last ? `, ${ch >= 0 ? '+' : ''}${Math.round(ch * 1000)} g since ${dShort(getTodayISO(new Date(first.ts)))}` : ''}.`); }
       if (D.bottles.length) out.push(`Bottles: ${D.bottles.length} given, ${Math.round(D.bottles.reduce((m, e) => m + ((e.data || {}).ml || 0), 0))} ml in total.`);
+      if (D.sleeps.length) out.push(`Baby’s logged sleep: about ${hrs(avg(D.per.map((p) => p.sleepH * 60)))} a day.`);
       const temps = D.health.filter((e) => /temp/i.test((e.data || {}).kind || ''));
       if (temps.length) out.push(`Temperatures logged: ${temps.map((e) => (e.data || {}).value).filter(Boolean).join(', ')}.`);
       return out;
@@ -8590,6 +8595,9 @@
       P.text(M + 56, y + 36, `${name}${prefs.babySex === 'girl' ? ' · girl' : prefs.babySex === 'boy' ? ' · boy' : ''}${profile.birthISO ? ` · born ${dLong(profile.birthISO)}` : ''}`, 10.5, { color: C.ink });
       let age = ''; try { if (profile.birthISO) { const dd = Math.round((isoToMs(toISO) - isoToMs(profile.birthISO)) / 864e5); age = `${Math.floor(dd / 7)} weeks ${dd % 7} days old on ${dShort(toISO)}`; } } catch (e) {}
       P.text(M + 56, y + 51, `${age ? age + ' · ' : ''}Period: ${dShort(fromISO)} – ${dShort(toISO)} (${D.days.length} days)`, 9.5, { color: C.soft });
+      { const g = D.growth.slice().reverse(), lw = g.find((x) => (x.data || {}).weightKg), ll = g.find((x) => (x.data || {}).lengthCm), lh = g.find((x) => (x.data || {}).headCm);
+        const parts = [lw && `weight ${lw.data.weightKg} kg`, ll && `length ${ll.data.lengthCm} cm`, lh && `head ${lh.data.headCm} cm`].filter(Boolean);
+        if (parts.length) P.text(M + W, y + 18, 'Latest: ' + parts.join(' · '), 8.5, { color: C.soft, align: 'right' }); }
       P.text(M + 56, y + 66, `Prepared for the pediatrician · made ${new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}`, 8.5, { color: C.soft });
       y += 104;
 
@@ -8635,7 +8643,7 @@
         D.per.forEach((p, i) => {
           let yy = y0; const x = x0 + i * step + (step - bw) / 2;
           series.forEach((k, j) => { const h = (p[k] || 0) / top * H; if (h > 0.3) { P.fill(colors[j]).rect(x, yy - h, bw, h); yy -= h; } });
-          if (totals[i] && n <= 16) P.text(x + bw / 2, yy - 3, unit === 'min' ? String(Math.round(totals[i])) : String(totals[i]), 7, { color: C.ink, align: 'center' });
+          if (totals[i] && n <= 16) P.text(x + bw / 2, yy - 3, unit === 'h' ? totals[i].toFixed(1) : String(Math.round(totals[i])), 7, { color: C.ink, align: 'center' });
           if (n <= 16 || i % Math.ceil(n / 12) === 0) P.text(x + bw / 2, y0 + 10, dShort(p.iso), 6.5, { color: C.soft, align: 'center' });
         });
         if (labels) { let lx = M + W; labels.slice().reverse().forEach((l, j) => { const c = colors[labels.length - 1 - j]; const w = P.text(lx, y - 9, l, 8, { color: C.soft, align: 'right' }); P.fill(c).rect(lx - w - 11, y - 16, 8, 8); lx -= w + 24; }); }
@@ -8665,7 +8673,42 @@
       barChart('Minutes at the breast per day', 'left and right', ['L', 'R'], [C.rose, C.indigo], ['Left', 'Right'], 'min');
 
       /* diapers */
-      if (D.diapers.length) barChart('Diapers per day', `${D.diapers.length} logged`, ['wet', 'dirty'], [C.sky, C.amber], ['Wet', 'Dirty'], 'n');
+      /* diapers: chart, daily table, notes */
+      if (D.diapers.length) {
+        barChart('Diapers per day', null, ['wet', 'dirty'], [C.sky, C.amber], ['Wet', 'Dirty'], 'n');
+        const wetDays = D.per.filter((p) => isoToMs(addDays(p.iso, 1)) <= Date.now());
+        const mixed = D.diapers.filter((e) => (e.data || {}).kind === 'Mixed').length;
+        const facts = [`${D.diapers.length} changes logged`, `${D.diapers.filter((e) => (e.data || {}).kind === 'Wet').length} wet only`, `${D.diapers.filter((e) => (e.data || {}).kind === 'Dirty').length} dirty only`, `${mixed} wet + dirty`];
+        const low = wetDays.filter((p) => p.diapers && p.wet < 6).length;
+        need(16); P.text(M, y + 8, facts.join('   ·   ') + (wetDays.length ? `   ·   days with fewer than 6 wet: ${low} of ${wetDays.length}` : ''), 8.5, { color: C.soft }); y += 18;
+        // daily table
+        const cols = [['Day', 0], ['Wet', 110], ['Dirty', 160], ['Total', 215], ['Last change', 270], ['Feeds', 360], ['Gap since last dirty', 410]];
+        need(34); P.fill(C.band).rect(M, y, W, 15); cols.forEach(([t, x]) => P.text(M + 6 + x, y + 10.5, t, 7.5, { bold: true, color: C.soft })); y += 16;
+        let lastDirty = null;
+        const dirtyAll = events.filter((e) => e.type === 'diaper' && (e.data || {}).kind !== 'Wet').map((e) => e.ts).sort((a, b) => a - b);
+        D.per.forEach((p, i) => {
+          if (need(13)) { P.fill(C.band).rect(M, y, W, 15); cols.forEach(([t, x]) => P.text(M + 6 + x, y + 10.5, t, 7.5, { bold: true, color: C.soft })); y += 16; }
+          if (i % 2) P.fill('#fbfaf8').rect(M, y, W, 12.5);
+          const endOfDay = isoToMs(addDays(p.iso, 1)); lastDirty = dirtyAll.filter((t) => t < endOfDay).pop() || null;
+          const gap = lastDirty ? Math.min(Date.now(), endOfDay) - lastDirty : null;
+          [dLong(p.iso).replace(/, \d{4}$/, ''), String(p.wet), String(p.dirty), String(p.diapers), p.lastDiaper ? clk(p.lastDiaper) : '—', String(p.feeds), gap != null ? (gap / 36e5 >= 24 ? `${Math.floor(gap / 864e5)}d ${Math.round(gap % 864e5 / 36e5)}h` : hrs(gap / 60000)) : '—']
+            .forEach((c, j) => P.text(M + 6 + cols[j][1], y + 9, c, 8, { bold: j === 0 }));
+          y += 12.5;
+        });
+        y += 8;
+        const dnotes = D.diapers.filter((e) => e.note && e.note.trim());
+        if (dnotes.length) {
+          need(20); P.text(M, y + 9, 'Diaper notes', 9, { bold: true }); y += 14;
+          dnotes.forEach((e) => { const ls = P.wrap(e.note, 8.5, W - 150); need(ls.length * 11 + 3); P.text(M, y + 8, `${dShort(getTodayISO(new Date(e.ts)))} ${clk(e.ts)} · ${(e.data || {}).kind || ''}`, 8, { color: C.soft }); ls.forEach((l, j) => P.text(M + 150, y + 8 + j * 11, l, 8.5)); y += ls.length * 11 + 3; });
+          y += 6;
+        }
+      } else {
+        heading('Diapers'); P.text(M, y + 6, 'No diapers were logged in this period.', 9, { color: C.soft }); y += 20;
+      }
+
+      /* baby sleep and bottles per day */
+      if (D.sleeps.length) barChart('Baby’s sleep per day (logged)', `${hrs(avg(D.per.map((p) => p.sleepH * 60)))} a day on average`, ['sleepH'], [C.indigo], null, 'h');
+      if (D.bottles.length) barChart('Bottle milk per day', `${D.bottles.length} bottles · ${[...new Set(D.bottles.map((e) => (e.data || {}).kind || 'Breast milk'))].join(', ')}`, ['bottleMl'], [C.mint], null, 'ml');
 
       /* growth */
       if (D.growth.length) {
@@ -8685,15 +8728,26 @@
       }
 
       /* other care */
+      /* health log: temperatures, medicines, vaccines, doctor visits, baths */
+      {
+        heading('Health log', D.health.length ? `${D.health.length} entr${D.health.length === 1 ? 'y' : 'ies'}` : null);
+        if (!D.health.length) { P.text(M, y + 6, 'Nothing logged in this period (temperature, medicine, vaccination, doctor visit).', 9, { color: C.soft }); y += 20; }
+        else {
+          const cols = [['When', 0], ['Type', 110], ['Value', 210], ['Note', 300]];
+          P.fill(C.band).rect(M, y, W, 15); cols.forEach(([t, x]) => P.text(M + 6 + x, y + 10.5, t, 7.5, { bold: true, color: C.soft })); y += 16;
+          D.health.forEach((e) => { const d = e.data || {}, ls = P.wrap(e.note || '', 8, W - 306); const rh = Math.max(12.5, ls.length * 10 + 3); need(rh);
+            P.text(M + 6, y + 9, `${dShort(getTodayISO(new Date(e.ts)))} ${clk(e.ts)}`, 8); P.text(M + 116, y + 9, d.kind || 'Health', 8, { bold: true }); P.text(M + 216, y + 9, d.value || '', 8); ls.forEach((l, j) => P.text(M + 306, y + 9 + j * 10, l, 8, { color: C.soft })); y += rh; });
+          y += 8;
+        }
+      }
       const other = [];
       if (D.bottles.length) other.push(['Bottles', `${D.bottles.length} given · ${Math.round(D.bottles.reduce((m, e) => m + ((e.data || {}).ml || 0), 0))} ml total · ${[...new Set(D.bottles.map((e) => (e.data || {}).kind || 'Breast milk'))].join(', ')}`]);
       if (D.pumps.length) other.push(['Pumping', `${D.pumps.length} sessions · ${Math.round(D.pumps.reduce((m, e) => m + ((e.data || {}).leftMl || 0) + ((e.data || {}).rightMl || 0), 0))} ml total`]);
       if (D.sleeps.length) { const ms = D.sleeps.filter((e) => e.endMs).reduce((m, e) => m + (e.endMs - e.ts), 0); other.push(['Baby sleep (logged)', `${D.sleeps.length} naps/sleeps · ${hrs(ms / 60000)} in total`]); }
       if (opts.vit && (D.vit.taken || D.vit.skipped)) other.push(["Mom's supplements", `${D.vit.taken} doses taken, ${D.vit.skipped} skipped (breastfeeding vitamins)`]);
-      D.health.forEach((e) => other.push([`${(e.data || {}).kind || 'Health'} · ${dShort(getTodayISO(new Date(e.ts)))} ${clk(e.ts)}`, `${(e.data || {}).value || ''}${e.note ? ' — ' + e.note : ''}` || '—']));
       D.notes.forEach((e) => other.push([`Milestone · ${dShort(getTodayISO(new Date(e.ts)))}`, (e.data || {}).text || e.note || '']));
       if (other.length) {
-        heading('Other care & notes');
+        heading('Other care & milestones');
         other.forEach(([k, v]) => { const ls = P.wrap(v, 9, W - 150); need(ls.length * 12 + 4); P.text(M, y + 9, k, 8.5, { bold: true }); ls.forEach((l, i) => P.text(M + 150, y + 9 + i * 12, l, 9)); y += ls.length * 12 + 5; });
         y += 8;
       }
