@@ -2407,7 +2407,7 @@
           cloudConfigInUse = config;
           firebaseAppInstance = sdk.initializeApp(config);
           auth = sdk.getAuth(firebaseAppInstance);
-          db = sdk.getFirestore(firebaseAppInstance);
+          try { db = sdk.initializeFirestore(firebaseAppInstance, { localCache: sdk.persistentLocalCache({ tabManager: sdk.persistentMultipleTabManager() }) }); } catch (e) { db = sdk.getFirestore(firebaseAppInstance); }
           sdk.onAuthStateChanged(auth, (user) => {
             const changed = (user ? user.uid : null) !== (currentUser ? currentUser.uid : null);
             currentUser = user || null;
@@ -7010,7 +7010,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '2.9.2';
+    const NL_VER = '3.0';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7489,7 +7489,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-15T19:48';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-17T10:13';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7521,7 +7521,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-15T19:48') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-17T10:13') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -7548,6 +7548,20 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(maybeAutoCheck, 2000); });
     setTimeout(() => renderVersionBox('idle'), 0);
     window.renderVersionBox = renderVersionBox;
+
+    /* ---- Offline: keep a copy of the app on this phone ---- */
+    (function () {
+      try {
+        if ('serviceWorker' in navigator && ((location.protocol === 'https:' && /github\.io$/.test(location.hostname)) || location.hostname === 'localhost')) {
+          navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Offline copy:', e));
+        }
+      } catch (e) {}
+      const note = () => {
+        if (navigator.onLine) { showToast('Back online — syncing'); try { if (typeof initFirebasePersistence === 'function' && !currentUser) initFirebasePersistence(true); } catch (e) {} }
+        else showToast('Offline — keep logging. Everything saves on this phone and syncs when you’re back online.');
+      };
+      window.addEventListener('online', note); window.addEventListener('offline', note);
+    })();
 
     /* ---- Mini games on the breastfeeding screen: Baby Hop (runner) and Cloud Float (flappy-style) ----
        One thumb: tap anywhere. Every game is saved (date, score, which feed and side) and shown in the Log tab. */
