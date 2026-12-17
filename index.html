@@ -1056,6 +1056,9 @@
     .game-log { margin-bottom: 14px; padding: 14px 16px; border-radius: 20px; }
     .gl-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .gl-head h3 { margin: 0; font-size: 1rem; }
+    .gl-head h3 { flex: 1; }
+    .gl-play { flex: none; padding: 6px 14px; border-radius: 999px; font-weight: 700; }
+    .hdr-game span { font-size: 1.05rem; line-height: 1; }
     .gl-stk { font-size: .95rem; letter-spacing: 1px; } .gl-stk small { font-size: .72rem; color: var(--text-muted); letter-spacing: 0; }
     .gl-empty { font-size: .85rem; color: var(--text-secondary); margin: 8px 0 0; }
     .gl-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 6px; }
@@ -1131,6 +1134,7 @@
         <button id="cloudStatusBtn" type="button" class="btn btn-ghost btn-sm" onclick="openSyncModal()" title="Storage, sync &amp; backup">
           <span id="cloudStatusDot" class="sync-dot offline"></span><span id="cloudStatusText">On this device</span>
         </button>
+        <button id="hdrGameBtn" type="button" class="btn btn-ghost btn-sm hdr-icon hdr-game" onclick="openGame()" aria-label="Play a mini game" title="Mini games"><span aria-hidden="true">🎮</span></button>
         <button id="voiceControlBtn" type="button" class="btn btn-ghost btn-sm vb-mic hdr-icon" onclick="toggleVoiceRecognition()" aria-label="Voice control"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><span id="voiceControlLabel">Voice: Off</span></button>
         <button id="settingsBtn" type="button" class="btn btn-ghost btn-sm" onclick="openSettings()" aria-label="Settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg><span class="hide-sm">Settings</span><span id="settingsUpdDot" class="upd-dot hidden" aria-label="Update available"></span></button>
       </div>
@@ -7010,7 +7014,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.0';
+    const NL_VER = '3.0.1';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7489,7 +7493,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-17T10:13';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-17T16:07';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7521,7 +7525,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-17T10:13') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-17T16:07') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -7643,8 +7647,8 @@
       document.getElementById('gScore').textContent = ''; document.getElementById('gBest').textContent = '';
       document.getElementById('gPauseBtn').classList.add('hidden');
       panel(`<div class="g-card">
-        <div class="g-title">Play while you feed</div>
-        <p class="g-sub">One thumb: tap anywhere. The feed timer keeps running.</p>
+        <div class="g-title">${activeSession && activeSession.hasStarted ? 'Play while you feed' : 'Mini games'}</div>
+        <p class="g-sub">One thumb: tap anywhere.${activeSession && activeSession.hasStarted ? ' The feed timer keeps running.' : ''}</p>
         <button type="button" class="g-mode" onclick="startGame('hop')"><span class="g-mi">🧸</span><span><strong>Baby Hop</strong><small>Tap to hop over toys · grab the 🍼</small></span><span class="g-mb">Best ${g.best.hop || 0}</span></button>
         <button type="button" class="g-mode" onclick="startGame('float')"><span class="g-mi">☁️</span><span><strong>Cloud Float</strong><small>Tap to float up · fly through the gaps</small></span><span class="g-mb">Best ${g.best.float || 0}</span></button>
         <button type="button" class="g-link" onclick="showStickers()">🏅 Stickers ${got}/${GAME_STICKERS.length}${g.hat ? ` · wearing the ${HAT_NAMES[g.hat].toLowerCase()}` : ''}</button>
@@ -7922,7 +7926,7 @@
     /* ---- Log tab: Mini games card ---- */
     const clockMin = (s) => { const m = String(s || '').match(/(\d{1,2}):(\d{2})\s*([AP]M)?/i); if (!m) return null; let h = +m[1] % 12; if (m[3] && /p/i.test(m[3])) h += 12; if (!m[3]) h = +m[1]; return h * 60 + +m[2]; };
     function feedLabel(r) {
-      if (!r.feed) return 'Not during a feed';
+      if (!r.feed) return 'Between feeds';
       const side = r.feed.side ? (r.feed.side[0].toUpperCase() + r.feed.side.slice(1)) : '';
       const day = (feeds || []).filter((f) => f.dateISO === r.feed.dateISO).sort((a, b) => (clockMin(a.startTime) ?? 0) - (clockMin(b.startTime) ?? 0));
       const idx = day.findIndex((f) => f.startTime === r.feed.start);
@@ -7937,10 +7941,10 @@
       const logPanel = document.querySelector('[data-panel="log"]'); if (!logPanel) return;
       if (!host) { host = document.createElement('section'); host.id = 'gameLogCard'; host.className = 'surface game-log'; logPanel.insertBefore(host, logPanel.querySelector('.log-card')); }
       const g = gameData();
-      if (!g.plays) { host.innerHTML = `<div class="gl-head"><h3>🎮 Mini games</h3></div><p class="gl-empty">Tap 🎮 on the breastfeeding screen to play Baby Hop or Cloud Float with one thumb. Scores show up here with the feed they were played in.</p>`; return; }
+      if (!g.plays) { host.innerHTML = `<div class="gl-head"><h3>🎮 Mini games</h3><button type="button" class="btn btn-sm gl-play" onclick="openGame()">▶ Play</button></div><p class="gl-empty">Play Baby Hop or Cloud Float with one thumb, any time. Scores show up here, with the feed if you played during one.</p>`; return; }
       const got = GAME_STICKERS.filter((s) => g.stickers[s.id]);
       const rows = g.log.slice(0, gameLogAll ? 60 : 8);
-      host.innerHTML = `<div class="gl-head"><h3>🎮 Mini games</h3><span class="gl-stk" title="${got.map((s) => s.name).join(', ')}">${got.map((s) => s.ico).join('') || '—'} <small>${got.length}/${GAME_STICKERS.length}</small></span></div>
+      host.innerHTML = `<div class="gl-head"><h3>🎮 Mini games</h3><span class="gl-stk" title="${got.map((s) => s.name).join(', ')}">${got.map((s) => s.ico).join('') || '—'} <small>${got.length}/${GAME_STICKERS.length}</small></span><button type="button" class="btn btn-sm gl-play" onclick="openGame()">▶ Play</button></div>
         <div class="gl-stats"><div><small>Best Hop</small><strong>${g.best.hop || 0}</strong></div><div><small>Best Float</small><strong>${g.best.float || 0}</strong></div><div><small>Games</small><strong>${g.plays}</strong></div><div><small>🍼 collected</small><strong>${g.bottles || 0}</strong></div></div>
         <div class="gl-list">${rows.map((r) => `<div class="gl-row"><div><b>${dayWord(r.at)} · ${new Date(r.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</b><small>${escapeHTML(feedLabel(r))}</small></div><div class="gl-sc">${r.mode === 'hop' ? '🧸' : '☁️'} ${r.score}${r.best ? ' 🏆' : ''}</div></div>`).join('')}</div>
         ${g.log.length > 8 ? `<button type="button" class="g-link" onclick="toggleGameLogAll()">${gameLogAll ? 'Show fewer' : `Show all ${Math.min(60, g.log.length)}`}</button>` : ''}`;
