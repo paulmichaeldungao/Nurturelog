@@ -1075,9 +1075,10 @@
     .nm-game canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   
     /* ---- Family / partner ---- */
-    .partner-card { margin: 8px 12px 0; padding: 12px 14px; border-radius: 18px; background: var(--surface, #fff); border: 1px solid var(--border, rgba(0,0,0,.08)); box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+    .partner-card { margin: 8px 12px 0; padding: 12px 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-sm); color: var(--text); }
     .partner-card .pc-top { display: flex; gap: 10px; align-items: flex-start; }
     .pc-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--text-secondary, #888); margin-top: 6px; flex: none; opacity: .5; }
+    body.night-mode .pc-watch.on { color: #6fd6a0; }
     .pc-dot.on { background: #2fbf71; opacity: 1; box-shadow: 0 0 0 4px rgba(47,191,113,.2); }
     .pc-main { flex: 1; min-width: 0; }
     .pc-head { font-weight: 700; font-size: 1rem; }
@@ -1089,7 +1090,7 @@
     .pc-ctl .btn { flex: 1; padding: 10px 6px; font-weight: 700; }
     .pc-wait { flex: 1; text-align: center; font-size: .85rem; color: var(--text-secondary); padding: 10px 0; }
     .pc-btns { display: flex; gap: 8px; margin-top: 8px; }
-    .pc-watch { display: block; width: 100%; margin-top: 8px; padding: 8px 10px; border-radius: 12px; border: 1px dashed var(--border, rgba(0,0,0,.2)); background: transparent; color: var(--text-secondary); font-size: .82rem; font-weight: 600; text-align: center; cursor: pointer; }
+    .pc-watch { display: block; width: 100%; margin-top: 8px; padding: 8px 10px; border-radius: 12px; border: 1px dashed var(--border-strong); background: transparent; color: var(--text-secondary); font-size: .82rem; font-weight: 600; text-align: center; cursor: pointer; }
     .pc-watch.on { border-style: solid; border-color: #2fbf71; color: #1f8f53; background: rgba(47,191,113,.08); }
     .pc-btns .btn { flex: 1; }
     .rm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
@@ -1104,13 +1105,13 @@
     .partner-alert .alarm-actions .btn { width: 100%; justify-content: center; white-space: nowrap; }
 
     /* ---- pediatrician report ---- */
-    .rep-open { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 12px; border-radius: 16px; border: 1px solid var(--border, rgba(0,0,0,.08)); background: var(--surface, #fff); color: inherit; cursor: pointer; font: inherit; }
-    .rep-open .rep-ico { font-size: 1.5rem; }
-    .rep-open span:nth-child(2) { flex: 1; display: flex; flex-direction: column; }
-    .rep-open small { color: var(--text-secondary); font-size: .8rem; }
+    .rep-row { display: flex; justify-content: flex-end; margin: 0 2px 8px; }
+    .rep-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--card); color: var(--text-secondary); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; box-shadow: var(--shadow-sm); }
+    .rep-btn .i { width: 15px; height: 15px; }
+    .rep-btn:active { background: var(--card-subtle); }
     .rep-ranges { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
-    .rep-chip { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border, rgba(0,0,0,.15)); background: transparent; color: inherit; font: inherit; font-size: .85rem; cursor: pointer; }
-    .rep-chip.on { background: var(--ink, #4b4f7a); color: #fff; border-color: transparent; }
+    .rep-chip { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--card-subtle); color: var(--text); font: inherit; font-size: .85rem; cursor: pointer; }
+    .rep-chip.on { background: var(--ink); color: var(--ink-text); border-color: transparent; }
     .rep-custom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .rep-period { font-size: .85rem; color: var(--text-secondary); margin: 6px 0; }
     .rep-summary { margin: 0 0 10px; padding-left: 18px; font-size: .88rem; display: grid; gap: 4px; }
@@ -1468,7 +1469,7 @@
 
     <div class="tab-panel hidden" data-panel="log">
     <!-- LOG -->
-    <button type="button" class="rep-open" onclick="openReport()"><span class="rep-ico" aria-hidden="true">📄</span><span><strong>Report for the pediatrician</strong><small>PDF with charts and a summary · share or download</small></span><span aria-hidden="true">›</span></button>
+    <div class="rep-row"><button type="button" class="rep-btn" onclick="openReport()" aria-label="Export a PDF report for the pediatrician"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>Export PDF</span></button></div>
     <section class="log-card surface" aria-label="Feeding log">
       <div class="log-topbar">
         <div>
@@ -1696,7 +1697,7 @@
         <button type="button" class="rep-chip" data-r="7" onclick="setRepRange('7')">Last 7 days</button>
         <button type="button" class="rep-chip" data-r="14" onclick="setRepRange('14')">14 days</button>
         <button type="button" class="rep-chip" data-r="30" onclick="setRepRange('30')">30 days</button>
-        <button type="button" class="rep-chip" data-r="all" onclick="setRepRange('all')">Since birth</button>
+        <button type="button" class="rep-chip" data-r="all" onclick="setRepRange('all')">Everything</button>
         <button type="button" class="rep-chip" data-r="custom" onclick="setRepRange('custom')">Pick dates</button>
       </div>
       <div id="repCustom" class="rep-custom hidden">
@@ -2432,9 +2433,11 @@
       return { toPush, toDelete };
     }
 
+    var sessionHeardCloud = false, sessionWriteWaiting = false;
     function stopCloudListeners() {
       [unsubFeeds, unsubEvents, unsubMeds, unsubSession, unsubPrefs].forEach((u) => { if (u) { try { u(); } catch (e) {} } });
       unsubFeeds = unsubEvents = unsubMeds = unsubSession = unsubPrefs = null;
+      sessionHeardCloud = false;
     }
 
     function startCloudListeners(config) {
@@ -2470,7 +2473,7 @@
       }, onErr);
 
       unsubSession = fbMods.onSnapshot(userDoc('session', 'current'), (snap) => {
-        if (!snap.exists()) { isInitialSessionLoad = false; return; }
+        if (!snap.exists()) { isInitialSessionLoad = false; if (!sessionHeardCloud) { sessionHeardCloud = true; if (sessionWriteWaiting) { sessionWriteWaiting = false; setTimeout(() => persistSessionToCloud(true), 300); } } return; }
         const data = snap.data();
         const newer = (data.updatedAt || 0) > lastSessionCloudWriteMs + 1500;
         if (newer && window.onRemoteSession) window.onRemoteSession(data);
@@ -2489,6 +2492,7 @@
         isInitialSessionLoad = false;
         saveLocalFallbackState();
         renderAll();
+        if (!sessionHeardCloud) { sessionHeardCloud = true; if (sessionWriteWaiting) { sessionWriteWaiting = false; setTimeout(() => persistSessionToCloud(true), 300); } }
       }, onErr);
       if (window.partnerListen) window.partnerListen();
 
@@ -2548,6 +2552,8 @@
     async function persistSessionToCloud(force = false) {
       saveLocalFallbackState();
       if (!cloudReady()) return;
+      // a phone that just opened (e.g. from the Mi Band Shortcut) may hold an old paused feed — never send it before the cloud's copy arrives
+      if (!sessionHeardCloud) { sessionWriteWaiting = sessionWriteWaiting || force; return; }
       const now = Date.now();
       if (!force && now - lastSessionCloudWriteMs < 5000) return;
       lastSessionCloudWriteMs = now;
@@ -4188,9 +4194,17 @@
     }
     const fromLocalInput = (v) => { const t = v ? new Date(v).getTime() : NaN; return isNaN(t) ? null : t; };
 
+    // the feed's real start: the date and start time shown in the Log (pauses and hand-typed entries made the old estimate drift)
     function feedStartMs(f) {
+      if (!f) return 0;
       if (f.startMs) return f.startMs;
-      return (f.createdAt || 0) - ((f.leftDurationSec || 0) + (f.rightDurationSec || 0)) * 1000;
+      if (f.__sm && f.__sk === f.dateISO + '|' + f.startTime + '|' + f.createdAt) return f.__sm;
+      let t = null;
+      try { if (f.dateISO && f.startTime && typeof parseEntryTimestamp === 'function') t = parseEntryTimestamp(f.dateISO, f.startTime); } catch (e) {}
+      const est = (f.createdAt || 0) - ((f.leftDurationSec || 0) + (f.rightDurationSec || 0)) * 1000;
+      if (t == null || (f.createdAt && t > f.createdAt + 36e5) || (f.createdAt && f.createdAt - t > 20 * 36e5)) t = est; // keep the old estimate if the typed time can't be right
+      try { Object.defineProperty(f, '__sm', { value: t, writable: true, configurable: true, enumerable: false }); Object.defineProperty(f, '__sk', { value: f.dateISO + '|' + f.startTime + '|' + f.createdAt, writable: true, configurable: true, enumerable: false }); } catch (e) {}
+      return t;
     }
 
     function describeEvent(e) {
@@ -7139,7 +7153,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.3.1';
+    const NL_VER = '3.3.2';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7618,7 +7632,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-17T23:21';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-18T02:09';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7650,7 +7664,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-17T23:21') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-18T02:09') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8546,7 +8560,7 @@
       const totL = fs.reduce((m, x) => m + (x.f.leftDurationSec || 0), 0), totR = fs.reduce((m, x) => m + (x.f.rightDurationSec || 0), 0);
       const growthAll = events.filter((e) => e.type === 'growth' && e.ts < t1).sort((a, b) => a.ts - b.ts);
       const vitEv = events.filter((e) => e.type === 'med' && e.ts >= t0 && e.ts < t1);
-      const fullDays = per.filter((p) => isoToMs(addDays(p.iso, 1)) <= Date.now()).length || per.length;
+      const fullDays = per.length; // averages are over the days shown in the report
       return { fromISO, toISO, days, per, fs, gaps, nightGaps, totL, totR, fullDays,
         diapers: ev('diaper'), bottles: ev('bottle'), sleeps: ev('sleep'), pumps: ev('pump'), health: ev('health'), notes: ev('note'),
         growth: growthAll, growthIn: growthAll.filter((e) => e.ts >= t0), vit: { taken: vitEv.filter((e) => !(e.data || {}).skipped).length, skipped: vitEv.filter((e) => (e.data || {}).skipped).length } };
@@ -8790,21 +8804,29 @@
 
     /* ---- the Report sheet in the Log tab ---- */
     let repRange = '7';
+    // the first day this app was really used (first feed, or first diaper/bottle/sleep/pump log) — reports never start before it
+    function firstUseISO() {
+      const ts = feeds.map(feedStartMs).filter(Boolean).concat(events.filter((e) => ['diaper', 'bottle', 'sleep', 'pump'].includes(e.type)).map((e) => e.ts));
+      return ts.length ? getTodayISO(new Date(Math.min(...ts))) : getTodayISO();
+    }
     function repDates() {
-      const today = getTodayISO();
+      const today = getTodayISO(), first = firstUseISO();
+      let a, b;
       if (repRange === 'custom') {
-        let a = document.getElementById('repFrom').value || addDays(today, -6), b = document.getElementById('repTo').value || today;
-        if (a > b) [a, b] = [b, a]; return [a, b];
-      }
-      if (repRange === 'all') {
-        const first = feeds.length ? getTodayISO(new Date(Math.min(...feeds.map(feedStartMs)))) : today;
-        return [profile && profile.birthISO && profile.birthISO < first ? profile.birthISO : first, today];
-      }
-      return [addDays(today, -(+repRange - 1)), today];
+        a = document.getElementById('repFrom').value || addDays(today, -6); b = document.getElementById('repTo').value || today;
+        if (a > b) [a, b] = [b, a];
+      } else if (repRange === 'all') { a = first; b = today; }
+      else { a = addDays(today, -(+repRange - 1)); b = today; }
+      repDates.clipped = a < first && repRange !== 'all';
+      if (a < first) a = first;
+      if (b > today) b = today;
+      if (b < a) b = a;
+      return [a, b];
     }
     function repPreview() {
       const [a, b] = repDates(), D = reportData(a, b);
-      document.getElementById('repPeriod').textContent = `${dLong(a)} – ${dLong(b)} · ${D.days.length} days · ${D.fs.length} feed${D.fs.length === 1 ? '' : 's'}${D.diapers.length ? ` · ${D.diapers.length} diaper${D.diapers.length === 1 ? '' : 's'}` : ''}${D.growth.length ? ` · ${D.growth.length} growth entr${D.growth.length === 1 ? 'y' : 'ies'}` : ''}`;
+      document.getElementById('repPeriod').textContent = `${dLong(a)} – ${dLong(b)} · ${D.days.length} day${D.days.length === 1 ? '' : 's'} · ${D.fs.length} feed${D.fs.length === 1 ? '' : 's'}${D.diapers.length ? ` · ${D.diapers.length} diaper${D.diapers.length === 1 ? '' : 's'}` : ''}${D.growth.length ? ` · ${D.growth.length} growth entr${D.growth.length === 1 ? 'y' : 'ies'}` : ''}`;
+      if (repDates.clipped) document.getElementById('repPeriod').textContent += ` · starts ${dShort(a)}, the first day logged in NurtureLog`;
       document.getElementById('repSummary').innerHTML = summaryLines(D).map((l) => `<li>${escapeHTML(l)}</li>`).join('');
       document.querySelectorAll('#repRanges .rep-chip').forEach((c) => c.classList.toggle('on', c.dataset.r === repRange));
       document.getElementById('repCustom').classList.toggle('hidden', repRange !== 'custom');
