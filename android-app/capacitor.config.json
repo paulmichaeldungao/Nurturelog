@@ -1,0 +1,17 @@
+{
+  "appId": "com.paulmichaeldungao.nurturelog",
+  "appName": "NurtureLog",
+  "webDir": "www",
+  "server": {
+    "url": "https://paulmichaeldungao.github.io/Nurturelog/",
+    "androidScheme": "https"
+  },
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_nurture",
+      "iconColor": "#a9b8e8",
+      "sound": "nurture_alarm.wav"
+    }
+  }
+}

@@ -1,0 +1,90 @@
+name: NurtureLog Android app
+
+# Builds the NurtureLog Android app (the web app + real phone alarms) and puts NurtureLog.apk on the
+# "android-app" release, so it can be downloaded straight to the phone.
+on:
+  push:
+    branches: [main]
+    paths: ['android-app/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-app
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # the same signing key every time, so updates install over the old app
+      - name: Restore signing key
+        id: key
+        uses: actions/cache@v4
+        with:
+          path: android-app/nurturelog.jks
+          key: nurturelog-signing-key-v1
+
+      - name: Make signing key (first build only)
+        if: steps.key.outputs.cache-hit != 'true'
+        working-directory: android-app
+        run: |
+          if [ -n "${{ secrets.NL_KEYSTORE_B64 }}" ]; then
+            echo "${{ secrets.NL_KEYSTORE_B64 }}" | base64 -d > nurturelog.jks
+          else
+            keytool -genkeypair -v -keystore nurturelog.jks -alias nurturelog -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass nurturelog -keypass nurturelog -dname "CN=NurtureLog, O=Dungao Family, C=PH"
+          fi
+
+      - name: Build the app
+        working-directory: android-app
+        shell: bash
+        run: |
+          set -o pipefail
+          {
+          set -e
+          npm install --no-audit --no-fund
+          mkdir -p www
+          cp ../index.html www/index.html
+          npx cap add android
+          npx cap sync android
+          node scripts/patch-android.js
+          cp nurturelog.jks android/app/nurturelog.jks
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk ../NurtureLog.apk
+          } 2>&1 | tee build.log
+
+      - name: Put the APK on the release
+        working-directory: android-app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android-app >/dev/null 2>&1 || gh release create android-app --title "NurtureLog Android app" --notes "Download NurtureLog.apk on your Android phone and open it to install. It loads the latest NurtureLog every time and adds real alarms."
+          gh release upload android-app NurtureLog.apk --clobber
+          gh release edit android-app --notes "Download NurtureLog.apk on your Android phone and open it to install. Built $(date -u '+%Y-%m-%d %H:%M UTC') from ${GITHUB_SHA::7}. It loads the latest NurtureLog every time and adds real alarms."
+
+      - name: Keep the build log if it failed
+        if: failure()
+        working-directory: android-app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android-app-build-error >/dev/null 2>&1 || gh release create android-app-build-error --prerelease --title "Android build error" --notes "Last failed build: ${GITHUB_SHA::7}"
+          tail -c 900000 build.log > build-error.log 2>/dev/null || echo "no log" > build-error.log
+          gh release upload android-app-build-error build-error.log --clobber
+          gh release edit android-app-build-error --notes "Last failed build: ${GITHUB_SHA::7} at $(date -u '+%Y-%m-%d %H:%M UTC'). See the run at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
