@@ -1085,7 +1085,10 @@
     .pc-sub { font-size: .82rem; color: var(--text-secondary); margin-top: 2px; }
     .pc-warn { color: var(--rose, #d9534f); font-weight: 600; }
     .pc-n { font-style: italic; }
-    .pc-btns { display: flex; gap: 8px; margin-top: 10px; }
+    .pc-ctl { display: flex; gap: 8px; margin-top: 10px; }
+    .pc-ctl .btn { flex: 1; padding: 10px 6px; font-weight: 700; }
+    .pc-wait { flex: 1; text-align: center; font-size: .85rem; color: var(--text-secondary); padding: 10px 0; }
+    .pc-btns { display: flex; gap: 8px; margin-top: 8px; }
     .pc-btns .btn { flex: 1; }
     .rm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
     .rm-btn { padding: 14px 8px; font-weight: 600; }
@@ -7092,7 +7095,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.1';
+    const NL_VER = '3.2';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7571,7 +7574,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-17T22:15';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-17T22:26';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7603,7 +7606,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-17T22:15') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-17T22:26') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8071,6 +8074,8 @@
       unsubNudge = fbMods.onSnapshot(nudgeRef(), (snap) => {
         nudge = snap.exists() ? snap.data() : null;
         if (nudge && nudge.id && nudge.from !== devPrefs.id && !isDad()) receiveNudge(nudge);
+        if (nudge && nudge.cmd && nudge.cmd.from !== devPrefs.id && !isDad()) runRemoteCmd(nudge.cmd);
+        if (nudge && isDad() && pendingCmd && nudge.cmdAck === pendingCmd.id) cmdAnswered(nudge);
         renderPartnerCard();
       }, () => {});
     };
@@ -8116,6 +8121,57 @@
       showPartnerAlert({ title: `💌 Reminder from ${n.fromName || 'Dad'}`, sub: n.text, tag: 'nudge', loud: true,
         buttons: [['Snooze 10m', () => { ack('snoozed'); setTimeout(() => { lastSeenNudge = ''; receiveNudge({ ...n, at: Date.now() }); }, 10 * 60000); }], ['On it ✓', () => ack('on it'), 'btn-ink']] });
       try { speakText(`Reminder from ${n.fromName || 'Dad'}. ${n.text}`); } catch (e) {}
+    }
+
+    /* ---- Timer control from Dad's phone: Mom's phone runs the timer, Dad sends the taps ---- */
+    let lastCmd = (() => { try { return localStorage.getItem('nurturelog_cmd_seen_v1') || ''; } catch (e) { return ''; } })();
+    const sideName = (k) => (k === 'right' ? 'Right' : 'Left');
+    function runRemoteCmd(c) {
+      if (!c || !c.id || c.id === lastCmd || Date.now() - (c.at || 0) > 60000) return;
+      lastCmd = c.id; try { localStorage.setItem('nurturelog_cmd_seen_v1', c.id); } catch (e) {}
+      const who = c.fromName || 'Dad';
+      let result = 'ok', msg = '';
+      try {
+        if (c.action === 'start') {
+          if (activeSession.isRunning && activeSession.activeSide === c.side) result = 'already';
+          else { window.startSide(c.side); msg = `${who} started the ${sideName(c.side)} side`; }
+        } else if (c.action === 'pause') {
+          if (!activeSession.isRunning) result = 'already'; else { window.pauseTimer(); msg = `${who} paused the feed`; }
+        } else if (c.action === 'resume') {
+          if (activeSession.isRunning) result = 'already';
+          else if (!activeSession.hasStarted) result = 'nofeed';
+          else { window.startSide(activeSession.activeSide || getRecommendedSide().key); msg = `${who} resumed the feed`; }
+        } else if (c.action === 'switch') {
+          if (!activeSession.hasStarted) result = 'nofeed';
+          else { const next = activeSession.activeSide === 'left' ? 'right' : 'left'; window.startSide(next); msg = `${who} switched to ${sideName(next)}`; }
+        } else if (c.action === 'done') {
+          if (!activeSession.hasStarted) result = 'nofeed'; else { window.finishAndLogSession(true); msg = `${who} logged the feed`; }
+        }
+      } catch (e) { result = 'error'; }
+      if (msg) { showToast(msg); try { speakText(msg + '.'); } catch (e) {} }
+      shareNudge({ cmdAck: c.id, cmdAckAt: Date.now(), cmdResult: result }).catch(() => {});
+    }
+    let pendingCmd = null, pendingTimer = null;
+    const CMD_WORDS = { start: (c) => `Start ${sideName(c.side)}`, pause: () => 'Pause', resume: () => 'Resume', switch: () => 'Switch side', done: () => 'Done — log it' };
+    window.partnerCmd = async function (action, side) {
+      const c = { id: 'c' + Date.now(), action, side: side || '', at: Date.now(), from: devPrefs.id, fromName: devPrefs.name || 'Dad' };
+      pendingCmd = c; renderPartnerCard();
+      try { await shareNudge({ cmd: c }); }
+      catch (e) { pendingCmd = null; renderPartnerCard(); showToast('No connection — couldn’t reach Mom’s phone'); return; }
+      clearTimeout(pendingTimer);
+      pendingTimer = setTimeout(() => {
+        if (!pendingCmd || pendingCmd.id !== c.id) return;
+        pendingCmd = null; renderPartnerCard();
+        const btns = [['Text Mom', () => window.textMom('feed')]];
+        if (action === 'start') btns.unshift(['Run timer on my phone', () => { window.startSide(side); if (window.openNursing) try { openNursing(); } catch (e) {} }, 'btn-ink']);
+        showActionToast('Mom’s phone didn’t answer — is NurtureLog open on it?', btns, 15000);
+      }, 9000);
+    };
+    function cmdAnswered(n) {
+      const c = pendingCmd; pendingCmd = null; clearTimeout(pendingTimer);
+      const r = n.cmdResult;
+      showToast(r === 'ok' ? `✓ ${CMD_WORDS[c.action](c)} — done on Mom’s phone` : r === 'already' ? 'Already like that on Mom’s phone' : r === 'nofeed' ? 'No feed running on Mom’s phone' : 'Mom’s phone couldn’t do that');
+      renderPartnerCard();
     }
 
     /* ---- Dad's phone: send a reminder ---- */
@@ -8188,7 +8244,7 @@
         }
       }
     }
-    window.checkPartner = checkPartner; window.__partnerReceive = (n) => receiveNudge(n);
+    window.checkPartner = checkPartner; window.__partnerReceive = (n) => receiveNudge(n); window.__partnerCmd = (c) => runRemoteCmd(c);
     setInterval(checkPartner, 30000);
     setTimeout(checkPartner, 5000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(checkPartner, 800); });
@@ -8206,21 +8262,43 @@
         const secs = (k) => { const d = s[k] || {}; let e = d.elapsedSeconds || 0; if (s.isRunning && s.activeSide === k && s.lastTickMs) e += (now - s.lastTickMs) / 1000; return e; };
         const L = secs('left'), R = secs('right');
         live = !!s.isRunning;
-        head = `${live ? 'Feeding now' : 'Feed paused'} · ${side ? side[0].toUpperCase() + side.slice(1) : ''} <b class="tabular-nums">${mmss(side === 'right' ? R : L)}</b>`;
-        sub = `Started ${escapeHTML(s.sessionStartTime || '')} · Left ${mmss(L)} · Right ${mmss(R)} · total ${mmss(L + R)}`;
+        head = `${live ? 'Feeding now' : 'Feed paused'} · ${side ? side[0].toUpperCase() + side.slice(1) : ''} <b id="pcT" class="tabular-nums">${mmss(side === 'right' ? R : L)}</b>`;
+        sub = `Started ${escapeHTML(s.sessionStartTime || '')} · <span id="pcTimes" class="tabular-nums">Left ${mmss(L)} · Right ${mmss(R)} · total ${mmss(L + R)}</span>`;
       } else {
         const last = feeds.length ? Math.max(...feeds.map(feedStartMs)) : null;
         head = 'Not feeding right now';
         sub = last ? `Last feed ${hm(last)} (${agoTxt(last)})` : 'No feeds logged yet';
       }
+      const busy = !!pendingCmd, dis = busy ? 'disabled' : '';
+      const feeding = s && s.hasStarted && now - remote.at < 3 * 36e5;
+      let rec = 'left'; try { rec = getRecommendedSide().key; } catch (e) {}
+      const other = (k) => (k === 'left' ? 'right' : 'left');
+      const B = (label, act, side, cls) => `<button type="button" class="btn btn-sm ${cls || ''}" ${dis} onclick="partnerCmd('${act}','${side || ''}')">${label}</button>`;
+      const curSide = feeding ? (s.activeSide || 'left') : rec;
+      const ctl = busy ? `<span class="pc-wait">Sending to Mom’s phone…</span>`
+        : !feeding ? B(`▶ Start ${sideName(rec)}`, 'start', rec, 'btn-sage') + B(`▶ Start ${sideName(other(rec))}`, 'start', other(rec))
+        : (s.isRunning ? B('⏸ Pause', 'pause') : B('▶ Resume', 'resume', '', 'btn-sage')) + B(`⇄ ${sideName(other(curSide))}`, 'switch') + B('✓ Done', 'done');
       const lv = nextLateVit(false), done = VIT_SLOTS.filter((sl) => { const x = slotStatusToday(sl.keys); return x && x.done && !x.skipped; }).length;
       const vitLine = lv ? `<span class="pc-warn">Vitamins: ${escapeHTML(lv.slot.label)} was due ${hm(lv.due)}</span>` : `Vitamins ${done}/${VIT_SLOTS.length} today`;
       const n = nudge && nudge.from === devPrefs.id && Date.now() - (nudge.at || 0) < 6 * 36e5 ? nudge : null;
       const nLine = n ? `Your reminder ${hm(n.at)} · ${n.ackId === n.id ? `Mom: ${escapeHTML(n.ackWord || 'got it')} ✓` : n.seenId === n.id ? 'Seen on Mom’s phone' : 'Not seen yet (her app may be closed — text her)'}` : '';
-      card.innerHTML = `<div class="pc-top"><span class="pc-dot ${live ? 'on' : ''}"></span><div class="pc-main"><div class="pc-head">${head}</div><div class="pc-sub">${sub}</div><div class="pc-sub">${vitLine}</div>${nLine ? `<div class="pc-sub pc-n">${nLine}</div>` : ''}</div></div>
+      const html = `<div class="pc-top"><span class="pc-dot ${live ? 'on' : ''}"></span><div class="pc-main"><div class="pc-head">${head}</div><div class="pc-sub">${sub}</div><div class="pc-sub">${vitLine}</div>${nLine ? `<div class="pc-sub pc-n">${nLine}</div>` : ''}</div></div>
+        <div class="pc-ctl">${ctl}</div>
         <div class="pc-btns"><button type="button" class="btn btn-sm btn-ink" onclick="openRemindMom()">🔔 Remind Mom</button><button type="button" class="btn btn-sm" onclick="textMom('feed')">💬 Text</button></div>`;
+      const sig = html.replace(/\d+:\d\d(:\d\d)?/g, '#');
+      if (card._sig === sig && document.getElementById('pcT')) return; // only numbers changed: the 1-second ticker updates them
+      card._sig = sig; card.innerHTML = html;
     }
-    setInterval(() => { if (isDad() && remote && remote.s && remote.s.isRunning && document.visibilityState === 'visible') renderPartnerCard(); }, 1000);
+    // tick only the numbers each second, so the buttons are never rebuilt under a finger
+    setInterval(() => {
+      if (!isDad() || !remote || !remote.s || !remote.s.isRunning || document.visibilityState !== 'visible') return;
+      const s = remote.s, now = Date.now(), t = document.getElementById('pcT'), ts = document.getElementById('pcTimes');
+      if (!t || !ts) return;
+      const secs = (k) => { const d = s[k] || {}; let e = d.elapsedSeconds || 0; if (s.activeSide === k && s.lastTickMs) e += (now - s.lastTickMs) / 1000; return e; };
+      const L = secs('left'), Rr = secs('right');
+      t.textContent = mmss(s.activeSide === 'right' ? Rr : L);
+      ts.textContent = `Left ${mmss(L)} · Right ${mmss(Rr)} · total ${mmss(L + Rr)}`;
+    }, 1000);
 
     /* ---- Settings: Family ---- */
     function renderFamilySettings() {
