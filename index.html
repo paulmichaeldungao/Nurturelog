@@ -1196,7 +1196,7 @@
         <div class="alarm-actions">
           <button type="button" class="btn btn-danger-solid btn-sm" onclick="stopActiveAlarm()"><svg class="i" aria-hidden="true"><use href="#i-bell-off"/></svg>Stop</button>
           <button type="button" class="btn btn-sm" onclick="medBannerSkip()">Skip</button>
-          <button type="button" class="btn btn-sm" onclick="medBannerSnooze()">Snooze 10m</button>
+          <button type="button" class="btn btn-sm" onclick="medBannerSnooze()">Snooze 30m</button>
           <button type="button" class="btn btn-ink btn-sm" onclick="medBannerTook()"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Took it</button>
         </div>
       </div>
@@ -5974,9 +5974,11 @@
       // lock each slot's time once it's close, so it doesn't drift away while due
       plan.items.filter((x) => x.kind === 'vit').forEach((x) => {
         const k = dayKey(x.t) + '|' + x.keys[0];
+        const sz = (vitState.snooze || {})[k];
+        if (sz && sz > now) { vitState.due[k] = sz; return; } // snoozed: keep the new time
         if (!(k in vitState.due) || vitState.due[k] - now > 2 * 60000) vitState.due[k] = x.t;
       });
-      Object.keys(vitState.due).forEach((k) => { if (now - vitState.due[k] > 36 * 36e5) { delete vitState.due[k]; delete vitState.rang[k]; } });
+      Object.keys(vitState.due).forEach((k) => { if (now - vitState.due[k] > 36 * 36e5) { delete vitState.due[k]; delete vitState.rang[k]; if (vitState.snooze) delete vitState.snooze[k]; } });
       saveVit();
       if (!vitOn() || activeAlarmType) return;
       for (const [k, t] of Object.entries(vitState.due)) {
@@ -5999,9 +6001,9 @@
     window.medBannerTook = function () { if (currentVitSlot) logVitSlot(currentVitSlot.keys, false); else window.tookMed(currentMedAlarmId); };
     window.medBannerSkip = function () { if (currentVitSlot) logVitSlot(currentVitSlot.keys, true); else window.skipMed(currentMedAlarmId); };
     window.medBannerSnooze = function () {
-      if (currentVitSlot) { vitState.due[currentVitSlot.k] = Date.now() + 10 * 60000; vitState.rang[currentVitSlot.k] = false; saveVit(); currentVitSlot = null; }
-      else if (currentMedAlarmId) { const m = medsList.find((x) => x.id === currentMedAlarmId); if (m) medAlarmed[m.id] = (medNextDue(m) || 0); setTimeout(() => { delete medAlarmed[currentMedAlarmId]; }, 10 * 60000); }
-      window.stopActiveAlarm(true); showToast('Reminder snoozed for 10 minutes');
+      if (currentVitSlot) { window.snoozeVit(currentVitSlot.keys.join(','), SNOOZE_MIN); return; }
+      else if (currentMedAlarmId) { const id = currentMedAlarmId, m = medsList.find((x) => x.id === id); if (m) medAlarmed[m.id] = (medNextDue(m) || 0); setTimeout(() => { delete medAlarmed[id]; }, SNOOZE_MIN * 60000); }
+      window.stopActiveAlarm(true); showToast(`Reminder snoozed for ${SNOOZE_MIN} minutes`);
     };
     window.toggleVitAlarms = function () {
       prefs.plan = { ...planSettings(), ...(prefs.plan || {}), vitAlarms: !vitOn() };
@@ -6020,6 +6022,23 @@
       showToast(n ? `Added ${n} to Mom’s meds. Tap “Took it” at the suggested time to start daily reminders.` : 'Already in Mom’s meds');
     };
     window.planTookVit = function (keys, skipped) { logVitSlot(keys.split(','), !!skipped); };
+    // Snooze a vitamin slot: it reminds again later today
+    const SNOOZE_MIN = 30;
+    const vitSnoozed = (key0) => { const t = (vitState.snooze || {})[getTodayISO() + '|' + key0]; return t && t > Date.now() ? t : null; };
+    window.snoozeVit = function (keys, mins) {
+      const ks = keys.split(','), k = getTodayISO() + '|' + ks[0], m = Math.max(5, +mins || SNOOZE_MIN);
+      const prev = { due: vitState.due[k], snooze: (vitState.snooze || {})[k], rang: vitState.rang[k] };
+      const until = Date.now() + m * 60000;
+      vitState.snooze = vitState.snooze || {}; vitState.snooze[k] = until; vitState.due[k] = until; vitState.rang[k] = false; saveVit();
+      if (currentVitSlot && currentVitSlot.keys[0] === ks[0]) { currentVitSlot = null; if (activeAlarmType === 'med') window.stopActiveAlarm(true); }
+      if (typeof renderToday === 'function') renderToday(); if (typeof renderFeedPlan === 'function') renderFeedPlan();
+      const slot = VIT_SLOTS.find((x) => x.keys[0] === ks[0]);
+      showActionToast(`${slot ? slot.label : 'Vitamins'} snoozed until ${formatClock(new Date(until))}`, [['Undo', () => {
+        if (prev.snooze) vitState.snooze[k] = prev.snooze; else delete vitState.snooze[k];
+        if (prev.due != null) vitState.due[k] = prev.due; vitState.rang[k] = !!prev.rang; saveVit();
+        if (typeof renderToday === 'function') renderToday(); if (typeof renderFeedPlan === 'function') renderFeedPlan();
+      }]], 8000);
+    };
 
 
     /* ---- Locked schedule: keep the projected times as a fixed daily routine ---- */
@@ -6124,9 +6143,9 @@
       const nfT = target || (predicted && predicted.t);
       let side = ''; try { side = getRecommendedSide().label; } catch (e) {}
       const nextVit = (() => {
-        const due = plan.items.filter((x) => x.kind === 'vit').map((x) => { const s0 = slotStatusToday(x.keys); return { x, done: s0 && s0.done && dayKey(x.t) === getTodayISO() }; }).filter((v) => !v.done);
+        const due = plan.items.filter((x) => x.kind === 'vit').map((x) => { const s0 = slotStatusToday(x.keys); const sz = dayKey(x.t) === getTodayISO() && vitSnoozed(x.keys[0]); return { x: sz ? { ...x, t: sz } : x, done: s0 && s0.done && dayKey(x.t) === getTodayISO(), snoozed: !!sz }; }).filter((v) => !v.done).sort((p, q) => p.x.t - q.x.t);
         // a slot due earlier today and still open comes first
-        const open = VIT_SLOTS.map((slot) => { const k = getTodayISO() + '|' + slot.keys[0]; const t = vitState.due[k]; const s0 = slotStatusToday(slot.keys); return t && t <= now && s0 && !s0.done ? { x: { t, keys: slot.keys, label: slot.label }, overdue: true } : null; }).filter(Boolean)[0];
+        const open = VIT_SLOTS.map((slot) => { const k = getTodayISO() + '|' + slot.keys[0]; const t = vitState.due[k]; const s0 = slotStatusToday(slot.keys); return t && t <= now && !vitSnoozed(slot.keys[0]) && s0 && !s0.done ? { x: { t, keys: slot.keys, label: slot.label }, overdue: true } : null; }).filter(Boolean)[0];
         return open || due[0] || null;
       })();
       const t0 = dayBounds(getTodayISO())[0];
@@ -6148,13 +6167,13 @@
         const s0 = slotStatusToday(slot.keys);
         const k = slot.keys.join(',');
         const status = !s0 ? '' : s0.done ? `<span class="pl-tag ${s0.skipped ? 'pl-warn' : 'pl-ok'}">${s0.skipped ? 'Skipped' : 'Taken'} ${formatClock(new Date(s0.ts))}</span>`
-          : `<span class="pl-vit-btns"><button type="button" class="btn btn-sm" onclick="planTookVit('${k}', 1)">Skip</button><button type="button" class="btn btn-sm btn-med" onclick="planTookVit('${k}')">Took it</button></span>`;
+          : `<span class="pl-vit-btns">${vitSnoozed(slot.keys[0]) ? `<span class="pl-tag">${ic('clock')}${formatClock(new Date(vitSnoozed(slot.keys[0])))}</span>` : (it && it.t <= now) || (vitState.due[getTodayISO() + '|' + slot.keys[0]] || 9e15) <= now ? `<button type="button" class="btn btn-sm" onclick="snoozeVit('${k}')" aria-label="Snooze ${SNOOZE_MIN} minutes">${ic('clock')}${SNOOZE_MIN}m</button>` : ''}<button type="button" class="btn btn-sm" onclick="planTookVit('${k}', 1)">Skip</button><button type="button" class="btn btn-sm btn-med" onclick="planTookVit('${k}')">Took it</button></span>`;
         return `<li class="pl-vit"><span class="pl-time tabular-nums">${it ? ms2clock(it.t) : '—'}</span><span class="pl-lbl"><strong>${slot.label}</strong><em class="pl-why">${slot.why}</em></span><span class="pl-vit-act">${status}</span></li>`;
       }).join('');
       const missingVits = PLAN_VITS.filter((v) => !vitMed(v.key)).length;
       const wk = (() => { const since = now - 7 * 864e5; const ids = new Set(PLAN_VITS.map((v) => vitMed(v.key)).filter(Boolean).map((m) => m.id)); const ev = events.filter((e) => e.type === 'med' && e.data && ids.has(e.data.medId) && e.ts >= since); return { taken: ev.filter((e) => !e.data.skipped).length, skipped: ev.filter((e) => e.data.skipped).length }; })();
       const basis = plan.personal ? `Based on ${name}’s last 7 days of feeds, within the normal range for age.` : `Based on age — log a few more feeds and it adapts to ${name}’s pattern.`;
-      const nvBtn = nextVit && (nextVit.overdue || nextVit.x.t <= now + 15 * 60000) ? `<button type="button" class="btn btn-sm btn-med" onclick="planTookVit('${nextVit.x.keys.join(',')}')">Took it</button>` : '';
+      const nvBtn = nextVit && (nextVit.overdue || nextVit.x.t <= now + 15 * 60000) ? `<span class="td-btns"><button type="button" class="btn btn-sm btn-med" onclick="planTookVit('${nextVit.x.keys.join(',')}')">Took it</button><button type="button" class="btn btn-sm" onclick="snoozeVit('${nextVit.x.keys.join(',')}')">${ic('clock')}${SNOOZE_MIN}m</button></span>` : '';
       host.innerHTML = `
         <div class="card-head">
           <div><h2 class="section-heading">Today</h2><p class="section-sub">${escapeHTML(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }))} · ${name} is ${escapeHTML(babyAgeText())} · updates with every feed</p></div>
@@ -6166,7 +6185,7 @@
             ${running ? `<button type="button" class="btn btn-sm" onclick="openNursing ? openNursing() : setTab('feed')">Open timer</button>` : `<span class="td-btns"><button type="button" class="btn btn-sm btn-sage" onclick="startRecommendedFeed()">${ic('play')}Start feed</button><button type="button" class="btn btn-sm" onclick="openManualNextFeed()">${ic('clock')}${nextFeedState.manual && target ? 'Edit' : 'Change'}</button></span>`}</div>
           <div class="summary-card td-tile td-vit"><span class="summary-label">Next vitamins</span>
             <span class="summary-value tabular-nums">${nextVit ? ms2clock(nextVit.x.t) : 'All done'}</span>
-            <span class="summary-sub">${nextVit ? `${escapeHTML(nextVit.x.label)} · ${nextVit.overdue ? 'due now' : inMins(nextVit.x.t)}` : 'Nothing left for today'}</span>${nvBtn}</div>
+            <span class="summary-sub">${nextVit ? `${escapeHTML(nextVit.x.label)} · ${nextVit.overdue ? 'due now' : nextVit.snoozed ? 'snoozed · ' + inMins(nextVit.x.t) : inMins(nextVit.x.t)}` : 'Nothing left for today'}</span>${nvBtn}</div>
           <div class="summary-card td-tile pl-sleep-tile"><span class="summary-label">Mom’s total sleep, next 24h</span>
             <span class="summary-value tabular-nums">${fmtMins(Math.round(plan.sleepMin))}</span>
             <span class="summary-sub">${plan.blocks} block${plan.blocks === 1 ? '' : 's'} · longest ${fmtMins(Math.round(plan.longest))}</span></div>
@@ -7019,7 +7038,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.0.2';
+    const NL_VER = '3.0.3';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7498,7 +7517,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-17T21:04';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-17T22:03';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7530,7 +7549,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-17T21:04') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-17T22:03') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
