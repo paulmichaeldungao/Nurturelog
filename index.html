@@ -1116,6 +1116,11 @@
     .rep-period { font-size: .85rem; color: var(--text-secondary); margin: 6px 0; }
     .rep-summary { margin: 0 0 10px; padding-left: 18px; font-size: .88rem; display: grid; gap: 4px; }
     .rep-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .rep-photo-row { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; flex-wrap: wrap; }
+    .rep-photo { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-strong); }
+    .rep-photo-txt { display: flex; flex-direction: column; gap: 2px; font-size: .85rem; }
+    .rep-photo-txt .link-btn { background: none; border: 0; padding: 0; color: var(--text-secondary); text-decoration: underline; font: inherit; cursor: pointer; }
+    .rep-photo-note { font-size: .78rem; color: var(--text-secondary); }
 </style>
 </head>
 
@@ -1704,6 +1709,7 @@
         <label class="pl-field"><span class="field-label">From</span><input type="date" id="repFrom" class="input-box" onchange="repPreview()"></label>
         <label class="pl-field"><span class="field-label">To</span><input type="date" id="repTo" class="input-box" onchange="repPreview()"></label>
       </div>
+      <div id="repPhotoRow" class="rep-photo-row"></div>
       <p id="repPeriod" class="rep-period"></p>
       <ul id="repSummary" class="rep-summary"></ul>
       <label class="set-check"><input type="checkbox" id="repTable" checked>Include the full feed log (every feed, with notes)</label>
@@ -7154,7 +7160,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.3.3';
+    const NL_VER = '3.3.4';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7633,7 +7639,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-18T02:17';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-18T02:32';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7665,7 +7671,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-18T02:17') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-18T02:32') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8485,8 +8491,17 @@
     const hex = (h) => { h = h.replace('#', ''); return [0, 2, 4].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255).toFixed(3)).join(' '); };
 
     function makePdf() {
-      const pages = []; let cur = null;
+      const pages = []; let cur = null; const images = [];
       const P = {
+        addJpeg(bin, w, h) { images.push({ bin, w, h }); return 'Im' + images.length; },
+        drawImage(name, x, y, w, h, round) {
+          const X = (v) => v.toFixed(2), Yb = (PDFH - y - h).toFixed(2);
+          let clip = '';
+          if (round) { const r = Math.min(w, h) / 2, k = r * 0.5523, cx = x + w / 2, cy = PDFH - (y + h / 2);
+            clip = `${X(cx + r)} ${X(cy)} m ${X(cx + r)} ${X(cy + k)} ${X(cx + k)} ${X(cy + r)} ${X(cx)} ${X(cy + r)} c ${X(cx - k)} ${X(cy + r)} ${X(cx - r)} ${X(cy + k)} ${X(cx - r)} ${X(cy)} c ${X(cx - r)} ${X(cy - k)} ${X(cx - k)} ${X(cy - r)} ${X(cx)} ${X(cy - r)} c ${X(cx + k)} ${X(cy - r)} ${X(cx + r)} ${X(cy - k)} ${X(cx + r)} ${X(cy)} c h W n `; }
+          cur.push(`q ${clip}${X(w)} 0 0 ${X(h)} ${X(x)} ${Yb} cm /${name} Do Q`);
+          return P;
+        },
         page() { cur = []; pages.push(cur); return P; },
         get pageNo() { return pages.length; },
         onPage(i) { cur = pages[i]; return P; },
@@ -8517,12 +8532,14 @@
           const add = (s) => { objs.push(s); return objs.length; };
           const f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
           const f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+          const imgIds = images.map((im) => add(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bin.length} >>\nstream\n${im.bin}\nendstream`));
+          const xo = imgIds.length ? ` /XObject << ${imgIds.map((id, i) => `/Im${i + 1} ${id} 0 R`).join(' ')} >>` : '';
           const pagesId = objs.length + 1; objs.push(null);
           const kids = [];
           pages.forEach((ops) => {
             const body = ops.join('\n');
             const cs = add(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
-            kids.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PDFW} ${PDFH}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${cs} 0 R >>`));
+            kids.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PDFW} ${PDFH}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${xo} >> /Contents ${cs} 0 R >>`));
           });
           objs[pagesId - 1] = `<< /Type /Pages /Kids [${kids.map((k) => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
           const cat = add(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
@@ -8623,8 +8640,15 @@
       /* page 1 header */
       newPage();
       P.fill(C.band).rrect(M - 10, y - 10, W + 20, 96, 14);
-      P.fill(C.rose).circle(M + 22, y + 30, 22);
-      P.text(M + 22, y + 37, (name[0] || 'B').toUpperCase(), 20, { bold: true, color: '#ffffff', align: 'center' });
+      const photo = opts.photo && babyPhoto();
+      if (photo) {
+        const im = P.addJpeg(photo.bin, photo.w, photo.h);
+        P.fill('#ffffff').circle(M + 22, y + 30, 27);
+        P.drawImage(im, M + 22 - 25, y + 5, 50, 50, true);
+      } else {
+        P.fill(C.rose).circle(M + 22, y + 30, 22);
+        P.text(M + 22, y + 37, (name[0] || 'B').toUpperCase(), 20, { bold: true, color: '#ffffff', align: 'center' });
+      }
       P.text(M + 56, y + 18, 'Feeding & care report', 19, { bold: true });
       P.text(M + 56, y + 36, `${name}${prefs.babySex === 'girl' ? ' · girl' : prefs.babySex === 'boy' ? ' · boy' : ''}${profile.birthISO ? ` · born ${dLong(profile.birthISO)}` : ''}`, 10.5, { color: C.ink });
       let age = ''; try { if (profile.birthISO) { const dd = Math.round((isoToMs(toISO) - isoToMs(profile.birthISO)) / 864e5); age = `${Math.floor(dd / 7)} weeks ${dd % 7} days old on ${dShort(toISO)}`; } } catch (e) {}
@@ -8822,6 +8846,46 @@
       return { bytes: P.bytes(), D };
     }
 
+    /* ---- baby photo for the report: kept on this phone only (never synced or uploaded) ---- */
+    const PHOTO_KEY = 'nurturelog_baby_photo_v1';
+    function babyPhoto() {
+      try {
+        const url = localStorage.getItem(PHOTO_KEY); if (!url) return null;
+        const m = /^data:image\/jpeg;base64,(.+)$/.exec(url); if (!m) return null;
+        const meta = JSON.parse(localStorage.getItem(PHOTO_KEY + '_size') || '{"w":360,"h":360}');
+        return { url, bin: atob(m[1]), w: meta.w, h: meta.h };
+      } catch (e) { return null; }
+    }
+    function renderPhotoRow() {
+      const p = babyPhoto(), box = document.getElementById('repPhotoRow'); if (!box) return;
+      box.innerHTML = p
+        ? `<img src="${p.url}" alt="Baby photo" class="rep-photo"><div class="rep-photo-txt"><label class="set-check"><input type="checkbox" id="repPhotoOn" checked>Put this photo on the report</label><span><button type="button" class="link-btn" onclick="pickBabyPhoto()">Change</button> · <button type="button" class="link-btn" onclick="removeBabyPhoto()">Remove</button></span></div>`
+        : `<button type="button" class="btn btn-sm" onclick="pickBabyPhoto()">📷 Add baby photo</button><span class="rep-photo-note">Optional · shown at the top of the PDF · stays on this phone</span>`;
+    }
+    window.pickBabyPhoto = function () {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+      inp.onchange = () => {
+        const f = inp.files && inp.files[0]; if (!f) return;
+        const url = URL.createObjectURL(f), img = new Image();
+        img.onload = () => {
+          const S = 360, side = Math.min(img.naturalWidth, img.naturalHeight);
+          // square crop, a little above centre so the face stays in frame
+          const sx = (img.naturalWidth - side) / 2, sy = Math.max(0, (img.naturalHeight - side) * 0.35);
+          const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+          const g = cv.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S); g.drawImage(img, sx, sy, side, side, 0, 0, S, S);
+          URL.revokeObjectURL(url);
+          try { localStorage.setItem(PHOTO_KEY, cv.toDataURL('image/jpeg', 0.86)); localStorage.setItem(PHOTO_KEY + '_size', JSON.stringify({ w: S, h: S })); showToast('Photo added to the report'); }
+          catch (e) { showToast('Couldn’t save the photo on this phone'); }
+          renderPhotoRow();
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); showToast('That picture couldn’t be opened'); };
+        img.src = url;
+      };
+      inp.click();
+    };
+    window.removeBabyPhoto = function () { try { localStorage.removeItem(PHOTO_KEY); localStorage.removeItem(PHOTO_KEY + '_size'); } catch (e) {} renderPhotoRow(); };
+    window.__setBabyPhoto = (url) => { localStorage.setItem(PHOTO_KEY, url); localStorage.setItem(PHOTO_KEY + '_size', JSON.stringify({ w: 360, h: 360 })); renderPhotoRow(); };
+
     /* ---- the Report sheet in the Log tab ---- */
     let repRange = '7';
     // the first day this app was really used (first feed, or first diaper/bottle/sleep/pump log) — reports never start before it
@@ -8854,13 +8918,13 @@
     window.openReport = function () {
       const today = getTodayISO();
       if (!document.getElementById('repFrom').value) { document.getElementById('repFrom').value = addDays(today, -6); document.getElementById('repTo').value = today; }
-      repPreview(); document.getElementById('reportModal').classList.remove('hidden');
+      repPreview(); renderPhotoRow(); document.getElementById('reportModal').classList.remove('hidden');
     };
     window.setRepRange = function (r) { repRange = r; repPreview(); };
     window.repPreview = repPreview;
     function repFile() {
       const [a, b] = repDates();
-      const { bytes } = reportBytes(a, b, { table: document.getElementById('repTable').checked, vit: document.getElementById('repVit').checked });
+      const { bytes } = reportBytes(a, b, { table: document.getElementById('repTable').checked, vit: document.getElementById('repVit').checked, photo: !!(document.getElementById('repPhotoOn') && document.getElementById('repPhotoOn').checked) });
       const nm = ((profile && profile.name) || 'Baby').replace(/[^\w\s-]/g, '').trim() || 'Baby';
       return new File([bytes], `NurtureLog report ${nm} ${a} to ${b}.pdf`, { type: 'application/pdf' });
     }
@@ -8877,7 +8941,7 @@
       } catch (e) { if (e && e.name === 'AbortError') return; }
       window.downloadReport(); showToast('Sharing isn’t available here — saved the PDF instead');
     };
-    window.__reportBytes = (a, b, o) => reportBytes(a, b, o || { table: true, vit: true }).bytes;
+    window.__reportBytes = (a, b, o) => reportBytes(a, b, o || { table: true, vit: true, photo: true }).bytes;
 
     })();
 
