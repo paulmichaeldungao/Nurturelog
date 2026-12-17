@@ -4533,7 +4533,8 @@
     function trackStartMs() {
       let m = Infinity;
       feeds.forEach((f) => { const t = feedStartMs(f); if (t > 0 && t < m) m = t; });
-      events.forEach((e) => { if (e.ts > 0 && e.ts < m) m = e.ts; });
+      // only baby care logs count as tracking (not Mom's band sleep, vitamins, or back-dated growth like birth weight)
+      events.forEach((e) => { if (['diaper', 'bottle', 'sleep', 'pump'].includes(e.type) && e.ts > 0 && e.ts < m) m = e.ts; });
       return m === Infinity ? null : m;
     }
     function trackedDaysIn(windowStartMs) {
@@ -7153,7 +7154,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.3.2';
+    const NL_VER = '3.3.3';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7632,7 +7633,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-18T02:09';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-18T02:17';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7664,7 +7665,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-18T02:09') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-18T02:17') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8560,8 +8561,27 @@
       const totL = fs.reduce((m, x) => m + (x.f.leftDurationSec || 0), 0), totR = fs.reduce((m, x) => m + (x.f.rightDurationSec || 0), 0);
       const growthAll = events.filter((e) => e.type === 'growth' && e.ts < t1).sort((a, b) => a.ts - b.ts);
       const vitEv = events.filter((e) => e.type === 'med' && e.ts >= t0 && e.ts < t1);
-      const fullDays = per.length; // averages are over the days shown in the report
-      return { fromISO, toISO, days, per, fs, gaps, nightGaps, totL, totR, fullDays,
+      // Same rules as the Trends tab and "Feeding vs age", so the numbers match the app:
+      // per 24h of real tracking; feeds = breast + bottle; gaps start to start within each day; night stretch = average of each night's longest gap
+      const ts0 = typeof trackStartMs === 'function' ? trackStartMs() : null;
+      const tEnd = Math.min(Date.now(), t1), tBeg = Math.max(t0, ts0 || t0);
+      const fullDays = Math.max(1, (tEnd - tBeg) / 864e5);
+      const bottleTs = events.filter((e) => e.type === 'bottle' && e.ts >= t0 && e.ts < t1).map((e) => e.ts);
+      const feedCount = fs.length + bottleTs.length;
+      const dayGaps = [];
+      per.forEach((p) => { const a = isoToMs(p.iso), b = isoToMs(addDays(p.iso, 1)); const st = fs.filter((x) => x.s >= a && x.s < b).map((x) => x.s).concat(bottleTs.filter((t) => t >= a && t < b)).sort((x, y) => x - y); for (let i = 1; i < st.length; i++) dayGaps.push((st[i] - st[i - 1]) / 60000); });
+      const avgGap = dayGaps.length ? avg(dayGaps) : 0;
+      // longest night stretch, exactly like the app's age guide
+      let nightStretch = null, longestGap = null;
+      try {
+        const isLast7 = toISO === getTodayISO() && Math.round((isoToMs(toISO) - isoToMs(fromISO)) / 864e5) >= 6 && typeof babyPatternStats === 'function' && fromISO <= getTodayISO(new Date(Date.now() - 6 * 864e5));
+        const set = planSettings(), starts = fs.map((x) => x.s), longest = {};
+        for (let i = 1; i < starts.length; i++) { const a = starts[i - 1], g = (starts[i] - a) / 60000; if (g < 30 || g > 600) continue; const h = new Date(a).getHours(); if (h >= 20 || h < 6 || inNight(a, set)) { const k = dayKey(a - 12 * 36e5); longest[k] = Math.max(longest[k] || 0, g); } }
+        const lv = Object.values(longest); if (lv.length) nightStretch = round5(avg(lv));
+        if (isLast7 && fromISO === getTodayISO(new Date(Date.now() - 6 * 864e5))) { const st = babyPatternStats(); if (st.nightStretch) nightStretch = st.nightStretch; }
+        if (gaps.length) { const g = Math.max(...gaps.filter((x) => x <= 600)); const i = gaps.indexOf(g); longestGap = { min: g, at: fs[i] ? fs[i].s : null }; }
+      } catch (e) {}
+      return { fromISO, toISO, days, per, fs, gaps, nightGaps, totL, totR, fullDays, feedCount, avgGap, nightStretch, longestGap, bottleCount: bottleTs.length,
         diapers: ev('diaper'), bottles: ev('bottle'), sleeps: ev('sleep'), pumps: ev('pump'), health: ev('health'), notes: ev('note'),
         growth: growthAll, growthIn: growthAll.filter((e) => e.ts >= t0), vit: { taken: vitEv.filter((e) => !(e.data || {}).skipped).length, skipped: vitEv.filter((e) => (e.data || {}).skipped).length } };
     }
@@ -8575,10 +8595,10 @@
     function summaryLines(D) {
       const name = (profile && profile.name) || 'Baby', n = D.fs.length, out = [];
       if (!n) { out.push(`No breastfeeds were logged between ${dShort(D.fromISO)} and ${dShort(D.toISO)}.`); return out; }
-      const perDay = n / D.fullDays;
-      out.push(`${name} breastfed ${n} time${n === 1 ? '' : 's'} over ${D.days.length} day${D.days.length > 1 ? 's' : ''} — about ${perDay.toFixed(1)} feeds a day.`);
-      out.push(`A typical feed lasted ${hrs(median(D.fs.map((x) => x.dur / 60)))} (both sides together), starting about every ${hrs(median(D.gaps))}.`);
-      if (D.nightGaps.length) out.push(`Longest stretch between feeds: ${hrs(Math.max(...D.gaps))}; at night the usual gap was ${hrs(median(D.nightGaps))}.`);
+      const perDay = D.feedCount / D.fullDays;
+      out.push(`${name} had ${D.feedCount} feed${D.feedCount === 1 ? '' : 's'}${D.bottleCount ? ` (${n} breast, ${D.bottleCount} bottle)` : ''} — about ${perDay.toFixed(1)} per 24 hours over ${D.fullDays < 1.95 ? Math.round(D.fullDays * 24) + ' hours' : D.fullDays.toFixed(1) + ' days'} tracked.`);
+      out.push(`A typical feed lasted ${hrs(median(D.fs.map((x) => x.dur / 60)))} (both sides together), starting about every ${hrs(D.avgGap)} on average.`);
+      if (D.nightStretch) out.push(`Longest night stretch: ${hrs(D.nightStretch)} on average (each night’s longest gap)${D.longestGap ? `; the single longest gap was ${hrs(D.longestGap.min)}${D.longestGap.at ? ` (${dShort(getTodayISO(new Date(D.longestGap.at)))})` : ''}` : ''}.`);
       const tot = D.totL + D.totR; if (tot) { const lp = Math.round(D.totL / tot * 100); out.push(`Sides were ${Math.abs(lp - 50) <= 10 ? 'well balanced' : 'uneven'}: left ${lp}%, right ${100 - lp}% of nursing time.`); }
       if (D.diapers.length) { const w = D.per.reduce((m, p) => m + p.wet, 0) / D.fullDays, d = D.per.reduce((m, p) => m + p.dirty, 0) / D.fullDays; out.push(`Diapers: about ${w.toFixed(1)} wet and ${d.toFixed(1)} dirty a day.`); }
       const wts = D.growth.filter((g) => (g.data || {}).weightKg);
@@ -8627,10 +8647,10 @@
       const wts = D.growth.filter((g) => (g.data || {}).weightKg); const lastW = wts[wts.length - 1];
       const tot = D.totL + D.totR;
       const tiles = [
-        ['Feeds per day', D.fs.length ? (D.fs.length / D.fullDays).toFixed(1) : '—', `${D.fs.length} feeds in total`],
+        ['Feeds per day', D.feedCount ? (D.feedCount / D.fullDays).toFixed(1) : '—', `per 24h · ${D.feedCount} in total`],
         ['Typical feed', D.fs.length ? hrs(median(D.fs.map((x) => x.dur / 60))) : '—', 'both sides, median'],
-        ['Time between feeds', D.gaps.length ? hrs(median(D.gaps)) : '—', 'start to start, median'],
-        ['Longest stretch', D.gaps.length ? hrs(Math.max(...D.gaps)) : '—', 'between feed starts'],
+        ['Time between feeds', D.avgGap ? hrs(D.avgGap) : '—', 'start to start, average'],
+        ['Longest night stretch', D.nightStretch ? hrs(D.nightStretch) : '—', 'average of each night'],
         ['Left / right', tot ? `${Math.round(D.totL / tot * 100)} / ${100 - Math.round(D.totL / tot * 100)}%` : '—', 'share of nursing time'],
         ['Wet diapers', D.diapers.length ? (D.per.reduce((m, p) => m + p.wet, 0) / D.fullDays).toFixed(1) : '—', 'per day'],
         ['Dirty diapers', D.diapers.length ? (D.per.reduce((m, p) => m + p.dirty, 0) / D.fullDays).toFixed(1) : '—', 'per day'],
@@ -8665,7 +8685,7 @@
       };
 
       /* feeds per day */
-      barChart('Feeds per day', `average ${D.fs.length ? (D.fs.length / D.fullDays).toFixed(1) : 0} a day`, ['feeds'], [C.rose], null, 'n');
+      barChart('Breastfeeds per day', `${(D.feedCount / D.fullDays).toFixed(1)} feeds per 24h incl. bottles`, ['feeds'], [C.rose], null, 'n');
 
       /* 24-hour pattern */
       {
