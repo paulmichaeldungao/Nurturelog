@@ -1158,6 +1158,8 @@
     .na-title { font-weight: 700; }
     .na-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .86rem; }
     .na-get { font-weight: 700; color: var(--text); }
+    /* battery saver: stop purely decorative motion */
+    body.battery-saver #nmParticles, body.battery-saver .season-fx { display: none !important; }
 </style>
 </head>
 
@@ -2035,6 +2037,9 @@
         <p id="rajVoiceStatus" class="push-note"></p>
       </div>
       <h4 class="set-sec">Display</h4>
+      <div class="panel-box">
+        <label class="set-check"><input type="checkbox" id="batterySaverChk" onchange="setBatterySaver(this.checked)"><span><strong>Battery saver</strong> — no falling snow/sparkle effects during feeds, fewer background checks. The timer, alarms and sync work the same.</span></label>
+      </div>
       <div class="settings-list">
         <button id="nightBtn" type="button" class="btn set-row" onclick="toggleNightMode()">
           <span id="nightIcon" class="ic-slot"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></span><span id="nightLabel">Night Mode</span>
@@ -2450,6 +2455,7 @@
     }
     let flushing = false;
     async function flushPendingSync() {
+      if (sessionRetry && cloudReady() && !viewOnly()) { sessionRetry = false; persistSessionToCloud(true); }
       if (flushing || !cloudReady() || !pendingCount()) return;
       if (viewOnly()) { pendingSync = {}; savePending(); return; }
       flushing = true;
@@ -2515,7 +2521,24 @@
       return { toPush, toDelete };
     }
 
-    var sessionHeardCloud = false, sessionWriteWaiting = false;
+    var sessionHeardCloud = false, sessionWriteWaiting = false, sessionRetry = false;
+    function sessionAlreadyLogged(s) {
+      if (!s || !s.hasStarted) return false;
+      return feeds.some((f) => f && !f.deleted && (
+        (f.startMs && s.sessionStartMs && Math.abs(f.startMs - s.sessionStartMs) < 90000) ||
+        (!s.sessionStartMs && f.startTime && f.startTime === s.sessionStartTime && f.dateISO === (s.dateISO || f.dateISO))));
+    }
+    // clear a leftover "feeding" that was already logged (an end-of-feed save that never reached the cloud)
+    function clearLoggedSession() {
+      if (!activeSession || !activeSession.hasStarted || !sessionAlreadyLogged(activeSession)) return false;
+      activeSession = createEmptySession();
+      try { document.getElementById('liveNoteInput').value = ''; } catch (e) {}
+      saveLocalFallbackState(true);
+      if (!viewOnly()) persistSessionToCloud(true);
+      renderAll();
+      return true;
+    }
+    window.clearLoggedSession = clearLoggedSession;
     function stopCloudListeners() {
       [unsubFeeds, unsubEvents, unsubMeds, unsubSession, unsubPrefs].forEach((u) => { if (u) { try { u(); } catch (e) {} } });
       unsubFeeds = unsubEvents = unsubMeds = unsubSession = unsubPrefs = null;
@@ -2544,6 +2567,7 @@
           savePending();
           toPush.forEach((r) => pushRecord(col, r));
           toDelete.forEach((id) => pushDelete(col, id));
+          if (col === 'feeds') clearLoggedSession();
           if (pendingCount()) syncedBadge(); else updateCloudBadge('synced', 'Synced', label);
         }, onErr);
         if (col === 'feeds') unsubFeeds = unsub; else if (col === 'meds') unsubMeds = unsub; else unsubEvents = unsub;
@@ -2569,6 +2593,10 @@
         if (data.nextFeedState && newer && (data.nextFeedState.scheduledAtMs || 0) >= (nextFeedState.scheduledAtMs || 0)) nextFeedState = { ...nextFeedState, ...data.nextFeedState };
         if (data.activeSession && newer && !activeSession.isRunning) {
           const incoming = { ...createEmptySession(), ...data.activeSession };
+          if (incoming.hasStarted && sessionAlreadyLogged(incoming)) { // the cloud still holds a feed that was already logged
+            incoming.hasStarted = false;
+            if (!viewOnly()) setTimeout(() => persistSessionToCloud(true), 500);
+          }
           incoming.isRunning = false;
           incoming.lastTickMs = null;
           if (incoming.hasStarted || activeSession.hasStarted) {
@@ -2637,21 +2665,25 @@
       await pushDelete('feeds', feedId);
     }
 
+    let lastLocalSaveMs = 0;
     async function persistSessionToCloud(force = false) {
-      saveLocalFallbackState();
+      // every tap saves on the phone at once; while the timer ticks, every 15 s is enough (it re-computes from timestamps)
+      if (force || Date.now() - lastLocalSaveMs > 15000) { lastLocalSaveMs = Date.now(); saveLocalFallbackState(); }
       if (!cloudReady()) return;
       // a phone that just opened (e.g. from the Mi Band Shortcut) may hold an old paused feed — never send it before the cloud's copy arrives
       if (!sessionHeardCloud) { sessionWriteWaiting = sessionWriteWaiting || force; return; }
       if (viewOnly()) return; // Dad's phone never changes the feed, schedule or settings in the cloud
       const now = Date.now();
-      if (!force && now - lastSessionCloudWriteMs < 5000) return;
+      // while the timer ticks, save to the cloud once a minute (Dad's phone works the seconds out itself); every tap saves at once
+      if (!force && now - lastSessionCloudWriteMs < 60000) return;
       lastSessionCloudWriteMs = now;
       const sharedPrefs = { ...prefs }; delete sharedPrefs.activeTab;
       try {
         await withWatchdog(fbMods.setDoc(userDoc('session', 'current'), sanitizeForFirestore({ activeSession, sleepState, nextFeedState, updatedAt: now })), 10000, 'Save session');
         if (force) await withWatchdog(fbMods.setDoc(userDoc('settings', 'preferences'), sanitizeForFirestore({ prefs: sharedPrefs, profile, nextFeedState, updatedAt: now })), 10000, 'Save settings');
+        sessionRetry = false;
         updateCloudBadge('synced', 'Synced');
-      } catch (err) { updateCloudBadge('offline', 'Not synced', friendlyCloudError(err)); }
+      } catch (err) { sessionRetry = sessionRetry || force; updateCloudBadge('offline', 'Not synced', friendlyCloudError(err)); }
     }
 
     window.saveFirebaseConfig = function () {
@@ -2730,7 +2762,8 @@
     });
     window.addEventListener('pageshow', (e) => { if (e.persisted) window.syncNow('force'); });
     window.addEventListener('online', () => window.syncNow('force'));
-    setInterval(() => { if (pendingCount()) flushPendingSync(); }, 60000);
+    setInterval(() => { if (pendingCount() || sessionRetry) flushPendingSync(); }, 60000);
+    setTimeout(() => { if (typeof feeds !== 'undefined') clearLoggedSession(); }, 1500);
     function getUnlockedAudioContext() {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return null;
@@ -5754,6 +5787,7 @@
       }
       function drawHeart(x, y, s) { ctx.beginPath(); ctx.moveTo(x, y + s * .3); ctx.bezierCurveTo(x, y, x - s, y, x - s, y + s * .35); ctx.bezierCurveTo(x - s, y + s * .8, x, y + s * 1.05, x, y + s * 1.3); ctx.bezierCurveTo(x, y + s * 1.05, x + s, y + s * .8, x + s, y + s * .35); ctx.bezierCurveTo(x + s, y, x, y, x, y + s * .3); ctx.fill(); }
       function frame(t) {
+        if (window.batterySaverOn && window.batterySaverOn()) { ctx.clearRect(0, 0, W, H); raf = 0; return; }
         raf = requestAnimationFrame(frame);
         if (t - last < 33) return; // ~30 fps is plenty, easier on the battery
         const dt = Math.min(0.1, (t - last) / 1000); last = t;
@@ -5784,7 +5818,7 @@
         }
         ctx.globalAlpha = 1;
       }
-      const start = () => { if (!raf) { resize(); parts = []; last = performance.now(); raf = requestAnimationFrame(frame); } };
+      const start = () => { if (window.batterySaverOn && window.batterySaverOn()) return; if (!raf) { resize(); parts = []; last = performance.now(); raf = requestAnimationFrame(frame); } };
       window.addEventListener('resize', () => { if (raf) resize(); });
       setInterval(() => { const nm = document.getElementById('nursingMode'); if (nm && !nm.classList.contains('hidden') && activeSession.isRunning) start(); }, 1000);
       document.addEventListener('visibilitychange', () => { if (document.hidden && raf) { cancelAnimationFrame(raf); raf = 0; } });
@@ -7272,7 +7306,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.7.1';
+    const NL_VER = '3.7.2';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7751,7 +7785,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-18T11:28';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-18T11:41';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7783,7 +7817,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-18T11:28') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-18T11:41') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8212,6 +8246,15 @@
     { const _st = window.setTab; if (typeof _st === 'function') window.setTab = function (t) { const r = _st.apply(this, arguments); if (t === 'log') try { renderGameLog(); } catch (e) {} return r; }; }
     setTimeout(() => { try { renderGameLog(); } catch (e) {} }, 0);
 
+    /* ---- Battery saver (this phone only; on unless turned off) ---- */
+    window.batterySaverOn = () => { try { return localStorage.getItem('nurturelog_battery_saver_v1') !== '0'; } catch (e) { return true; } };
+    window.setBatterySaver = (on) => {
+      try { localStorage.setItem('nurturelog_battery_saver_v1', on ? '1' : '0'); } catch (e) {}
+      document.body.classList.toggle('battery-saver', !!on);
+      showToast(on ? 'Battery saver on' : 'Battery saver off');
+    };
+    setTimeout(() => { const c = document.getElementById('batterySaverChk'); if (c) c.checked = window.batterySaverOn(); document.body.classList.toggle('battery-saver', window.batterySaverOn()); }, 0);
+
     /* ---- Family: this phone can be Mom's or the partner's (Dad). Dad sees Mom's feed live, can remind her,
        and his phone alerts him when a feed or vitamins run late. Settings here stay on this phone only. ---- */
     const DEV_KEY = 'nurturelog_device_v1';
@@ -8570,7 +8613,7 @@
     }
     if (NA) {
       setInterval(() => { naSyncInner(); }, 30000);
-      setInterval(() => { nativeRingCheck(); }, 4000);
+      setInterval(() => { if (document.visibilityState === 'visible') nativeRingCheck(); }, 4000);
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { nativeRingCheck(); naSyncInner(); } else { naSig = ''; naSyncInner(); } });
       setTimeout(() => { naSyncInner(); nativeRingCheck(); }, 3000);
     }
