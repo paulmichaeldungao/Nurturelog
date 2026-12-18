@@ -19,12 +19,16 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "NativeAlarm")
 public class NativeAlarmPlugin extends Plugin {
 
-    static PendingIntent firePending(Context ctx, int id, String title, String body) {
+    static PendingIntent firePending(Context ctx, int id, String title, String body) { return firePending(ctx, id, title, body, ""); }
+
+    static PendingIntent firePending(Context ctx, int id, String title, String body, String key) {
         Intent i = new Intent(ctx, AlarmReceiver.class);
         i.setAction("com.paulmichaeldungao.nurturelog.ALARM_" + id);
         i.putExtra("id", id);
         i.putExtra("title", title);
         i.putExtra("body", body);
+        i.putExtra("key", key);
+        i.putExtra("round", 1);
         return PendingIntent.getBroadcast(ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
@@ -41,14 +45,15 @@ public class NativeAlarmPlugin extends Plugin {
         Long at = call.getLong("at");
         String title = call.getString("title", "NurtureLog");
         String body = call.getString("body", "");
+        String key = call.getString("key", "");
         if (id == null || at == null) { call.reject("id and at are required"); return; }
         Context ctx = getContext();
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-        PendingIntent fire = firePending(ctx, id, title, body);
+        PendingIntent fire = firePending(ctx, id, title, body, key);
         boolean exact = true;
         try {
             if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) exact = false;
-            if (exact) am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, openApp(ctx, 5000 + id)), fire);
+            if (exact) am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, AlarmService.alarmScreen(ctx, 5000 + id)), fire);
             else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, fire);
         } catch (SecurityException e) {
             exact = false;
@@ -84,6 +89,19 @@ public class NativeAlarmPlugin extends Plugin {
         ret.put("ringing", AlarmService.ringingId != 0);
         ret.put("id", AlarmService.ringingId);
         ret.put("title", AlarmService.ringingTitle);
+        call.resolve(ret);
+    }
+
+    /** What happened at the last alarm (done / snooze / auto-snooze / missed), so the app stays in step. */
+    @PluginMethod
+    public void lastAction(PluginCall call) {
+        android.content.SharedPreferences p = getContext().getSharedPreferences("nl_alarm", Context.MODE_PRIVATE);
+        JSObject ret = new JSObject();
+        ret.put("id", p.getInt("id", 0));
+        ret.put("key", p.getString("key", ""));
+        ret.put("action", p.getString("action", ""));
+        ret.put("at", p.getLong("at", 0));
+        ret.put("until", p.getLong("until", 0));
         call.resolve(ret);
     }
 

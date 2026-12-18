@@ -11,6 +11,7 @@ const copy = (from, toDir, name) => { fs.mkdirSync(toDir, { recursive: true }); 
 // 1) sounds + notification icon
 copy('resources/nurture_alarm.wav', path.join(res, 'raw'));
 copy('resources/nurture_chime.wav', path.join(res, 'raw'));
+copy('resources/nl_wake.wav', path.join(res, 'raw'));
 copy('resources/ic_stat_nurture.png', path.join(res, 'drawable'));
 
 // 2) app icon (plain PNGs; drop the default adaptive icon)
@@ -40,6 +41,7 @@ for (const p of perms) if (!xml.includes(`"${p}"`)) xml = xml.replace('<applicat
 if (!xml.includes('SCHEDULE_EXACT_ALARM')) xml = xml.replace('<application', '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />\n    <application');
 if (!xml.includes('.AlarmReceiver')) xml = xml.replace('</application>', `    <receiver android:name=".AlarmReceiver" android:exported="false" />
         <service android:name=".AlarmService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <activity android:name=".AlarmActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true" android:launchMode="singleInstance" android:taskAffinity="" android:screenOrientation="portrait" android:theme="@style/AppTheme.NoActionBar" />
     </application>`);
 xml = xml.replace(/<activity([^>]*?)android:name="\.MainActivity"/, (m, a) => m.includes('showWhenLocked') ? m : `<activity${a}android:showWhenLocked="true" android:turnScreenOn="true" android:name=".MainActivity"`);
 fs.writeFileSync(manifest, xml);

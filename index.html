@@ -7165,7 +7165,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.4';
+    const NL_VER = '3.5';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7644,7 +7644,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-18T06:05';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-18T08:43';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7676,7 +7676,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-18T06:05') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-18T08:43') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8358,7 +8358,7 @@
     function snoozeAlert(key, mins) { again[key] = Date.now() + mins * 60000; saveAgain(); naSig = ''; setTimeout(() => naSyncInner(), 300); showToast(`I’ll check again at ${hm(again[key])}`); }
     function lateAlert(key, title, sub, kind) {
       fired[key] = Date.now(); saveFired(); delete again[key]; saveAgain();
-      const loud = devPrefs.alertStyle !== 'notify';
+      const loud = devPrefs.alertStyle !== 'notify' && (kind === 'feed' || !NA); // in the app, real alarms are for feeding only
       showPartnerAlert({ title, sub, tag: key, loud,
         buttons: [['Dismiss', null], [`Snooze ${SNOOZE_ALERT_MIN}m`, () => snoozeAlert(key, SNOOZE_ALERT_MIN)], ['Text Mom', () => window.textMom(kind)],
           ['🔔 Remind Mom', () => { window.sendNudge(kind); snoozeAlert(key, SNOOZE_ALERT_MIN); }, 'btn-ink']] });
@@ -8366,21 +8366,29 @@
     /* ---- schedule the phone's real alarms ahead of time, so they ring even when the app is closed ---- */
     let naSig = '';
     function feedStillLate(T) { return T && !remoteFeeding() && !feeds.some((f) => feedStartMs(f) >= T - 45 * 60000); }
+    // keep in step with taps on the phone's alarm screen (Done / Snooze) made while the app was closed
+    let naLastSeen = 0;
+    async function naApplyLast() {
+      let a; try { a = await NA.lastAction(); } catch (e) { return; }
+      if (!a || !a.key || !a.at || a.at <= naLastSeen) return;
+      naLastSeen = a.at;
+      if (Date.now() - a.at > 6 * 36e5) return;
+      fired[a.key] = a.at; saveFired();
+      if (a.action === 'snooze' || a.action === 'auto-snooze') again[a.key] = a.until; else delete again[a.key];
+      saveAgain();
+      if (alertCtx && alertCtx.tag === a.key) hidePartnerAlert();
+    }
     async function naSyncInner() {
       if (!NA) return;
+      await naApplyLast();
       const want = [], now = Date.now();
       if (isDad()) {
         const T = nextFeedState.targetTimestampMs, fk = 'feed|' + T;
         if (devPrefs.feedLate && prefs.nextFeedEnabled && feedStillLate(T) && (!fired[fk] || again[fk])) {
           const at = Math.max(T + devPrefs.feedGrace * 60000, again[fk] || 0);
-          if (at > now + 5000 && at - T < 4 * 36e5) want.push({ id: 1, at, title: 'Feed is late', body: `The ${hm(T)} feed hasn’t started yet. Tap to open NurtureLog.` });
+          if (at > now + 5000 && at - T < 4 * 36e5) want.push({ id: 1, at, key: fk, title: 'Feeding time — feed is late', body: `The ${hm(T)} feed hasn’t started yet.` });
         }
-        if (devPrefs.vitLate) VIT_SLOTS.forEach((slot, i) => {
-          const st = slotStatusToday(slot.keys); if (!st || st.done) return;
-          const key = 'vit|' + getTodayISO() + '|' + slot.keys[0]; if (fired[key] && !again[key]) return;
-          const due = vitDue(slot), at = Math.max(due + devPrefs.vitGrace * 60000, again[key] || 0);
-          if (at > now + 5000) want.push({ id: 10 + i, at, title: `${slot.label} not taken yet`, body: `It was due at ${hm(due)}. Tap to open NurtureLog.` });
-        });
+        // real phone alarms are for feeding only; vitamins stay as a gentle in-app alert
       }
       const sig = JSON.stringify(want.map((w) => [w.id, Math.round(w.at / 30000)]));
       if (sig === naSig) return;
@@ -8394,12 +8402,10 @@
     async function nativeRingCheck() {
       if (!NA) return;
       let st; try { st = await NA.status(); } catch (e) { return; }
-      if (!st || !st.ringing) return;
+      if (!st || !st.ringing) { naApplyLast(); return; }
       if (!isDad()) { naStop(); return; }
-      let still = true;
-      if (st.id === 1) still = feedStillLate(nextFeedState.targetTimestampMs);
-      else { const slot = VIT_SLOTS[st.id - 10]; const s0 = slot && slotStatusToday(slot.keys); still = !!(s0 && !s0.done); }
-      if (!still) { naStop(); hidePartnerAlert(); showToast(st.id === 1 ? 'Mom already started the feed — alarm stopped' : 'Vitamins are ticked — alarm stopped'); }
+      if (st.id !== 1) return; // only feeding alarms are checked (the test alarm just rings)
+      if (!feedStillLate(nextFeedState.targetTimestampMs)) { naStop(); hidePartnerAlert(); showToast('Mom already started the feed — alarm stopped'); }
     }
     if (NA) {
       setInterval(() => { naSyncInner(); }, 30000);
@@ -8472,7 +8478,7 @@
       const nLine = n ? `Your reminder ${hm(n.at)} · ${n.ackId === n.id ? `Mom: ${escapeHTML(n.ackWord || 'got it')} ✓` : n.seenId === n.id ? 'Seen on Mom’s phone' : 'Not seen yet (her app may be closed — text her)'}` : '';
       const html = `<div class="pc-top"><span class="pc-dot ${live ? 'on' : ''}"></span><div class="pc-main"><div class="pc-head">${head}</div><div class="pc-sub">${sub}</div><div class="pc-sub">${vitLine}</div>${nLine ? `<div class="pc-sub pc-n">${nLine}</div>` : ''}</div></div>
         <div class="pc-ctl">${ctl}</div>
-        ${NA ? `<div class="pc-watch on">🔔 Real alarms on — rings like your Clock app when something runs late</div>` : `<button type="button" class="pc-watch ${watchOn ? 'on' : ''}" onclick="toggleAlarmWatch()">${watchOn ? '🔔 Alarm watch on — rings even when locked · Turn off' : devPrefs.watch ? '🔔 Tap to resume Alarm watch' : '🔔 Turn on Alarm watch (rings even when locked)'}</button>`}
+        ${NA ? `<div class="pc-watch on">🔔 Feeding alarm on — rings like your Clock app if a feed runs late</div>` : `<button type="button" class="pc-watch ${watchOn ? 'on' : ''}" onclick="toggleAlarmWatch()">${watchOn ? '🔔 Alarm watch on — rings even when locked · Turn off' : devPrefs.watch ? '🔔 Tap to resume Alarm watch' : '🔔 Turn on Alarm watch (rings even when locked)'}</button>`}
         <div class="pc-btns"><button type="button" class="btn btn-sm btn-ink" onclick="openRemindMom()">🔔 Remind Mom</button><button type="button" class="btn btn-sm" onclick="textMom('feed')">💬 Text</button></div>`;
       const sig = html.replace(/\d+:\d\d(:\d\d)?/g, '#');
       if (card._sig === sig && document.getElementById('pcT')) return; // only numbers changed: the 1-second ticker updates them
@@ -8531,7 +8537,7 @@
       closeModal('settingsModal');
       showPartnerAlert({ title: 'Test alert', sub: 'This is how a late feed or vitamin alert looks.', tag: 'test', loud: devPrefs.alertStyle !== 'notify', buttons: [['Dismiss', null, 'btn-ink']] });
       notify('NurtureLog test', 'Notifications are working.', 'test');
-      if (NA) { NA.schedule({ id: 99, at: Date.now() + 5000, title: 'NurtureLog test alarm', body: 'This is how a late feed rings. Tap Stop.' }).then(() => showToast('Real alarm test in 5 seconds — lock the phone to see it')).catch(() => {}); }
+      if (NA) { NA.schedule({ id: 99, at: Date.now() + 5000, key: 'test', title: 'Feeding time — test', body: 'This is how a late feed wakes you. Tap Snooze or Done.' }).then(() => showToast('Real alarm test in 5 seconds — lock the phone to see it')).catch(() => {}); }
     };
     setTimeout(() => { renderFamilySettings(); renderPartnerCard(); }, 0);
 
