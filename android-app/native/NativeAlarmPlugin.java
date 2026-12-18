@@ -19,15 +19,16 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "NativeAlarm")
 public class NativeAlarmPlugin extends Plugin {
 
-    static PendingIntent firePending(Context ctx, int id, String title, String body) { return firePending(ctx, id, title, body, ""); }
+    static PendingIntent firePending(Context ctx, int id, String title, String body) { return firePending(ctx, id, title, body, "", "beep"); }
 
-    static PendingIntent firePending(Context ctx, int id, String title, String body, String key) {
+    static PendingIntent firePending(Context ctx, int id, String title, String body, String key, String sound) {
         Intent i = new Intent(ctx, AlarmReceiver.class);
         i.setAction("com.paulmichaeldungao.nurturelog.ALARM_" + id);
         i.putExtra("id", id);
         i.putExtra("title", title);
         i.putExtra("body", body);
         i.putExtra("key", key);
+        i.putExtra("sound", sound);
         i.putExtra("round", 1);
         return PendingIntent.getBroadcast(ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
@@ -46,10 +47,11 @@ public class NativeAlarmPlugin extends Plugin {
         String title = call.getString("title", "NurtureLog");
         String body = call.getString("body", "");
         String key = call.getString("key", "");
+        String sound = call.getString("sound", "beep");
         if (id == null || at == null) { call.reject("id and at are required"); return; }
         Context ctx = getContext();
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-        PendingIntent fire = firePending(ctx, id, title, body, key);
+        PendingIntent fire = firePending(ctx, id, title, body, key, sound);
         boolean exact = true;
         try {
             if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) exact = false;
@@ -90,6 +92,31 @@ public class NativeAlarmPlugin extends Plugin {
         ret.put("id", AlarmService.ringingId);
         ret.put("title", AlarmService.ringingTitle);
         call.resolve(ret);
+    }
+
+    /** Raj's alarm line: the words (for the phone's voice) and, if available, his natural-voice recording. */
+    @PluginMethod
+    public void setAlarmVoice(PluginCall call) {
+        Context ctx = getContext();
+        String text = call.getString("text", "");
+        String data = call.getString("data", null);
+        ctx.getSharedPreferences("nl_alarm", Context.MODE_PRIVATE).edit().putString("voiceText", text).apply();
+        java.io.File f = new java.io.File(ctx.getFilesDir(), "raj_alarm.mp3");
+        try {
+            if (data != null && !data.isEmpty()) {
+                byte[] bytes = android.util.Base64.decode(data, android.util.Base64.DEFAULT);
+                java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+                out.write(bytes);
+                out.close();
+            } else if (f.exists()) {
+                f.delete();
+            }
+            JSObject r = new JSObject();
+            r.put("natural", f.exists());
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("Couldn't save Raj's alarm voice");
+        }
     }
 
     /** What happened at the last alarm (done / snooze / auto-snooze / missed), so the app stays in step. */

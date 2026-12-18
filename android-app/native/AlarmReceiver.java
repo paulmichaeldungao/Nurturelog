@@ -15,6 +15,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         s.putExtra("title", intent.getStringExtra("title"));
         s.putExtra("body", intent.getStringExtra("body"));
         s.putExtra("key", intent.getStringExtra("key"));
+        s.putExtra("sound", intent.getStringExtra("sound"));
         s.putExtra("round", intent.getIntExtra("round", 1));
         try {
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(s);

@@ -17,11 +17,15 @@ import android.media.MediaPlayer;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.VibrationEffect;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import java.io.File;
 import android.os.Vibrator;
 
 import androidx.core.app.NotificationCompat;
@@ -44,7 +48,10 @@ public class AlarmService extends Service {
     static volatile String ringingBody = "";
     static volatile long ringingSince = 0;
 
-    private String key = "", title = "", body = "";
+    private String key = "", title = "", body = "", sound = "beep";
+    private TextToSpeech tts;
+    private boolean ttsReady = false;
+    private AudioAttributes alarmAttrs;
     private int round = 1;
     private MediaPlayer player;
     private Vibrator vibrator;
@@ -73,6 +80,7 @@ public class AlarmService extends Service {
         body = intent != null && intent.getStringExtra("body") != null ? intent.getStringExtra("body") : "";
         key = intent != null && intent.getStringExtra("key") != null ? intent.getStringExtra("key") : "";
         round = intent != null ? intent.getIntExtra("round", 1) : 1;
+        sound = intent != null && intent.getStringExtra("sound") != null ? intent.getStringExtra("sound") : "beep";
 
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
@@ -145,6 +153,7 @@ public class AlarmService extends Service {
             i.putExtra("body", body);
             i.putExtra("key", key);
             i.putExtra("round", "auto".equals(why) ? round + 1 : 1);
+            i.putExtra("sound", sound);
             PendingIntent fire = PendingIntent.getBroadcast(this, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
             if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setAlarmClock(new AlarmManager.AlarmClockInfo(until, alarmScreen(this, 7005)), fire);
@@ -175,26 +184,21 @@ public class AlarmService extends Service {
                 am.requestAudioFocus(focus);
             }
         } catch (Exception ignored) { }
-        try {
-            if (player != null) { player.release(); player = null; }
-            player = new MediaPlayer();
-            player.setAudioAttributes(attrs);
-            int raw = getResources().getIdentifier("nl_wake", "raw", getPackageName());
-            Uri uri = raw != 0 ? Uri.parse("android.resource://" + getPackageName() + "/" + raw) : RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-            player.setDataSource(this, uri);
-            player.setLooping(true);
-            player.setVolume(1f, 1f);
-            player.prepare();
-            player.start();
-        } catch (Exception e) {
+        alarmAttrs = attrs;
+        if ("raj".equals(sound)) {
             try {
-                player = new MediaPlayer();
-                player.setAudioAttributes(attrs);
-                player.setDataSource(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
-                player.setLooping(true);
-                player.prepare();
-                player.start();
+                tts = new TextToSpeech(this, status -> {
+                    ttsReady = status == TextToSpeech.SUCCESS;
+                    if (ttsReady) {
+                        tts.setAudioAttributes(alarmAttrs);
+                        tts.setSpeechRate(1.05f);
+                        tts.setPitch(1.05f);
+                    }
+                });
             } catch (Exception ignored) { }
+            beepThen(this::voiceThenAgain);   // loud beeps first, then Raj, then again…
+        } else {
+            loopBeep();
         }
         try {
             vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
@@ -206,10 +210,85 @@ public class AlarmService extends Service {
         } catch (Exception ignored) { }
     }
 
+    private Uri beepUri() {
+        int raw = getResources().getIdentifier("nl_wake", "raw", getPackageName());
+        return raw != 0 ? Uri.parse("android.resource://" + getPackageName() + "/" + raw) : RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+    }
+
+    private void releasePlayer() { try { if (player != null) { player.stop(); player.release(); } } catch (Exception ignored) { } player = null; }
+
+    private void loopBeep() {
+        try {
+            releasePlayer();
+            player = new MediaPlayer();
+            player.setAudioAttributes(alarmAttrs);
+            player.setDataSource(this, beepUri());
+            player.setLooping(true);
+            player.prepare();
+            player.start();
+        } catch (Exception e) {
+            try {
+                player = new MediaPlayer();
+                player.setAudioAttributes(alarmAttrs);
+                player.setDataSource(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
+                player.setLooping(true);
+                player.prepare();
+                player.start();
+            } catch (Exception ignored) { }
+        }
+    }
+
+    /** One burst of the loud beeps (about 2 seconds), then the next step. */
+    private void beepThen(Runnable next) {
+        if (ringingId == 0) return;
+        try {
+            releasePlayer();
+            player = new MediaPlayer();
+            player.setAudioAttributes(alarmAttrs);
+            player.setDataSource(this, beepUri());
+            player.setLooping(false);
+            player.setOnCompletionListener(m -> handler.postDelayed(next, 250));
+            player.prepare();
+            player.start();
+        } catch (Exception e) { loopBeep(); }
+    }
+
+    /** Raj shouts the reminder (his natural voice if it was saved, otherwise the phone's voice), then beeps again. */
+    private void voiceThenAgain() {
+        if (ringingId == 0) return;
+        Runnable again = () -> beepThen(this::voiceThenAgain);
+        File f = new File(getFilesDir(), "raj_alarm.mp3");
+        if (f.exists() && f.length() > 1000) {
+            try {
+                releasePlayer();
+                player = new MediaPlayer();
+                player.setAudioAttributes(alarmAttrs);
+                player.setDataSource(f.getPath());
+                player.setOnCompletionListener(m -> handler.postDelayed(again, 300));
+                player.prepare();
+                player.start();
+                return;
+            } catch (Exception ignored) { }
+        }
+        String text = getSharedPreferences("nl_alarm", Context.MODE_PRIVATE).getString("voiceText", "Wake up! Tell Mommy it's feeding time!");
+        if (tts != null && ttsReady) {
+            tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override public void onStart(String id) { }
+                @Override public void onDone(String id) { handler.postDelayed(again, 300); }
+                @Override public void onError(String id) { handler.postDelayed(again, 300); }
+            });
+            Bundle b = new Bundle();
+            b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f);
+            if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, b, "nl_alarm_voice") == TextToSpeech.SUCCESS) return;
+        }
+        handler.postDelayed(again, 300); // no voice available yet: keep beeping
+    }
+
     private void stopRinging() {
         handler.removeCallbacksAndMessages(null);
-        try { if (player != null) { player.stop(); player.release(); } } catch (Exception ignored) { }
-        player = null;
+        releasePlayer();
+        try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Exception ignored) { }
+        tts = null; ttsReady = false;
         try { if (vibrator != null) vibrator.cancel(); } catch (Exception ignored) { }
         AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         try { if (oldVolume >= 0) am.setStreamVolume(AudioManager.STREAM_ALARM, oldVolume, 0); } catch (Exception ignored) { }

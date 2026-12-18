@@ -7044,7 +7044,7 @@
       if (bal && bal.limit && bal.used + cost > bal.limit - 300) throw new Error('Free credits are almost used up — Raj uses the phone voice until they reset.');
       const res = await elFetch(`/v1/text-to-speech/${encodeURIComponent(rajVoiceId())}?output_format=mp3_44100_64`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
-        body: JSON.stringify({ text, model_id: EL_MODEL, voice_settings: { stability: 0.5, similarity_boost: 0.75, speed: +speed.toFixed(2) } })
+        body: JSON.stringify({ text, model_id: EL_MODEL, voice_settings: opts.shout ? { stability: 0.3, similarity_boost: 0.8, style: 0.7, speed: 1.05 } : { stability: 0.5, similarity_boost: 0.75, speed: +speed.toFixed(2) } })
       });
       if (!res.ok) throw new Error(await elErr(res));
       const blob = await res.blob();
@@ -7053,6 +7053,12 @@
       try { if (cache) await cache.put(cacheUrl, new Response(blob, { headers: { 'Content-Type': blob.type || 'audio/mpeg' } })); } catch (e) {}
       const u = URL.createObjectURL(blob); rajMem.set(id, u); return u;
     }
+    // Raj's alarm line in his natural voice (made once, then kept) — for the phone's real feeding alarm
+    window.rajAlarmClip = async function (text) {
+      if (!(prefs.rajVoice === 'cloud' && elKey())) return null;
+      const u = await rajGetAudio(text, null, { shout: true });
+      return await (await fetch(u)).blob();
+    };
     function rajPlay(u, line) {
       const el = rajAudioEl();
       el.pause(); el.src = u;
@@ -7198,7 +7204,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.5.1';
+    const NL_VER = '3.6';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7677,7 +7683,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-18T09:03';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-18T09:09';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7709,7 +7715,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-18T09:03') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-18T09:09') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8143,7 +8149,7 @@
     const DEV_KEY = 'nurturelog_device_v1';
     const devPrefs = (() => { try { return JSON.parse(localStorage.getItem(DEV_KEY)) || {}; } catch (e) { return {}; } })();
     if (!devPrefs.id) devPrefs.id = 'dev_' + Math.random().toString(36).slice(2, 10);
-    const DEV_DEFAULTS = { role: 'mom', feedLate: true, feedGrace: 15, vitLate: true, vitGrace: 30, alertStyle: 'alarm', ownReminders: false, momPhone: '' };
+    const DEV_DEFAULTS = { alarmSound: 'raj', role: 'mom', feedLate: true, feedGrace: 15, vitLate: true, vitGrace: 30, alertStyle: 'alarm', ownReminders: false, momPhone: '' };
     Object.keys(DEV_DEFAULTS).forEach((k) => { if (!(k in devPrefs)) devPrefs[k] = DEV_DEFAULTS[k]; });
     const saveDev = () => { try { localStorage.setItem(DEV_KEY, JSON.stringify(devPrefs)); } catch (e) {} };
     saveDev();
@@ -8419,7 +8425,7 @@
         const T = nextFeedState.targetTimestampMs, fk = 'feed|' + T;
         if (devPrefs.feedLate && prefs.nextFeedEnabled && feedStillLate(T) && (!fired[fk] || again[fk])) {
           const at = Math.max(T + devPrefs.feedGrace * 60000, again[fk] || 0);
-          if (at > now + 5000 && at - T < 4 * 36e5) want.push({ id: 1, at, key: fk, title: 'Feeding time — feed is late', body: `The ${hm(T)} feed hasn’t started yet.` });
+          if (at > now + 5000 && at - T < 4 * 36e5) want.push({ id: 1, at, key: fk, sound: devPrefs.alarmSound === 'beep' ? 'beep' : 'raj', title: 'Feeding time — feed is late', body: `The ${hm(T)} feed hasn’t started yet.` });
         }
         // real phone alarms are for feeding only; vitamins stay as a gentle in-app alert
       }
@@ -8431,6 +8437,27 @@
     }
     const nativeAlarmSyncFn = naSyncInner;
     window.nativeAlarmSync = () => { naSig = ''; return nativeAlarmSyncFn(); };
+    // Raj's alarm line: saved on the phone so it can shout it even with the app closed
+    const babyFirst = () => (((profile && profile.name) || 'Baby').trim().split(/\s+/)[0]) || 'Baby';
+    const rajAlarmLine = () => `Wake up, Daddy! Wake up! Tell Mommy it's feeding time! ${babyFirst()} is hungry! Wake up!`;
+    async function prepareRajAlarm(force) {
+      if (!NA || !isDad() || devPrefs.alarmSound === 'beep') return;
+      const text = rajAlarmLine(), natural = prefs.rajVoice === 'cloud' && typeof window.rajAlarmClip === 'function';
+      const sig = text + '|' + (natural ? (prefs.rajElVoice || 'default') : 'phone');
+      if (!force && localStorage.getItem('nurturelog_raj_alarm_sig') === sig) return;
+      let data = null;
+      if (natural) {
+        try {
+          const blob = await window.rajAlarmClip(text);
+          if (blob) data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+        } catch (e) { data = null; }
+      }
+      try { await NA.setAlarmVoice({ text, data: data || '' }); localStorage.setItem('nurturelog_raj_alarm_sig', data || !natural ? sig : ''); } catch (e) {}
+    }
+    window.prepareRajAlarm = prepareRajAlarm;
+    if (NA) setTimeout(() => prepareRajAlarm(false), 6000);
+    // a new voice or key: remake Raj's alarm line
+    if (NA) ['setRajVoiceName', 'setRajVoiceMode', 'saveElKey'].forEach((fn) => { const f = window[fn]; if (typeof f === 'function') window[fn] = function () { const r = f.apply(this, arguments); Promise.resolve(r).then(() => setTimeout(() => prepareRajAlarm(false), 800)); return r; }; });
     // the alarm is ringing: stop it at once if Mom already did it
     async function nativeRingCheck() {
       if (!NA) return;
@@ -8539,6 +8566,7 @@
         ${isDad() ? `<div class="fam-dad">
           <div class="fam-row"><label class="set-check"><input type="checkbox" ${devPrefs.feedLate ? 'checked' : ''} onchange="setFamily('feedLate', this.checked)">Alert me when a feed is late</label><span class="fam-late">by <input type="number" inputmode="numeric" min="5" max="120" step="5" class="input-box fam-num" aria-label="Minutes late for a feed" value="${devPrefs.feedGrace}" onchange="setFamily('feedGrace', this.value)"> min</span></div>
           <div class="fam-row"><label class="set-check"><input type="checkbox" ${devPrefs.vitLate ? 'checked' : ''} onchange="setFamily('vitLate', this.checked)">Alert me when vitamins are late</label><span class="fam-late">by <input type="number" inputmode="numeric" min="5" max="240" step="5" class="input-box fam-num" aria-label="Minutes late for vitamins" value="${devPrefs.vitGrace}" onchange="setFamily('vitGrace', this.value)"> min</span></div>
+          ${NA ? `<label class="pl-field"><span class="field-label">Feeding alarm sound</span><select class="input-box" onchange="setFamily('alarmSound', this.value)"><option value="raj" ${devPrefs.alarmSound !== 'beep' ? 'selected' : ''}>Raj shouting “Tell Mommy it’s feeding time!” + loud beeps</option><option value="beep" ${devPrefs.alarmSound === 'beep' ? 'selected' : ''}>Loud beeps only</option></select></label>` : ''}
           <label class="pl-field"><span class="field-label">How should my phone alert me?</span><select class="input-box" onchange="setFamily('alertStyle', this.value)"><option value="alarm" ${devPrefs.alertStyle !== 'notify' ? 'selected' : ''}>Alarm — rings until I tap</option><option value="notify" ${devPrefs.alertStyle === 'notify' ? 'selected' : ''}>Notification — one buzz</option></select></label>
           <label class="set-check"><input type="checkbox" ${devPrefs.ownReminders ? 'checked' : ''} onchange="setFamily('ownReminders', this.checked)">Also ring my phone at every feed time and vitamin time (not only when late)</label>
           <label class="pl-field"><span class="field-label">Mom’s mobile number (for “Text”)</span><input type="tel" class="input-box" value="${escapeHTML(devPrefs.momPhone || '')}" placeholder="09xx xxx xxxx" onchange="setFamily('momPhone', this.value)"></label>
@@ -8564,13 +8592,13 @@
       if (k === 'name') v = String(v || '').trim().slice(0, 20) || 'Dad';
       devPrefs[k] = v; saveDev();
       if (k === 'role') { showToast(v === 'dad' ? 'This is now the partner’s phone' : 'This is now Mom’s phone'); if (v === 'dad' && activeAlarmType) window.stopActiveAlarm(true); }
-      renderFamilySettings(); renderNaPerms(); renderPartnerCard(); if (NA) window.nativeAlarmSync();
+      renderFamilySettings(); renderNaPerms(); renderPartnerCard(); if (NA) { window.nativeAlarmSync(); if (k === 'alarmSound' || k === 'role') prepareRajAlarm(true); }
     };
     window.testPartnerAlert = function () {
       closeModal('settingsModal');
       showPartnerAlert({ title: 'Test alert', sub: 'This is how a late feed or vitamin alert looks.', tag: 'test', loud: devPrefs.alertStyle !== 'notify', buttons: [['Dismiss', null, 'btn-ink']] });
       notify('NurtureLog test', 'Notifications are working.', 'test');
-      if (NA) { NA.schedule({ id: 99, at: Date.now() + 5000, key: 'test', title: 'Feeding time — test', body: 'This is how a late feed wakes you. Tap Snooze or Done.' }).then(() => showToast('Real alarm test in 5 seconds — lock the phone to see it')).catch(() => {}); }
+      if (NA) { prepareRajAlarm(false).then(() => NA.schedule({ id: 99, at: Date.now() + 5000, key: 'test', sound: devPrefs.alarmSound === 'beep' ? 'beep' : 'raj', title: 'Feeding time — test', body: 'This is how a late feed wakes you. Tap Snooze or Done.' })).then(() => showToast('Real alarm test in 5 seconds — lock the phone to see it')).catch(() => {}); }
     };
     setTimeout(() => { renderFamilySettings(); renderPartnerCard(); }, 0);
 
