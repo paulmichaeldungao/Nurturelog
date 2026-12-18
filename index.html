@@ -1208,7 +1208,7 @@
     .tf-t { font-weight: 700; } .tf-s { font-size: .84rem; color: var(--text-muted); }
     #tdMedsSlot #medsCard { box-shadow: none; }
     /* nursing ⋯ menu: the small icon buttons move into it, trivia stays on screen */
-    body.v4 #nmGameBtn, body.v4 #nmRajTipsBtn, body.v4 #nmBabyBtn, body.v4 #nmMicBtn, body.v4 .nm-top button[onclick="toggleSpokenReply()"] { display: none; }
+    body.v4 #nmGameBtn, body.v4 #nmRajTipsBtn, body.v4 #nmBabyBtn, body.v4 .nm-top button[onclick="toggleSpokenReply()"] { display: none; }
     .nm-more { font-size: 1.4rem; line-height: 1; font-weight: 700; }
     .nm-menu { position: fixed !important; z-index: 1300; right: calc(12px + var(--sar, 0px)); top: calc(58px + var(--sat, 0px)); min-width: 230px; padding: 6px; border-radius: 16px; background: var(--card); border: 1px solid var(--border-strong); box-shadow: 0 12px 30px rgba(0,0,0,.28); display: flex; flex-direction: column; }
     .nm-menu.hidden { display: none; }
@@ -7404,7 +7404,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '4.0.0';
+    const NL_VER = '4.0.1';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7883,7 +7883,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-18T17:51';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-18T20:07';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7915,7 +7915,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-18T17:51') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-18T20:07') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -9393,7 +9393,6 @@
           ['🎮', 'Mini games', 'openGame()'],
           ['💬', `Raj reads the tips: ${tipsOn ? 'On' : 'Off'}`, 'toggleRajTips()'],
           ['🗣️', lbl('spokenReplyLabel', 'Raj voice'), 'toggleSpokenReply()'],
-          ['🎙️', lbl('voiceControlLabel', 'Voice commands'), 'toggleVoiceRecognition()'],
           ['👶', `Walking baby: ${babyOn ? 'On' : 'Off'}`, 'toggleNmBaby()'],
           ['🎄', `Seasonal look: ${seasonOn ? 'On' : 'Off'}`, "setSeasonTheme((prefs.seasonTheme || 'auto') === 'off' ? 'auto' : 'off')"],
         ];
