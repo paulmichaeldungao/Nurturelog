@@ -7306,7 +7306,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.7.2';
+    const NL_VER = '3.7.3';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7785,7 +7785,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-18T11:41';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-18T11:44';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7817,7 +7817,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-18T11:41') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-18T11:44') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8609,7 +8609,9 @@
       if (!st || !st.ringing) { naApplyLast(); return; }
       if (!isDad()) { naStop(); return; }
       if (st.id !== 1) return; // only feeding alarms are checked (the test alarm just rings)
-      if (!feedStillLate(nextFeedState.targetTimestampMs)) { naStop(); hidePartnerAlert(); showToast('Mom already started the feed — alarm stopped'); }
+      const T = nextFeedState.targetTimestampMs;
+      if (!feedStillLate(T)) { naStop(); hidePartnerAlert(); showToast('Mom already started the feed — alarm stopped'); }
+      else if (T && Date.now() < T + devPrefs.feedGrace * 60000 - 60000 && !(st.title || '').includes('test')) { naStop(); hidePartnerAlert(); showToast(`Feed time moved to ${hm(T)} — alarm stopped, it will ring then if needed`); naSig = ''; naSyncInner(); }
     }
     if (NA) {
       setInterval(() => { naSyncInner(); }, 30000);
