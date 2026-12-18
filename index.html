@@ -7054,9 +7054,9 @@
       const u = URL.createObjectURL(blob); rajMem.set(id, u); return u;
     }
     // Raj's alarm line in his natural voice (made once, then kept) — for the phone's real feeding alarm
-    window.rajAlarmClip = async function (text) {
+    window.rajAlarmClip = async function (text, shout) {
       if (!(prefs.rajVoice === 'cloud' && elKey())) return null;
-      const u = await rajGetAudio(text, null, { shout: true });
+      const u = await rajGetAudio(text, null, { shout: !!shout, test: true });
       return await (await fetch(u)).blob();
     };
     function rajPlay(u, line) {
@@ -7204,7 +7204,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.6';
+    const NL_VER = '3.6.1';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7683,7 +7683,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-18T09:09';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-18T11:12';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7715,7 +7715,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-18T09:09') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-18T11:12') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8433,29 +8433,34 @@
       if (sig === naSig) return;
       naSig = sig;
       for (const id of [1, 10, 11, 12, 13, 14, 15]) if (!want.some((w) => w.id === id)) { try { await NA.cancel({ id }); } catch (e) {} }
-      for (const w of want) { try { await NA.schedule(w); } catch (e) {} }
+      for (const w of want) { if (w.id === 1) { try { await prepareRajAlarm(false, w.at); } catch (e) {} } try { await NA.schedule(w); } catch (e) {} }
     }
     const nativeAlarmSyncFn = naSyncInner;
     window.nativeAlarmSync = () => { naSig = ''; return nativeAlarmSyncFn(); };
     // Raj's alarm line: saved on the phone so it can shout it even with the app closed
     const babyFirst = () => (((profile && profile.name) || 'Baby').trim().split(/\s+/)[0]) || 'Baby';
-    const rajAlarmLine = () => `Wake up, Daddy! Wake up! Tell Mommy it's feeding time! ${babyFirst()} is hungry! Wake up!`;
-    async function prepareRajAlarm(force) {
+    // Raj's words follow the time the alarm rings: daytime a friendly nudge, night-time a wake-up call
+    const isNightAt = (ms) => { const h = new Date(ms).getHours(); return h >= 21 || h < 6; };
+    const rajAlarmLine = (ms) => isNightAt(ms)
+      ? `Wake up, Daddy! Wake up! Tell Mommy it's feeding time! ${babyFirst()} is hungry! Wake up!`
+      : `Hello, Daddy! Please remind Mommy, it's feeding time! ${babyFirst()} is getting hungry!`;
+    async function prepareRajAlarm(force, atMs) {
       if (!NA || !isDad() || devPrefs.alarmSound === 'beep') return;
-      const text = rajAlarmLine(), natural = prefs.rajVoice === 'cloud' && typeof window.rajAlarmClip === 'function';
+      const at = atMs || Date.now(), night = isNightAt(at);
+      const text = rajAlarmLine(at), natural = prefs.rajVoice === 'cloud' && typeof window.rajAlarmClip === 'function';
       const sig = text + '|' + (natural ? (prefs.rajElVoice || 'default') : 'phone');
       if (!force && localStorage.getItem('nurturelog_raj_alarm_sig') === sig) return;
       let data = null;
       if (natural) {
         try {
-          const blob = await window.rajAlarmClip(text);
+          const blob = await window.rajAlarmClip(text, night);
           if (blob) data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
         } catch (e) { data = null; }
       }
       try { await NA.setAlarmVoice({ text, data: data || '' }); localStorage.setItem('nurturelog_raj_alarm_sig', data || !natural ? sig : ''); } catch (e) {}
     }
     window.prepareRajAlarm = prepareRajAlarm;
-    if (NA) setTimeout(() => prepareRajAlarm(false), 6000);
+    if (NA) setTimeout(() => { naSig = ''; naSyncInner(); }, 6000);
     // a new voice or key: remake Raj's alarm line
     if (NA) ['setRajVoiceName', 'setRajVoiceMode', 'saveElKey'].forEach((fn) => { const f = window[fn]; if (typeof f === 'function') window[fn] = function () { const r = f.apply(this, arguments); Promise.resolve(r).then(() => setTimeout(() => prepareRajAlarm(false), 800)); return r; }; });
     // the alarm is ringing: stop it at once if Mom already did it
@@ -8598,7 +8603,7 @@
       closeModal('settingsModal');
       showPartnerAlert({ title: 'Test alert', sub: 'This is how a late feed or vitamin alert looks.', tag: 'test', loud: devPrefs.alertStyle !== 'notify', buttons: [['Dismiss', null, 'btn-ink']] });
       notify('NurtureLog test', 'Notifications are working.', 'test');
-      if (NA) { prepareRajAlarm(false).then(() => NA.schedule({ id: 99, at: Date.now() + 5000, key: 'test', sound: devPrefs.alarmSound === 'beep' ? 'beep' : 'raj', title: 'Feeding time — test', body: 'This is how a late feed wakes you. Tap Snooze or Done.' })).then(() => showToast('Real alarm test in 5 seconds — lock the phone to see it')).catch(() => {}); }
+      if (NA) { prepareRajAlarm(false, Date.now()).then(() => NA.schedule({ id: 99, at: Date.now() + 5000, key: 'test', sound: devPrefs.alarmSound === 'beep' ? 'beep' : 'raj', title: 'Feeding time — test', body: 'This is how a late feed wakes you. Tap Snooze or Done.' })).then(() => showToast('Real alarm test in 5 seconds — lock the phone to see it')).catch(() => {}); }
     };
     setTimeout(() => { renderFamilySettings(); renderPartnerCard(); }, 0);
 
