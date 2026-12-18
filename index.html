@@ -1160,6 +1160,68 @@
     .na-get { font-weight: 700; color: var(--text); }
     /* battery saver: stop purely decorative motion */
     body.battery-saver #nmParticles, body.battery-saver .season-fx { display: none !important; }
+
+    /* ===== v4 layout ===== */
+    body.v4 .brand-subtitle, body.v4 #hdrGameBtn, body.v4 #voiceControlBtn, body.v4 #cloudStatusText, body.v4 #settingsBtn .hide-sm { display: none !important; }
+    body.v4 #cloudStatusBtn { display: none; }
+    body.v4 .voice-bar { display: none; } body.v4.vr-on .voice-bar, body.v4 .voice-bar:has(#voiceOptions:not(.hidden)) { display: block; }
+    body.v4 #settingsBtn { position: relative; }
+    .gear-sync { position: absolute; right: 3px; bottom: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--text-muted); border: 2px solid var(--card); }
+    .gear-sync.online, .gear-sync.synced, .gear-sync.ok { background: #4caf7d; } .gear-sync.syncing { background: #f2c94c; } .gear-sync.error { background: #e5484d; }
+    body.v4 .tabbar .tab-btn.hidden { display: none; }
+    body.v4 #nextFeedPill { display: none; }
+    body.v4.fd-idle [data-panel="feed"] .timer-workspace { display: none; }
+    .feed-hero { padding: 22px 20px 18px; text-align: center; margin-bottom: 14px; }
+    .fh-label { font-size: .74rem; font-weight: 700; letter-spacing: .08em; color: var(--text-muted); }
+    .fh-time { font-size: 2.6rem; font-weight: 800; line-height: 1.1; margin-top: 4px; color: var(--text); }
+    .fh-sub { color: var(--text-secondary); margin-top: 2px; }
+    .fh-start { display: block; width: 100%; margin: 16px 0 0; min-height: 54px; border: 0; border-radius: 999px; font-size: 1.08rem; font-weight: 700; background: var(--rose); color: #fff; cursor: pointer; }
+    body.night-mode .fh-start { background: #f6a7bd; color: #2a1520; }
+    .fh-links { display: flex; justify-content: center; gap: 8px; margin-top: 10px; color: var(--text-muted); font-size: .9rem; }
+    .link-btn { background: none; border: 0; padding: 6px 4px; color: var(--text-secondary); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .fh-alarm { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 8px 10px; border-radius: 12px; background: var(--rose-soft); border: 1px solid var(--rose-border); font-size: .88rem; color: var(--text); }
+    body.v4 .fh-stats { grid-template-columns: repeat(3, 1fr); }
+    body.v4 .fh-stats .summary-card:first-child { display: none; }
+    body.v4 .fh-stats .summary-card:nth-child(2) { order: 3; } body.v4 .fh-stats .summary-card:nth-child(3) { order: 1; } body.v4 .fh-stats .summary-card:nth-child(4) { order: 2; }
+    body.v4 .fh-stats .summary-value { font-size: 1.15rem; white-space: nowrap; }
+    body.v4 .fh-stats .summary-sub { font-size: .78rem; }
+    body.v4 .fh-stats .summary-card { min-width: 0; padding: 12px 10px; }
+    .sched-fold { margin-top: 14px; padding: 0; overflow: hidden; }
+    .sched-fold > summary { list-style: none; cursor: pointer; padding: 15px 18px; display: flex; flex-direction: column; gap: 2px; position: relative; }
+    .sched-fold > summary::-webkit-details-marker { display: none; }
+    .sched-fold > summary::after { content: '›'; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-size: 1.4rem; color: var(--text-muted); transition: transform .15s; }
+    .sched-fold[open] > summary::after { transform: translateY(-50%) rotate(90deg); }
+    .sf-t { font-weight: 700; } .sf-s { font-size: .85rem; color: var(--text-muted); }
+    .sched-fold > #nextFeedCard { border: 0; box-shadow: none; border-top: 1px solid var(--border); border-radius: 0; margin: 0; }
+    .fh-games { margin: 12px auto 0; display: flex; }
+    body.v4 #gameLogCard { order: 10; }
+    .quick-add { margin-bottom: 14px; } .quick-add .section-heading { margin-bottom: 10px; }
+    .qa-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .qa-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--card-subtle); color: var(--text); font: inherit; font-weight: 600; font-size: .92rem; cursor: pointer; }
+    .qa-chip:active { transform: scale(.97); }
+    .td-fold-row { margin-top: 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--card-subtle); }
+    .td-fold-row > summary { list-style: none; cursor: pointer; padding: 13px 40px 13px 16px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; position: relative; }
+    .td-fold-row > summary::-webkit-details-marker { display: none; }
+    .td-fold-row > summary::after { content: '›'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 1.3rem; color: var(--text-muted); }
+    .td-fold-row[open] > summary::after { transform: translateY(-50%) rotate(90deg); }
+    .td-fold-row > :not(summary) { margin: 0 12px 12px; }
+    .tf-t { font-weight: 700; } .tf-s { font-size: .84rem; color: var(--text-muted); }
+    #tdMedsSlot #medsCard { box-shadow: none; }
+    /* nursing ⋯ menu: the small icon buttons move into it, trivia stays on screen */
+    body.v4 #nmGameBtn, body.v4 #nmRajTipsBtn, body.v4 #nmBabyBtn, body.v4 #nmMicBtn, body.v4 .nm-top button[onclick="toggleSpokenReply()"] { display: none; }
+    .nm-more { font-size: 1.4rem; line-height: 1; font-weight: 700; }
+    .nm-menu { position: fixed !important; z-index: 1300; right: calc(12px + var(--sar, 0px)); top: calc(58px + var(--sat, 0px)); min-width: 230px; padding: 6px; border-radius: 16px; background: var(--card); border: 1px solid var(--border-strong); box-shadow: 0 12px 30px rgba(0,0,0,.28); display: flex; flex-direction: column; }
+    .nm-menu.hidden { display: none; }
+    .nm-menu button { display: flex; gap: 10px; align-items: center; text-align: left; background: none; border: 0; padding: 11px 12px; border-radius: 10px; font: inherit; color: var(--text); cursor: pointer; }
+    .nm-menu button:hover { background: var(--card-subtle); }
+    /* app backgrounds */
+    .app-season-bg { position: fixed !important; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; opacity: .6; }
+    .app-season-bg * { animation: none !important; }
+    body.bg-season .app-shell, body.bg-pink .app-shell, body.bg-night .app-shell { position: relative; z-index: 1; }
+    body.bg-pink { background: linear-gradient(180deg, #fde8ee 0%, var(--bg) 55%) fixed; }
+    body.night-mode.bg-pink { background: linear-gradient(180deg, #2a1822 0%, var(--bg) 55%) fixed; }
+    body.bg-night { background: radial-gradient(1200px 600px at 50% -10%, #2b3466 0%, transparent 60%), var(--bg); background-attachment: fixed; }
+    body.bg-night:not(.night-mode) { background: radial-gradient(1200px 600px at 50% -10%, #dfe5ff 0%, transparent 60%), var(--bg); background-attachment: fixed; }
 </style>
 </head>
 
@@ -3356,7 +3418,8 @@
       }
 
       renderAll();
-      if (prefs.shortcutOn) sendFeedToShortcut(finishedFeed);
+      const __sheet = window.offerNextFeedChoice ? window.offerNextFeedChoice(finishedFeed) : false;
+      if (prefs.shortcutOn) { if (__sheet) window.__shortcutPending = finishedFeed; else sendFeedToShortcut(finishedFeed); }
       await persistFeedToCloud(finishedFeed);
       await persistSessionToCloud(true);
       if (document.getElementById('actionToast').classList.contains('hidden')) showToast(currentUser ? 'Feeding logged & synced' : 'Feeding logged & saved locally');
@@ -3399,7 +3462,7 @@
 
     window.sendLastFeedToShortcut = function () {
       if (feeds.length === 0) { showToast('Log a feed first'); return; }
-      sendFeedToShortcut(feeds[0]);
+      sendFeedToShortcut(feeds.slice().sort((a, b) => feedStartMs(b) - feedStartMs(a))[0]);
     };
 
     function scheduleNextFeedAt(targetMs, anchorDesc = '') {
@@ -3608,7 +3671,8 @@
 
     function getRecommendedSide() {
       if (feeds.length === 0) return { key: 'left', label: 'Left Breast' };
-      const lastUsed = (feeds[0].lastSideUsed || 'Left').toLowerCase();
+      const __lf = typeof lastFeedInfo === 'function' ? lastFeedInfo() : null; const __lastF = __lf && __lf.kind === 'breast' ? __lf.f : (feeds.slice().sort((a, b) => feedStartMs(b) - feedStartMs(a))[0] || feeds[0]);
+      const lastUsed = (__lastF.lastSideUsed || 'Left').toLowerCase();
       return lastUsed === 'left' ? { key: 'right', label: 'Right Breast' } : { key: 'left', label: 'Left Breast' };
     }
 
@@ -3679,8 +3743,9 @@
       const todayISO = getTodayISO();
       let totalSec = 0, leftSec = 0, rightSec = 0, countToday = 0;
 
+      const __fd = typeof feedDay === 'function' ? feedDay(todayISO) : null;
       feeds.forEach((f) => {
-        if (f.dateISO === todayISO) {
+        if (__fd ? __fd.nurse.includes(f) : f.dateISO === todayISO) {
           countToday += 1;
           const l = f.leftDurationSec || 0;
           const r = f.rightDurationSec || 0;
@@ -3696,14 +3761,20 @@
       }
 
       document.getElementById('sumTotalTime').textContent = formatHumanDuration(totalSec);
-      document.getElementById('sumBreakdown').textContent = `L: ${Math.round(leftSec / 60)}m • R: ${Math.round(rightSec / 60)}m`;
+      document.getElementById('sumBreakdown').textContent = `${Math.round(leftSec / 60)} / ${Math.round(rightSec / 60)}m`;
+      if (__fd) countToday += __fd.bottles.length;
       document.getElementById('sumTotalFeeds').textContent = countToday;
+      { const sub = document.getElementById('sumTotalFeeds').nextElementSibling; if (sub && __fd) sub.textContent = __fd.bottles.length ? `incl. ${__fd.bottles.length} bottle${__fd.bottles.length === 1 ? '' : 's'}` : 'Each feed is both sides'; }
 
       const sinceEl = document.getElementById('sumSinceLast');
       const sinceSubEl = document.getElementById('sumSinceLastSub');
       if (activeSession.hasStarted) {
         sinceEl.textContent = 'Active now';
         sinceSubEl.textContent = `Started at ${activeSession.sessionStartTime || 'now'}`;
+      } else if (typeof lastFeedInfo === 'function' && lastFeedInfo()) {
+        const __lf = lastFeedInfo(); const __clk = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        sinceEl.textContent = formatTimeAgo(__lf.start);
+        sinceSubEl.textContent = __lf.kind === 'bottle' ? `Bottle at ${__clk(__lf.start)}` : `${__clk(__lf.start).replace(/ (AM|PM)$/, '')}–${__clk(__lf.end)}`;
       } else if (feeds.length > 0) {
         sinceEl.textContent = formatTimeAgo(feeds[0].createdAt);
         sinceSubEl.textContent = feeds[0].endTime ? `Last ended at ${feeds[0].endTime}` : 'Since the last logged feed';
@@ -4350,6 +4421,21 @@
       try { Object.defineProperty(f, '__sm', { value: t, writable: true, configurable: true, enumerable: false }); Object.defineProperty(f, '__sk', { value: f.dateISO + '|' + f.startTime + '|' + f.createdAt, writable: true, configurable: true, enumerable: false }); } catch (e) {}
       return t;
     }
+
+    /* one source of truth for "feeds on a day" and "last feed": breast + bottle, by start time */
+    function feedDay(iso) {
+      const [s0, e0] = dayBounds(iso || getTodayISO());
+      const nurse = feeds.filter((f) => { const t = feedStartMs(f); return t >= s0 && t < e0; });
+      const bottles = events.filter((x) => x.type === 'bottle' && x.ts >= s0 && x.ts < e0);
+      return { nurse, bottles, count: nurse.length + bottles.length };
+    }
+    function lastFeedInfo() {
+      let best = null;
+      feeds.forEach((f) => { const t = feedStartMs(f); if (!best || t > best.start) best = { start: t, end: t + ((f.leftDurationSec || 0) + (f.rightDurationSec || 0)) * 1000, kind: 'breast', f }; });
+      events.forEach((x) => { if (x.type === 'bottle' && (!best || x.ts > best.start)) best = { start: x.ts, end: x.ts, kind: 'bottle', f: x }; });
+      return best;
+    }
+    window.feedDay = feedDay; window.lastFeedInfo = lastFeedInfo;
 
     function describeEvent(e) {
       const d = e.data || {};
@@ -5189,7 +5275,6 @@
         }],
         ['Set Clock alarm', () => sendLastFeedToShortcut(), 'btn-sage']
       ]);
-      setTimeout(() => offerNextFeedChoice(feed), 400);
     }
 
     let bothDoneAtMs = null;
@@ -5257,7 +5342,6 @@
         persistSessionToCloud(true); renderAll();
         showToast('Feed reopened. Tap Resume to continue.');
       }]], 12000);
-      setTimeout(() => offerNextFeedChoice(feed), 400);
     }
 
     /* ---- #7 Smart next-feed interval from baby's own pattern ---- */
@@ -5504,8 +5588,8 @@
       document.querySelector('#ncKeep .nc-lbl').textContent = '🔒 Keep schedule';
     }
     function offerNextFeedChoice(feed) {
-      if (!feed || !prefs.nextFeedEnabled) return;
-      if (prefs.lockedSchedule) { if (realignLockedToFeed(feed)) return; }
+      if (!feed || !prefs.nextFeedEnabled) return false;
+      if (prefs.lockedSchedule) { if (realignLockedToFeed(feed)) return false; }
       resetChoiceLabels();
       const followMs = feedStartMs(feed) + effectiveIntervalMins() * 60000;
       let keepMs = null, keepMins = null;
@@ -5518,7 +5602,7 @@
           keepMs = window.lockedNextTarget(); prefs.lockedSchedule = saved; if (!saved) delete prefs.lockedSchedule;
         }
       }
-      if (!keepMs || Math.abs(keepMs - followMs) < 10 * 60000) return; // nothing to choose between
+      if (!keepMs || Math.abs(keepMs - followMs) < 10 * 60000) return false; // nothing to choose between
       const el = document.getElementById('nextChoice');
       const fmt = (ms) => formatClock(new Date(ms));
       const gapKeep = Math.round((keepMs - feedStartMs(feed)) / 60000);
@@ -5534,17 +5618,24 @@
         if (prefs.lockedSchedule) delete prefs.lockedSchedule;
         scheduleNextFeedAt(followMs, 'from session start');
         persistSessionToCloud(true); renderAll(); if (typeof renderFeedPlan === 'function') renderFeedPlan();
-        hideNextFeedChoice(); showToast(`Next feed ${fmt(followMs)} — following this feed`);
+        hideNextFeedChoice(true); showToast(`Next feed ${fmt(followMs)} — following this feed`); flushPhoneAlarm();
       };
       document.getElementById('ncKeep').onclick = () => {
         if (!prefs.lockedSchedule && keepMins) prefs.lockedSchedule = { mins: keepMins, at: Date.now() };
         scheduleNextFeedAt(keepMs, 'locked schedule');
         persistSessionToCloud(true); renderAll(); if (typeof renderFeedPlan === 'function') renderFeedPlan();
-        hideNextFeedChoice(); showToast(`Next feed ${fmt(keepMs)} — keeping the schedule 🔒`);
+        hideNextFeedChoice(true); showToast(`Next feed ${fmt(keepMs)} — keeping the schedule 🔒`); flushPhoneAlarm();
       };
       el.classList.remove('hidden');
       clearTimeout(choiceTimer); choiceTimer = setTimeout(hideNextFeedChoice, 90000);
+      return true;
     }
+    // The iPhone Clock alarm (Shortcut "NurtureLog Feed") is set only once the next-feed time is final
+    function flushPhoneAlarm() {
+      const f = window.__shortcutPending; window.__shortcutPending = null;
+      if (f && prefs.shortcutOn && typeof sendFeedToShortcut === 'function') sendFeedToShortcut(f);
+    }
+    window.flushPhoneAlarm = flushPhoneAlarm;
     window.offerNextFeedChoice = offerNextFeedChoice;
     // A feed typed in by hand (Log → add entry) moves the next-feed time, just like the timer does.
     window.rescheduleFromLoggedFeed = function (feed) {
@@ -5567,7 +5658,13 @@
       const t = nextFeedState.targetTimestampMs;
       if (t) showToast(`Next feed moved to ${formatClock(new Date(t))}`);
     };
-    function hideNextFeedChoice() { const el = document.getElementById('nextChoice'); if (el) el.classList.add('hidden'); clearTimeout(choiceTimer); }
+    function hideNextFeedChoice(picked) {
+      const el = document.getElementById('nextChoice'); if (el) el.classList.add('hidden'); clearTimeout(choiceTimer);
+      if (picked !== true && window.__shortcutPending) { // closed without choosing: keep the current time, offer the alarm
+        const t = nextFeedState.targetTimestampMs;
+        showActionToast(`Next feed ${t ? formatClock(new Date(t)) : ''}`, [['Set iPhone alarm', () => flushPhoneAlarm(), 'btn-ink']], 20000);
+      }
+    }
     window.hideNextFeedChoice = hideNextFeedChoice;
 
     /* ---- Nursing screen: rotating insights, night stay-awake tips, the occasional walking baby ---- */
@@ -6410,7 +6507,7 @@
         return open || due[0] || null;
       })();
       const t0 = dayBounds(getTodayISO())[0];
-      const feedsToday = feeds.filter((f) => feedStartMs(f) >= t0);
+      const feedsToday = feedDay(getTodayISO()).nurse;
       const lastF = feeds.length ? Math.max(...feeds.map(feedStartMs)) : null;
       const diapersToday = events.filter((e) => e.type === 'diaper' && e.ts >= t0).length;
       const vitDone = VIT_SLOTS.filter((sl) => { const s0 = slotStatusToday(sl.keys); return s0 && s0.done && !s0.skipped; }).length;
@@ -6421,8 +6518,8 @@
         const gap = (nf.t - lastF) / 60000, lim = band.wake ? 240 : band.maxStretch;
         return gap > lim ? `<strong class="td-warn">Heads up: that’s ${fmtMins(Math.round(gap))} since the last feed started — feed sooner if baby shows hunger cues.</strong>` : '';
       })();
-      const shortList = coming.slice(0, 6).map(planLi).join('');
-      const restList = coming.slice(6).map(planLi).join('');
+      const shortList = coming.slice(0, 4).map(planLi).join('');
+      const restList = coming.slice(4).map(planLi).join('');
       // Vitamins
       const vitRows = VIT_SLOTS.map((slot) => ({ slot, it: plan.items.find((x) => x.kind === 'vit' && x.keys[0] === slot.keys[0]) })).sort((p, q) => (p.it ? p.it.t : 9e15) - (q.it ? q.it.t : 9e15)).map(({ slot, it }) => {
         const s0 = slotStatusToday(slot.keys);
@@ -6447,16 +6544,11 @@
           <div class="summary-card td-tile td-vit"><span class="summary-label">Next vitamins</span>
             <span class="summary-value tabular-nums">${nextVit ? ms2clock(nextVit.x.t) : 'All done'}</span>
             <span class="summary-sub">${nextVit ? `${escapeHTML(nextVit.x.label)} · ${nextVit.overdue ? 'due now' : nextVit.snoozed ? 'snoozed · ' + inMins(nextVit.x.t) : inMins(nextVit.x.t)}` : 'Nothing left for today'}</span>${nvBtn}</div>
-          <div class="summary-card td-tile pl-sleep-tile"><span class="summary-label">Mom’s total sleep, next 24h</span>
-            <span class="summary-value tabular-nums">${fmtMins(Math.round(plan.sleepMin))}</span>
-            <span class="summary-sub">${plan.blocks} block${plan.blocks === 1 ? '' : 's'} · longest ${fmtMins(Math.round(plan.longest))}</span></div>
+
         </div>
-        <div class="td-sofar" aria-label="So far today">
-          <span><strong>${feedsToday.length}</strong> feed${feedsToday.length === 1 ? '' : 's'}${lastF ? ` · last ${ms2clock(lastF)}` : ''}</span>
-          <span><strong>${vitDone}/${VIT_SLOTS.length}</strong> vitamins</span>
-          <span><strong>${diapersToday}</strong> diaper${diapersToday === 1 ? '' : 's'}</span>
-        </div>
+        <details class="td-fold td-fold-row" id="tdSleepFold" ${foldOpen('sleep') ? 'open' : ''} ontoggle="setFold('sleep', this.open)"><summary><span class="tf-t">Mom’s sleep</span><span class="tf-s">Planned ${fmtMins(Math.round(plan.sleepMin))} in the next 24h · longest ${fmtMins(Math.round(plan.longest))}</span></summary>
         <div class="pl-sub td-momsleep" id="todayMomSleep"></div>
+        </details>
         <div class="pl-sub td-coming"><div class="pl-sub-head"><h3>Coming up</h3><button type="button" id="lockBtn" class="btn btn-sm td-lock ${prefs.lockedSchedule ? 'on' : ''}" onclick="toggleLockSchedule()" aria-pressed="${!!prefs.lockedSchedule}">${prefs.lockedSchedule ? '🔒 Locked · Unlock' : '🔓 Lock schedule'}</button></div>
           ${plan.need && plan.need.level ? `<p class="td-adapt">💜 <strong>Adapted for mom</strong>${plan.need.reasons.length ? ` (${escapeHTML(plan.need.reasons.join(', '))})` : ''}: ${[plan.need.earlyBed ? `earlier bedtime ${escapeHTML((() => { const [h, m] = plan.bedUsed.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; })())}` : '', 'longer nap', plan.need.secondNap ? 'an extra morning nap' : '', plan.need.noExercise ? 'rest instead of exercise' : '', plan.items.some((x) => x.partner) ? `partner takes the ${ms2clock(plan.items.find((x) => x.partner).t)} feed` : (prefs.partnerHelp ? '' : '')].filter(Boolean).join(' · ')}.</p>` : ''}
           ${prefs.lockedSchedule ? `<p class="td-locked">Fixed daily times: ${lockedTimesText()}. When a feed ends, the times move to match it. ${lockGapWarn}</p>` : `<p class="td-locked-off">Times follow actual feeds. Lock to keep them fixed every day.</p>`}
@@ -6470,14 +6562,17 @@
         <div class="legend pl-legend"><span><i class="lg-bar" style="background:var(--c-nurse)"></i>Baby feeds</span><span><i class="lg-bar" style="background:var(--c-sleep)"></i>Mom sleeps</span><span><i class="lg-bar" style="background:var(--c-diaper)"></i>Mom eats</span><span><i class="lg-dot" style="background:var(--c-bottle)"></i>Vitamins</span><span><i class="lg-bar" style="background:var(--c-sun)"></i>Outdoor</span><span><i class="lg-bar" style="background:var(--c-move)"></i>Mom moves</span></div>
         <div id="planInfo" class="fig-info"></div>
         </details>
+        <details class="td-fold td-fold-row" id="tdVitFold" ${foldOpen('vit') ? 'open' : ''} ontoggle="setFold('vit', this.open)"><summary><span class="tf-t">Vitamins &amp; medicines</span><span class="tf-s">${vitDone} of ${VIT_SLOTS.length} taken today · 8 AM, 12 NN, 6 PM, 10 PM</span></summary>
         <div class="pl-sub"><div class="pl-sub-head"><h3>Mom’s vitamins</h3><button type="button" class="btn btn-sm pl-vit-toggle ${vitOn() ? 'on' : ''}" onclick="toggleVitAlarms()" aria-pressed="${vitOn()}">${ic(vitOn() ? 'bell' : 'bell-off')}Reminders: ${vitOn() ? 'On' : 'Off'}</button></div>
           <p class="pl-vit-intro">Every day at 8 AM, 12 NN, 6 PM and 10 PM.${vitOn() ? ' An alarm rings at each time.' : ''}</p>
           <ol class="pl-vits">${vitRows}</ol>
           <div class="pl-vit-foot"><span>Last 7 days: <strong>${wk.taken}</strong> taken${wk.skipped ? ` · ${wk.skipped} skipped` : ''}</span>
-            <button type="button" class="btn btn-sm" onclick="setTab('activities'); setTimeout(() => { const c = document.getElementById('medsCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120)">Full log</button>
+            <button type="button" class="btn btn-sm" onclick="setTab('log')">Full log</button>
             ${prefs.medShortcutOn ? '<button type="button" class="btn btn-sm" onclick="sendNextVitToShortcut()">Set Clock alarm for next</button>' : ''}
             ${missingVits ? `<button type="button" class="btn btn-sm" onclick="addPlanVitamins()">Re-add missing (${missingVits})</button>` : ''}</div>
         </div>
+        <div id="tdMedsSlot"></div>
+        </details>
         <details class="td-fold"><summary>Mom’s bedtime, wake time &amp; tips</summary>
         <div class="pl-controls">
           <label class="pl-field"><span class="field-label">Mom’s bedtime</span><input type="time" id="planBed" class="input-box" value="${set.bed}" onchange="setPlanPref('bed', this.value)"></label>
@@ -6497,10 +6592,13 @@
         <p class="pl-note">General guidance from the CDC, AAP, NHS and Mayo Clinic. Premature babies, slow weight gain or medical conditions need a plan from your pediatrician. Vitamin doses: follow your doctor or the label.</p>
         </details>
         </details>`;
+      { const slot = document.getElementById('tdMedsSlot'), mc = document.getElementById('medsCard'); if (slot && mc) slot.appendChild(mc); }
       window.__lastPlan = plan;
       { const fold = document.getElementById('planFigFold'); if (!fold || fold.open) drawPlanFig(plan); }
       if (window.renderMomSleep) window.renderMomSleep();
     }
+    function foldOpen(k) { try { return localStorage.getItem('nurturelog_fold_' + k) === '1'; } catch (e) { return false; } }
+    window.setFold = (k, open) => { try { localStorage.setItem('nurturelog_fold_' + k, open ? '1' : '0'); } catch (e) {} if (k === 'sleep' && open && window.renderMomSleep) window.renderMomSleep(); };
     setInterval(() => { if (prefs.activeTab === 'today' && document.visibilityState === 'visible') renderToday(); }, 30000);
 
     function drawPlanFig(plan) {
@@ -7306,7 +7404,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.7.3';
+    const NL_VER = '4.0.0';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7785,7 +7883,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-18T11:44';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-18T17:51';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7817,7 +7915,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-18T11:44') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-18T17:51') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8667,7 +8765,7 @@
         head = `${live ? 'Feeding now' : 'Feed paused'} · ${side ? side[0].toUpperCase() + side.slice(1) : ''} <b id="pcT" class="tabular-nums">${mmss(side === 'right' ? R : L)}</b>`;
         sub = `Started ${escapeHTML(s.sessionStartTime || '')} · <span id="pcTimes" class="tabular-nums">Left ${mmss(L)} · Right ${mmss(R)} · total ${mmss(L + R)}</span>`;
       } else {
-        const last = feeds.length ? Math.max(...feeds.map(feedStartMs)) : null;
+        const __lf = window.lastFeedInfo ? lastFeedInfo() : null, last = __lf ? __lf.start : null;
         head = 'Not feeding right now';
         sub = last ? `Last feed ${hm(last)} (${agoTxt(last)})` : 'No feeds logged yet';
       }
@@ -9226,6 +9324,157 @@
     };
     window.__reportBytes = (a, b, o) => reportBytes(a, b, o || { table: true, vit: true, photo: true }).bytes;
 
+    })();
+
+    /* ---- v4 layout: calmer header, 4 tabs, Feed hero, nursing ⋯ menu, background choice ---- */
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const clk = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      const inTxt = (ms) => { const m = Math.round((ms - Date.now()) / 60000); if (m <= 0) return m > -2 ? 'due now' : `${fmtGap(-m)} late`; return 'in ' + fmtGap(m); };
+      function fmtGap(m) { const h = Math.floor(m / 60), r = m % 60; return h ? `${h}h ${String(r).padStart(2, '0')}m` : `${r}m`; }
+      const BG_KEY = 'nurturelog_bg_v1';
+      const getBg = () => { try { return localStorage.getItem(BG_KEY) || 'plain'; } catch (e) { return 'plain'; } };
+
+      function build() {
+        const feedPanel = document.querySelector('[data-panel="feed"]'); if (!feedPanel || $('feedHero')) return;
+        document.body.classList.add('v4');
+        // Feed hero
+        const hero = document.createElement('section');
+        hero.id = 'feedHero'; hero.className = 'feed-hero surface'; hero.setAttribute('aria-label', 'Next feed');
+        feedPanel.insertBefore(hero, feedPanel.firstChild);
+        // stat tiles: Feeds today / Last feed / L-R today
+        const grid = feedPanel.querySelector('.summary-grid'); if (grid) grid.classList.add('fh-stats');
+        // schedule & reminders fold
+        const nfc = $('nextFeedCard');
+        if (nfc) {
+          const fold = document.createElement('details'); fold.className = 'sched-fold surface'; fold.id = 'schedFold';
+          fold.innerHTML = '<summary><span class="sf-t">Schedule &amp; reminders</span><span class="sf-s" id="schedFoldSub"></span></summary>';
+          nfc.parentNode.insertBefore(fold, nfc); fold.appendChild(nfc);
+          const games = document.createElement('button'); games.type = 'button'; games.className = 'btn btn-sm fh-games'; games.innerHTML = '<span aria-hidden="true">🎮</span> Mini games'; games.onclick = () => window.openGame && openGame();
+          fold.parentNode.insertBefore(games, fold.nextSibling);
+        }
+        // Activities folds into Log: quick add on top
+        const logPanel = document.querySelector('[data-panel="log"]'), tiles = $('tileGrid');
+        if (logPanel && tiles) {
+          const qa = document.createElement('section'); qa.className = 'quick-add surface card-pad'; qa.id = 'quickAdd';
+          const chip = (ico, t, fn) => `<button type="button" class="qa-chip" onclick="${fn}"><span aria-hidden="true">${ico}</span>${t}</button>`;
+          qa.innerHTML = '<h2 class="section-heading">Quick add</h2><div class="qa-chips">' + [
+            chip('💧', 'Wet', "quickDiaper('Wet')"), chip('💩', 'Dirty', "quickDiaper('Dirty')"), chip('🧷', 'Both', "quickDiaper('Mixed')"),
+            chip('🍼', 'Bottle', "openActivityModal('bottle')"), chip('🫙', 'Pump', "openActivityModal('pump')"), chip('😴', 'Sleep', "openActivityModal('sleep')"),
+            chip('📏', 'Growth', "openActivityModal('growth')"), chip('🩺', 'Health', "openActivityModal('health')"), chip('⭐', 'Milestone', "openActivityModal('note')"),
+            chip('➕', 'Feed', 'openEntryModal()')].join('') + '</div>';
+          const rep = logPanel.querySelector('.rep-row'); logPanel.insertBefore(qa, rep ? rep.nextSibling : logPanel.firstChild);
+        }
+        const actTab = document.querySelector('.tab-btn[data-tab="activities"]'); if (actTab) actTab.classList.add('hidden');
+        // nursing screen: one ⋯ menu, trivia stays visible
+        const top = document.querySelector('#nursingMode .nm-top');
+        if (top) {
+          const more = document.createElement('button'); more.type = 'button'; more.id = 'nmMoreBtn'; more.className = 'nm-icon-btn nm-more';
+          more.setAttribute('aria-label', 'More options'); more.setAttribute('aria-haspopup', 'menu'); more.textContent = '⋯';
+          more.onclick = (ev) => { ev.stopPropagation(); toggleNmMenu(); };
+          top.appendChild(more);
+          const menu = document.createElement('div'); menu.id = 'nmMenu'; menu.className = 'nm-menu hidden'; menu.setAttribute('role', 'menu');
+          $('nursingMode').appendChild(menu);
+          document.addEventListener('click', (ev) => { if (!menu.contains(ev.target) && ev.target !== more) menu.classList.add('hidden'); });
+        }
+        // header sync dot sits on the gear
+        const dot = $('cloudStatusDot'), gear = $('settingsBtn');
+        if (dot && gear) { const d2 = document.createElement('span'); d2.id = 'gearSyncDot'; d2.className = 'gear-sync'; gear.appendChild(d2); }
+        applyBg();
+        render();
+      }
+
+      function nmMenuItems() {
+        const lbl = (id, fb) => { const el = $(id); return el ? el.textContent.trim() : fb; };
+        const tipsOn = $('nmRajTipsBtn') && $('nmRajTipsBtn').getAttribute('aria-pressed') === 'true';
+        const babyOn = !$('nmBabyBtn') || $('nmBabyBtn').getAttribute('aria-pressed') !== 'false';
+        const seasonOn = (prefs.seasonTheme || 'auto') !== 'off';
+        return [
+          ['🎮', 'Mini games', 'openGame()'],
+          ['💬', `Raj reads the tips: ${tipsOn ? 'On' : 'Off'}`, 'toggleRajTips()'],
+          ['🗣️', lbl('spokenReplyLabel', 'Raj voice'), 'toggleSpokenReply()'],
+          ['🎙️', lbl('voiceControlLabel', 'Voice commands'), 'toggleVoiceRecognition()'],
+          ['👶', `Walking baby: ${babyOn ? 'On' : 'Off'}`, 'toggleNmBaby()'],
+          ['🎄', `Seasonal look: ${seasonOn ? 'On' : 'Off'}`, "setSeasonTheme((prefs.seasonTheme || 'auto') === 'off' ? 'auto' : 'off')"],
+        ];
+      }
+      function toggleNmMenu(force) {
+        const m = $('nmMenu'); if (!m) return;
+        const open = force != null ? force : m.classList.contains('hidden');
+        if (open) m.innerHTML = nmMenuItems().map(([i, t, fn]) => `<button type="button" role="menuitem" onclick="${fn}; nmMenuDone()"><span aria-hidden="true">${i}</span>${escapeHTML(t)}</button>`).join('');
+        m.classList.toggle('hidden', !open);
+      }
+      window.nmMenuDone = () => { setTimeout(() => { const m = $('nmMenu'); if (m && !m.classList.contains('hidden')) toggleNmMenu(true); }, 60); };
+
+      function render() {
+        const hero = $('feedHero'); if (!hero) return;
+        const running = activeSession && activeSession.hasStarted;
+        document.body.classList.toggle('fd-idle', !running);
+        const g = $('gearSyncDot'), d = $('cloudStatusDot'); if (g && d) g.className = 'gear-sync ' + d.className.replace('sync-dot', '').trim();
+        if (running) {
+          const side = activeSession.activeSide === 'right' ? 'Right' : activeSession.activeSide === 'left' ? 'Left' : '';
+          hero.innerHTML = `<div class="fh-label">FEEDING NOW</div><div class="fh-time tabular-nums">${escapeHTML(activeSession.sessionStartTime || '')}</div>
+            <div class="fh-sub">${side ? side + ' side · ' : ''}${activeSession.isRunning ? 'timer running' : 'paused'}</div>
+            <button type="button" class="fh-start" onclick="openNursing()">Open timer</button>`;
+        } else {
+          const t = nextFeedState && nextFeedState.targetTimestampMs, rec = getRecommendedSide(), side = rec.key === 'right' ? 'Right' : 'Left', other = side === 'Right' ? 'left' : 'right';
+          const on = prefs.nextFeedEnabled !== false;
+          let alarm = '';
+          if (prefs.shortcutOn && t && t > Date.now() && nextFeedState.shortcutAlarmMs && Math.abs(nextFeedState.shortcutAlarmMs - t) >= 60000) {
+            alarm = `<div class="fh-alarm" role="status"><span>⚠️ iPhone alarm is set for ${clk(nextFeedState.shortcutAlarmMs)}</span><button type="button" class="btn btn-sm" onclick="updatePhoneAlarm()">Update to ${clk(t)}</button></div>`;
+          }
+          hero.innerHTML = `<div class="fh-label">NEXT FEED${prefs.lockedSchedule ? ' · 🔒' : ''}${nextFeedState.manual ? ' · set by hand' : ''}</div>
+            <div class="fh-time tabular-nums">${t ? clk(t) : '—'}</div>
+            <div class="fh-sub">${t ? `${inTxt(t)} · start ${side}` : 'Sets itself when a feed ends'}${on ? '' : ' · reminder off'}</div>
+            ${alarm}
+            <button type="button" class="fh-start" onclick="startRecommendedFeed()">Start ${side}</button>
+            <div class="fh-links"><button type="button" class="link-btn" onclick="nursingMinimized=false; uiStart('${other}')">Start ${other === 'left' ? 'Left' : 'Right'} instead</button><span aria-hidden="true">·</span><button type="button" class="link-btn" onclick="openManualNextFeed()">Change time</button></div>`;
+        }
+        const sub = $('schedFoldSub');
+        if (sub) sub.textContent = `Every ${fmtGap(prefs.nextFeedIntervalMins || 150)}${prefs.lockedSchedule ? ' · locked' : ''}${prefs.shortcutOn ? ' · iPhone alarm on' : ''}`;
+      }
+      window.renderFeedHero = render;
+
+      window.updatePhoneAlarm = function () {
+        const f = feeds.slice().sort((a, b) => feedStartMs(b) - feedStartMs(a))[0];
+        if (!f) { showToast('Log a feed first'); return; }
+        sendFeedToShortcut(f); render();
+      };
+
+      function applyBg() {
+        const v = getBg();
+        ['plain', 'season', 'pink', 'night'].forEach((k) => document.body.classList.toggle('bg-' + k, k === v));
+        let layer = $('appSeasonBg');
+        if (v === 'season') {
+          if (!layer) { layer = document.createElement('div'); layer.id = 'appSeasonBg'; layer.className = 'app-season-bg'; layer.setAttribute('aria-hidden', 'true'); document.body.insertBefore(layer, document.body.firstChild); }
+          let th = 'none'; try { th = seasonTheme(); } catch (e) {}
+          layer.innerHTML = th === 'none' ? '' : seasonDecorHTML(th);
+          layer.className = 'nm-season app-season-bg'; layer.dataset.theme = th;
+        } else if (layer) layer.remove();
+        const sel = $('bgSelect'); if (sel) sel.value = v;
+      }
+      window.setAppBg = function (v) { try { localStorage.setItem(BG_KEY, v); } catch (e) {} applyBg(); showToast(v === 'plain' ? 'Plain background' : v === 'season' ? 'Seasonal background' : v === 'pink' ? 'Soft pink background' : 'Night sky background'); };
+
+      // settings: background picker next to the seasonal look
+      { const sel = $('seasonSelect');
+        if (sel && !$('bgSelect')) {
+          const lab = document.createElement('label'); lab.className = 'field-label'; lab.htmlFor = 'bgSelect'; lab.style.margin = '6px 0 0'; lab.textContent = '🖼️ App background';
+          const b = document.createElement('select'); b.id = 'bgSelect'; b.className = 'input-box'; b.setAttribute('onchange', 'setAppBg(this.value)');
+          b.innerHTML = '<option value="plain">Plain</option><option value="season">Seasonal (follows the look above)</option><option value="pink">Soft pink</option><option value="night">Night sky</option>';
+          const note = $('holidayNote') || sel; note.parentNode.insertBefore(lab, note.nextSibling); lab.parentNode.insertBefore(b, lab.nextSibling);
+        } }
+      { const _ss = window.setSeasonTheme; if (typeof _ss === 'function') window.setSeasonTheme = function () { const r = _ss.apply(this, arguments); try { applyBg(); } catch (e) {} return r; }; }
+
+      // Activities tab is now part of Log
+      { const _st = window.setTab; window.setTab = function (t) { if (t === 'activities') t = 'log'; const r = _st.call(this, t); try { render(); } catch (e) {} return r; }; }
+
+      // voice bar only while listening
+      setInterval(() => { const l = $('voiceControlLabel'); document.body.classList.toggle('vr-on', !!l && !/off/i.test(l.textContent)); }, 1500);
+
+      setTimeout(() => { try { build(); if (prefs.activeTab === 'activities') window.setTab('log'); } catch (e) { console.warn('layout', e); } }, 0);
+      setInterval(() => { if (document.visibilityState === 'visible') try { render(); } catch (e) {} }, 5000);
+      { const _rf = window.renderNextFeedCard; if (typeof _rf === 'function') window.renderNextFeedCard = function () { const r = _rf.apply(this, arguments); try { render(); } catch (e) {} return r; }; }
+      { const _rn = window.renderNursingMode; if (typeof _rn === 'function') window.renderNursingMode = function () { const r = _rn.apply(this, arguments); try { render(); } catch (e) {} return r; }; }
     })();
 
     function bootAppImmediately() {
