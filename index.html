@@ -2428,24 +2428,48 @@
       return (err && err.message) || 'Could not reach Firebase.';
     }
 
+    /* Logs not yet confirmed by the cloud are remembered and sent again (phones can close the app mid-send) */
+    const PENDING_KEY = 'nurturelog_pending_sync_v1';
+    let pendingSync = (() => { try { return JSON.parse(localStorage.getItem(PENDING_KEY)) || {}; } catch (e) { return {}; } })();
+    const savePending = () => { try { localStorage.setItem(PENDING_KEY, JSON.stringify(pendingSync)); } catch (e) {} };
+    const pendingCount = () => Object.keys(pendingSync).length;
+    function syncedBadge() { const n = pendingCount(); if (n) updateCloudBadge('saving', `Syncing ${n} log${n === 1 ? '' : 's'}…`); else updateCloudBadge('synced', 'Synced'); }
+
     async function pushRecord(col, rec) {
       saveLocalFallbackState();
-      if (!cloudReady() || !rec || !rec.id) return;
+      if (!rec || !rec.id) return;
+      if (typeof currentUser !== 'undefined' && currentUser) { pendingSync[rec.id] = col; savePending(); } // only for a signed-in phone
+      if (!cloudReady()) return;
       try {
         updateCloudBadge('saving', 'Syncing…');
         await withWatchdog(fbMods.setDoc(userDoc(col, rec.id), sanitizeForFirestore(rec)), 10000, 'Sync');
-        updateCloudBadge('synced', 'Synced');
-      } catch (err) { updateCloudBadge('offline', 'Not synced', friendlyCloudError(err)); }
+        if (pendingSync[rec.id] === col) { delete pendingSync[rec.id]; savePending(); }
+        syncedBadge();
+      } catch (err) { updateCloudBadge('offline', `Not synced (${pendingCount()} waiting)`, friendlyCloudError(err)); }
+    }
+    let flushing = false;
+    async function flushPendingSync() {
+      if (flushing || !cloudReady() || !pendingCount()) return;
+      flushing = true;
+      try {
+        for (const [id, col] of Object.entries(pendingSync)) {
+          if (String(col).startsWith('del:')) { await pushDelete(col.slice(4), id); continue; }
+          const rec = getCol(col).find((r) => r && r.id === id);
+          if (rec) await pushRecord(col, rec); else { delete pendingSync[id]; savePending(); }
+        }
+      } finally { flushing = false; }
     }
 
     async function pushDelete(col, id) {
       const now = Date.now();
       tombstones[id] = now;
       saveLocalFallbackState();
+      if (typeof currentUser !== 'undefined' && currentUser) { pendingSync[id] = 'del:' + col; savePending(); }
       if (!cloudReady()) return;
       try {
-        await withWatchdog(fbMods.setDoc(userDoc(col, id), { id, deleted: true, updatedAt: now }), 10000, 'Sync delete');
-        updateCloudBadge('synced', 'Synced');
+        await withWatchdog(fbMods.setDoc(userDoc(col, id), { id, deleted: true, updatedAt: tombstones[id] || now }), 10000, 'Sync delete');
+        if (pendingSync[id] === 'del:' + col) { delete pendingSync[id]; savePending(); }
+        syncedBadge();
       } catch (err) { updateCloudBadge('offline', 'Not synced', friendlyCloudError(err)); }
     }
 
@@ -2483,8 +2507,11 @@
       sessionHeardCloud = false;
     }
 
+    let lastCloudConfig = null, hiddenSince = 0;
     function startCloudListeners(config) {
       if (!cloudReady()) return;
+      lastCloudConfig = config;
+      setTimeout(flushPendingSync, 1500);
       stopCloudListeners();
       isInitialSessionLoad = true;
       const label = `Signed in as ${currentUser.email || 'your account'} · project "${config.projectId}". Changes sync to every device signed in to this account.`;
@@ -2497,9 +2524,12 @@
           const { toPush, toDelete } = mergeCloudSnapshot(col, list);
           saveLocalFallbackState();
           renderAll();
+          // anything the cloud has now confirmed is no longer waiting
+          list.forEach((r) => { if (pendingSync[r.id] && !snap.metadata.hasPendingWrites) { const p = pendingSync[r.id]; const loc = getCol(col).find((x) => x.id === r.id); if ((p === col && loc && (r.updatedAt || 0) >= (loc.updatedAt || 0)) || (p === 'del:' + col && r.deleted)) delete pendingSync[r.id]; } });
+          savePending();
           toPush.forEach((r) => pushRecord(col, r));
           toDelete.forEach((id) => pushDelete(col, id));
-          updateCloudBadge('synced', 'Synced', label);
+          if (pendingCount()) syncedBadge(); else updateCloudBadge('synced', 'Synced', label);
         }, onErr);
         if (col === 'feeds') unsubFeeds = unsub; else if (col === 'meds') unsubMeds = unsub; else unsubEvents = unsub;
       });
@@ -2663,6 +2693,28 @@
     window.linkOrSignInGoogle = function () { window.openSyncModal(); };
     window.signOutGoogle = function () { window.syncSignOut(); };
 
+
+    /* Coming back to the app (or back online): send anything waiting, and after a while away start fresh listeners
+       so this phone picks up every log made on the other phone (Android can silently drop a paused connection). */
+    window.syncNow = function (why) {
+      if (!cloudReady()) return;
+      flushPendingSync();
+      if (why === 'force' || (hiddenSince && Date.now() - hiddenSince > 20000)) {
+        // reconnect the existing listeners (cheap: only changes are fetched); start fresh ones only if that fails
+        (async () => {
+          try { await fbMods.disableNetwork(db); await fbMods.enableNetwork(db); }
+          catch (e) { if (lastCloudConfig) startCloudListeners(lastCloudConfig); }
+        })();
+      }
+      hiddenSince = 0;
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') { hiddenSince = Date.now(); flushPendingSync(); }
+      else window.syncNow('resume');
+    });
+    window.addEventListener('pageshow', (e) => { if (e.persisted) window.syncNow('force'); });
+    window.addEventListener('online', () => window.syncNow('force'));
+    setInterval(() => { if (pendingCount()) flushPendingSync(); }, 60000);
     function getUnlockedAudioContext() {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return null;
@@ -7204,7 +7256,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.6.1';
+    const NL_VER = '3.6.2';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7683,7 +7735,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-18T11:12';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-18T11:23';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7715,7 +7767,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-18T11:12') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-18T11:23') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
