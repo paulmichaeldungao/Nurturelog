@@ -2,6 +2,39 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <script>
+  /* Inside the NurtureLog Android app the web view can't speak: give Raj Android's own voice through the same speechSynthesis API */
+  (function install() { try {
+    if (window.__nativeSpeech) return;
+    var C = window.Capacitor, NS = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.NativeSpeech;
+    if (!NS) { if (!install.later) { install.later = 1; document.addEventListener('DOMContentLoaded', install); } return; }
+    function U(text) { this.text = text || ''; this.lang = 'en-US'; this.rate = 1; this.pitch = 1; this.volume = 1; this.voice = null; this.onstart = null; this.onend = null; this.onerror = null; this._l = {}; }
+    U.prototype.addEventListener = function (t, f) { (this._l[t] = this._l[t] || []).push(f); };
+    U.prototype.removeEventListener = function (t, f) { this._l[t] = (this._l[t] || []).filter(function (x) { return x !== f; }); };
+    U.prototype._fire = function (t, e) { var u = this; e = e || { type: t, utterance: u }; try { if (u['on' + t]) u['on' + t](e); } catch (x) {} (u._l[t] || []).forEach(function (f) { try { f(e); } catch (x) {} }); };
+    var q = [], cur = null;
+    var V = [{ name: 'Android voice', lang: 'en-US', default: true, localService: true, voiceURI: 'android' }];
+    var S = {
+      speaking: false, pending: false, paused: false, onvoiceschanged: null,
+      getVoices: function () { return V; },
+      speak: function (u) { q.push(u); S.pending = S.speaking || q.length > 1; if (!S.speaking) next(); },
+      cancel: function () { q = []; var c = cur; cur = null; S.speaking = false; S.pending = false; NS.stop().catch(function () {}); if (c) c._fire('error', { type: 'error', error: 'interrupted', utterance: c }); },
+      pause: function () {}, resume: function () {},
+      addEventListener: function () {}, removeEventListener: function () {}, dispatchEvent: function () { return true; }
+    };
+    function next() {
+      var u = q.shift();
+      if (!u) { S.speaking = false; S.pending = false; return; }
+      cur = u; S.speaking = true; S.pending = q.length > 0; u._fire('start');
+      NS.speak({ text: String(u.text || ''), rate: u.rate || 1, pitch: u.pitch || 1, lang: (u.voice && u.voice.lang) || u.lang || 'en-US' }).then(
+        function () { if (cur !== u) return; cur = null; u._fire('end'); next(); },
+        function (err) { if (cur !== u) return; cur = null; u._fire('error', { type: 'error', error: String((err && err.message) || err), utterance: u }); next(); });
+    }
+    try { Object.defineProperty(window, 'speechSynthesis', { value: S, configurable: true, writable: true }); } catch (e) { window.speechSynthesis = S; }
+    try { Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: U, configurable: true, writable: true }); } catch (e) { window.SpeechSynthesisUtterance = U; }
+    window.__nativeSpeech = true;
+  } catch (e) {} })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>NurtureLog v2 — Breastfeeding Timer</title>
   <meta name="claude:search" content="A breastfeeding timer with separate 15-minute countdowns for the left and right side, a repeating alarm, and a next-feed reminder. You start, pause and switch sides with large buttons, and each session is added to a feeding log with daily totals. Clean sage and terracotta interface with a warm dark night mode, laid out for both phone and tablet. Also known as a nursing timer or feeding tracker." />
@@ -7165,7 +7198,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.5';
+    const NL_VER = '3.5.1';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7644,7 +7677,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-18T08:43';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-18T09:03';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7676,7 +7709,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-18T08:43') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-18T09:03') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }

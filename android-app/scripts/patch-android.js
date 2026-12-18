@@ -38,6 +38,8 @@ const perms = [
   'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'android.permission.MODIFY_AUDIO_SETTINGS'
 ];
 for (const p of perms) if (!xml.includes(`"${p}"`)) xml = xml.replace('<application', `<uses-permission android:name="${p}" />\n    <application`);
+// Raj's voice: let the app find the phone's text-to-speech engine (Android 11+)
+if (!xml.includes('TTS_SERVICE')) xml = xml.replace('<application', '<queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n    <application');
 if (!xml.includes('SCHEDULE_EXACT_ALARM')) xml = xml.replace('<application', '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />\n    <application');
 if (!xml.includes('.AlarmReceiver')) xml = xml.replace('</application>', `    <receiver android:name=".AlarmReceiver" android:exported="false" />
         <service android:name=".AlarmService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
