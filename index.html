@@ -2436,6 +2436,7 @@
     function syncedBadge() { const n = pendingCount(); if (n) updateCloudBadge('saving', `Syncing ${n} log${n === 1 ? '' : 's'}…`); else updateCloudBadge('synced', 'Synced'); }
 
     async function pushRecord(col, rec) {
+      if (viewOnly()) { if (window.partnerBlockedWrite) window.partnerBlockedWrite(); setTimeout(restoreCloudCopy, 50); return; }
       saveLocalFallbackState();
       if (!rec || !rec.id) return;
       if (typeof currentUser !== 'undefined' && currentUser) { pendingSync[rec.id] = col; savePending(); } // only for a signed-in phone
@@ -2450,6 +2451,7 @@
     let flushing = false;
     async function flushPendingSync() {
       if (flushing || !cloudReady() || !pendingCount()) return;
+      if (viewOnly()) { pendingSync = {}; savePending(); return; }
       flushing = true;
       try {
         for (const [id, col] of Object.entries(pendingSync)) {
@@ -2461,6 +2463,7 @@
     }
 
     async function pushDelete(col, id) {
+      if (viewOnly()) { if (window.partnerBlockedWrite) window.partnerBlockedWrite(); setTimeout(restoreCloudCopy, 50); return; }
       const now = Date.now();
       tombstones[id] = now;
       saveLocalFallbackState();
@@ -2481,7 +2484,19 @@
     }
 
     // Newest edit wins; deletions are kept as markers so they never come back.
+    const lastCloudList = {};
+    const viewOnly = () => !!(window.partnerViewOnly && window.partnerViewOnly());
+    function restoreCloudCopy() {
+      ['feeds', 'events', 'meds'].forEach((col) => { if (lastCloudList[col]) setCol(col, lastCloudList[col].filter((r) => !r.deleted).map((r) => ({ ...r }))); });
+      saveLocalFallbackState(); renderAll();
+    }
+    window.restoreCloudCopy = () => { if (Object.keys(lastCloudList).length) restoreCloudCopy(); };
     function mergeCloudSnapshot(col, cloudList) {
+      lastCloudList[col] = cloudList;
+      if (viewOnly()) { // Dad's phone: show exactly what the cloud has, never send anything back
+        setCol(col, cloudList.filter((r) => !r.deleted).map((r) => ({ ...r })));
+        return { toPush: [], toDelete: [] };
+      }
       const local = new Map(getCol(col).filter((r) => r && r.id).map((r) => [r.id, r]));
       const cloudIds = new Set();
       const toPush = [], toDelete = [];
@@ -2627,6 +2642,7 @@
       if (!cloudReady()) return;
       // a phone that just opened (e.g. from the Mi Band Shortcut) may hold an old paused feed — never send it before the cloud's copy arrives
       if (!sessionHeardCloud) { sessionWriteWaiting = sessionWriteWaiting || force; return; }
+      if (viewOnly()) return; // Dad's phone never changes the feed, schedule or settings in the cloud
       const now = Date.now();
       if (!force && now - lastSessionCloudWriteMs < 5000) return;
       lastSessionCloudWriteMs = now;
@@ -7256,7 +7272,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '3.6.2';
+    const NL_VER = '3.7.1';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7735,7 +7751,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-18T11:23';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-18T11:28';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7767,7 +7783,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-18T11:23') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-18T11:28') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8201,7 +8217,7 @@
     const DEV_KEY = 'nurturelog_device_v1';
     const devPrefs = (() => { try { return JSON.parse(localStorage.getItem(DEV_KEY)) || {}; } catch (e) { return {}; } })();
     if (!devPrefs.id) devPrefs.id = 'dev_' + Math.random().toString(36).slice(2, 10);
-    const DEV_DEFAULTS = { alarmSound: 'raj', role: 'mom', feedLate: true, feedGrace: 15, vitLate: true, vitGrace: 30, alertStyle: 'alarm', ownReminders: false, momPhone: '' };
+    const DEV_DEFAULTS = { remindAgain: 30, alarmSound: 'raj', role: 'mom', feedLate: true, feedGrace: 15, vitLate: true, vitGrace: 30, alertStyle: 'alarm', ownReminders: false, momPhone: '' };
     Object.keys(DEV_DEFAULTS).forEach((k) => { if (!(k in devPrefs)) devPrefs[k] = DEV_DEFAULTS[k]; });
     const saveDev = () => { try { localStorage.setItem(DEV_KEY, JSON.stringify(devPrefs)); } catch (e) {} };
     saveDev();
@@ -8389,7 +8405,6 @@
         if (!pendingCmd || pendingCmd.id !== c.id) return;
         pendingCmd = null; renderPartnerCard();
         const btns = [['Text Mom', () => window.textMom('feed')]];
-        if (action === 'start') btns.unshift(['Run timer on my phone', () => { window.startSide(side); if (window.openNursing) try { openNursing(); } catch (e) {} }, 'btn-ink']);
         showActionToast('Mom’s phone didn’t answer — is NurtureLog open on it?', btns, 15000);
       }, 9000);
     };
@@ -8399,6 +8414,25 @@
       showToast(r === 'ok' ? `✓ ${CMD_WORDS[c.action](c)} — done on Mom’s phone` : r === 'already' ? 'Already like that on Mom’s phone' : r === 'nofeed' ? 'No feed running on Mom’s phone' : 'Mom’s phone couldn’t do that');
       renderPartnerCard();
     }
+
+    /* ---- Dad's phone only views: its timer buttons control Mom's phone, and nothing it does is saved as data ---- */
+    window.partnerViewOnly = () => isDad();
+    (function wrapTimer() {
+      const _start = window.startSide, _pause = window.pauseTimer, _finish = window.finishAndLogSession;
+      window.startSide = function (side) {
+        if (!isDad()) return _start.apply(this, arguments);
+        const r = remote && remote.s && remote.s.hasStarted && Date.now() - remote.at < 3 * 36e5 ? remote.s : null;
+        if (!r) return window.partnerCmd('start', side);
+        if (r.activeSide === side) return r.isRunning ? showToast('Already on that side on Mom’s phone') : window.partnerCmd('resume');
+        return window.partnerCmd('switch');
+      };
+      window.pauseTimer = function () { if (!isDad()) return _pause.apply(this, arguments); return window.partnerCmd('pause'); };
+      window.finishAndLogSession = function () { if (!isDad()) return _finish.apply(this, arguments); return window.partnerCmd('done'); };
+    })();
+    let viewOnlyToastAt = 0;
+    window.partnerBlockedWrite = function () {
+      if (Date.now() - viewOnlyToastAt > 4000) { viewOnlyToastAt = Date.now(); showToast('Dad’s phone only views — log this on Mom’s phone (or use the buttons on your card)'); }
+    };
 
     /* ---- Dad's phone: send a reminder ---- */
     const NUDGES = {
@@ -8448,7 +8482,10 @@
     const due = (key) => !fired[key] || (again[key] && Date.now() >= again[key]);
     function snoozeAlert(key, mins) { again[key] = Date.now() + mins * 60000; saveAgain(); naSig = ''; setTimeout(() => naSyncInner(), 300); showToast(`I’ll check again at ${hm(again[key])}`); }
     function lateAlert(key, title, sub, kind) {
-      fired[key] = Date.now(); saveFired(); delete again[key]; saveAgain();
+      fired[key] = Date.now(); saveFired();
+      // if Mom still hasn't done it, remind Daddy again later (any button but Snooze keeps this)
+      if (+devPrefs.remindAgain > 0) again[key] = Date.now() + devPrefs.remindAgain * 60000; else delete again[key];
+      saveAgain(); naSig = '';
       const loud = devPrefs.alertStyle !== 'notify' && (kind === 'feed' || !NA); // in the app, real alarms are for feeding only
       showPartnerAlert({ title, sub, tag: key, loud,
         buttons: [['Dismiss', null], [`Snooze ${SNOOZE_ALERT_MIN}m`, () => snoozeAlert(key, SNOOZE_ALERT_MIN)], ['Text Mom', () => window.textMom(kind)],
@@ -8465,7 +8502,9 @@
       naLastSeen = a.at;
       if (Date.now() - a.at > 6 * 36e5) return;
       fired[a.key] = a.at; saveFired();
-      if (a.action === 'snooze' || a.action === 'auto-snooze') again[a.key] = a.until; else delete again[a.key];
+      if (a.action === 'snooze' || a.action === 'auto-snooze') again[a.key] = a.until;
+      else if (+devPrefs.remindAgain > 0) again[a.key] = a.at + devPrefs.remindAgain * 60000; // Done: ring again if Mom still hasn't started
+      else delete again[a.key];
       saveAgain();
       if (alertCtx && alertCtx.tag === a.key) hidePartnerAlert();
     }
@@ -8485,7 +8524,7 @@
       if (sig === naSig) return;
       naSig = sig;
       for (const id of [1, 10, 11, 12, 13, 14, 15]) if (!want.some((w) => w.id === id)) { try { await NA.cancel({ id }); } catch (e) {} }
-      for (const w of want) { if (w.id === 1) { try { await prepareRajAlarm(false, w.at); } catch (e) {} } try { await NA.schedule(w); } catch (e) {} }
+      for (const w of want) { if (w.id === 1) { try { await prepareRajAlarm(false, w.at, !!fired[w.key]); } catch (e) {} } try { await NA.schedule(w); } catch (e) {} }
     }
     const nativeAlarmSyncFn = naSyncInner;
     window.nativeAlarmSync = () => { naSig = ''; return nativeAlarmSyncFn(); };
@@ -8493,13 +8532,18 @@
     const babyFirst = () => (((profile && profile.name) || 'Baby').trim().split(/\s+/)[0]) || 'Baby';
     // Raj's words follow the time the alarm rings: daytime a friendly nudge, night-time a wake-up call
     const isNightAt = (ms) => { const h = new Date(ms).getHours(); return h >= 21 || h < 6; };
-    const rajAlarmLine = (ms) => isNightAt(ms)
-      ? `Wake up, Daddy! Wake up! Tell Mommy it's feeding time! ${babyFirst()} is hungry! Wake up!`
-      : `Hello, Daddy! Please remind Mommy, it's feeding time! ${babyFirst()} is getting hungry!`;
-    async function prepareRajAlarm(force, atMs) {
+    const rajAlarmLine = (ms, repeat) => repeat
+      ? (isNightAt(ms)
+        ? `Wake up, Daddy! Mommy is still not feeding ${babyFirst()}! Please wake up and check on them!`
+        : `Daddy! Mommy is still not feeding ${babyFirst()} yet! Please remind her again!`)
+      : (isNightAt(ms)
+        ? `Wake up, Daddy! Wake up! Tell Mommy it's feeding time! ${babyFirst()} is hungry! Wake up!`
+        : `Hello, Daddy! Please remind Mommy, it's feeding time! ${babyFirst()} is getting hungry!`);
+    window.rajAlarmLine = rajAlarmLine;
+    async function prepareRajAlarm(force, atMs, repeat) {
       if (!NA || !isDad() || devPrefs.alarmSound === 'beep') return;
       const at = atMs || Date.now(), night = isNightAt(at);
-      const text = rajAlarmLine(at), natural = prefs.rajVoice === 'cloud' && typeof window.rajAlarmClip === 'function';
+      const text = rajAlarmLine(at, repeat), natural = prefs.rajVoice === 'cloud' && typeof window.rajAlarmClip === 'function';
       const sig = text + '|' + (natural ? (prefs.rajElVoice || 'default') : 'phone');
       if (!force && localStorage.getItem('nurturelog_raj_alarm_sig') === sig) return;
       let data = null;
@@ -8540,7 +8584,8 @@
         const T = nextFeedState.targetTimestampMs, late = T ? now - T : -1;
         const fedSince = T && feeds.some((f) => feedStartMs(f) >= T - 45 * 60000);
         if (T && late >= devPrefs.feedGrace * 60000 && late < 4 * 36e5 && !remoteFeeding() && !fedSince && due('feed|' + T)) {
-          lateAlert('feed|' + T, `Feed is ${Math.round(late / 60000)} min late`, `It was due at ${hm(T)} and hasn’t started yet.${again['feed|' + T] ? ' (Still not started after your snooze.)' : ''}`, 'feed');
+          if (fired['feed|' + T] && !NA) { try { speakText(rajAlarmLine(Date.now(), true)); } catch (e) {} }
+          lateAlert('feed|' + T, `Feed is ${Math.round(late / 60000)} min late`, `It was due at ${hm(T)} and hasn’t started yet.${fired['feed|' + T] ? ' Still not started since your last alert.' : ''}`, 'feed');
           return;
         }
       }
@@ -8549,7 +8594,8 @@
           const st = slotStatusToday(slot.keys); if (!st || st.done) continue;
           const due = vitDue(slot), late = now - due, key = 'vit|' + getTodayISO() + '|' + slot.keys[0];
           if (late >= devPrefs.vitGrace * 60000 && late < 4 * 36e5 && due(key)) {
-            lateAlert(key, `${slot.label} not taken yet`, `Due at ${hm(due)} — ${Math.round(late / 60000)} min ago.`, 'vit');
+            if (fired[key]) { try { speakText(`Daddy, Mommy is still not taking her ${slot.label}. Please remind her again!`); } catch (e) {} }
+            lateAlert(key, `${slot.label} not taken yet`, `Due at ${hm(due)} — ${Math.round(late / 60000)} min ago.${fired[key] ? ' Still not ticked since your last alert.' : ''}`, 'vit');
             return;
           }
         }
@@ -8624,6 +8670,7 @@
           <div class="fam-row"><label class="set-check"><input type="checkbox" ${devPrefs.feedLate ? 'checked' : ''} onchange="setFamily('feedLate', this.checked)">Alert me when a feed is late</label><span class="fam-late">by <input type="number" inputmode="numeric" min="5" max="120" step="5" class="input-box fam-num" aria-label="Minutes late for a feed" value="${devPrefs.feedGrace}" onchange="setFamily('feedGrace', this.value)"> min</span></div>
           <div class="fam-row"><label class="set-check"><input type="checkbox" ${devPrefs.vitLate ? 'checked' : ''} onchange="setFamily('vitLate', this.checked)">Alert me when vitamins are late</label><span class="fam-late">by <input type="number" inputmode="numeric" min="5" max="240" step="5" class="input-box fam-num" aria-label="Minutes late for vitamins" value="${devPrefs.vitGrace}" onchange="setFamily('vitGrace', this.value)"> min</span></div>
           ${NA ? `<label class="pl-field"><span class="field-label">Feeding alarm sound</span><select class="input-box" onchange="setFamily('alarmSound', this.value)"><option value="raj" ${devPrefs.alarmSound !== 'beep' ? 'selected' : ''}>Raj shouting “Tell Mommy it’s feeding time!” + loud beeps</option><option value="beep" ${devPrefs.alarmSound === 'beep' ? 'selected' : ''}>Loud beeps only</option></select></label>` : ''}
+          <label class="pl-field"><span class="field-label">If Mom still hasn’t done it, remind me again after</span><select class="input-box" onchange="setFamily('remindAgain', +this.value)">${[15, 30, 45, 60, 0].map((m) => `<option value="${m}" ${+devPrefs.remindAgain === m ? 'selected' : ''}>${m ? m + ' minutes' : 'Don’t remind again'}</option>`).join('')}</select></label>
           <label class="pl-field"><span class="field-label">How should my phone alert me?</span><select class="input-box" onchange="setFamily('alertStyle', this.value)"><option value="alarm" ${devPrefs.alertStyle !== 'notify' ? 'selected' : ''}>Alarm — rings until I tap</option><option value="notify" ${devPrefs.alertStyle === 'notify' ? 'selected' : ''}>Notification — one buzz</option></select></label>
           <label class="set-check"><input type="checkbox" ${devPrefs.ownReminders ? 'checked' : ''} onchange="setFamily('ownReminders', this.checked)">Also ring my phone at every feed time and vitamin time (not only when late)</label>
           <label class="pl-field"><span class="field-label">Mom’s mobile number (for “Text”)</span><input type="tel" class="input-box" value="${escapeHTML(devPrefs.momPhone || '')}" placeholder="09xx xxx xxxx" onchange="setFamily('momPhone', this.value)"></label>
@@ -8648,7 +8695,7 @@
       if (k === 'feedGrace' || k === 'vitGrace') v = Math.max(5, Math.min(240, Math.round(+v || DEV_DEFAULTS[k])));
       if (k === 'name') v = String(v || '').trim().slice(0, 20) || 'Dad';
       devPrefs[k] = v; saveDev();
-      if (k === 'role') { showToast(v === 'dad' ? 'This is now the partner’s phone' : 'This is now Mom’s phone'); if (v === 'dad' && activeAlarmType) window.stopActiveAlarm(true); }
+      if (k === 'role') { showToast(v === 'dad' ? 'This is now Dad’s viewing phone — logs come from Mom’s phone' : 'This is now Mom’s phone'); if (v === 'dad' && window.restoreCloudCopy) window.restoreCloudCopy(); if (v === 'dad' && activeAlarmType) window.stopActiveAlarm(true); }
       renderFamilySettings(); renderNaPerms(); renderPartnerCard(); if (NA) { window.nativeAlarmSync(); if (k === 'alarmSound' || k === 'role') prepareRajAlarm(true); }
     };
     window.testPartnerAlert = function () {
