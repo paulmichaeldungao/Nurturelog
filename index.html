@@ -6694,7 +6694,8 @@
       const side = (() => { try { return getRecommendedSide().label; } catch (e) { return ''; } })();
       const name = profile.name || 'Baby';
       // 1) next feed
-      if (prefs.nextFeedEnabled && nextFeedState.targetTimestampMs && nextFeedState.targetTimestampMs > now + 30000) {
+      const feedingNow = (activeSession && activeSession.hasStarted) || (window.partnerRemoteFeeding && window.partnerRemoteFeeding());
+      if (prefs.nextFeedEnabled && !feedingNow && nextFeedState.targetTimestampMs && nextFeedState.targetTimestampMs > now + 30000) {
         list.push({ id: 100, title: `🍼 Time to feed ${name}`, body: `${side ? 'Start ' + side + '. ' : ''}${nextFeedState.manual ? 'Your manual time.' : prefs.lockedSchedule ? 'Locked schedule.' : ''}`.trim(), at: nextFeedState.targetTimestampMs, channelId: 'feeds', extra: { kind: 'feed' } });
       }
       // 2) the plan: vitamins + outdoor window (next 24h)
@@ -6814,7 +6815,7 @@
     function reminderList() {
       const now = Date.now(), list = [], name = profile.name || 'Baby';
       let side = ''; try { side = getRecommendedSide().label; } catch (e) {}
-      if (prefs.nextFeedEnabled && nextFeedState.targetTimestampMs && nextFeedState.targetTimestampMs > now + 30000)
+      if (prefs.nextFeedEnabled && !(activeSession && activeSession.hasStarted) && !(window.partnerRemoteFeeding && window.partnerRemoteFeeding()) && nextFeedState.targetTimestampMs && nextFeedState.targetTimestampMs > now + 30000)
         list.push({ key: 'feed', at: nextFeedState.targetTimestampMs, kind: 'feed', title: `🍼 Time to feed ${name}`, body: `${side ? 'Start ' + side + '.' : ''}${nextFeedState.manual ? ' (manual time)' : prefs.lockedSchedule ? ' (locked schedule)' : ''}`.trim() || 'Feeding time' });
       try {
         const d = babyAgeDays();
@@ -7404,7 +7405,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '4.0.1';
+    const NL_VER = '4.0.2';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7883,7 +7884,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-18T20:07';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-20T10:20';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7915,7 +7916,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-18T20:07') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-20T10:20') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8612,6 +8613,7 @@
       }
       return null;
     }
+    window.partnerRemoteFeeding = () => remoteFeeding();
     function remoteFeeding() {
       if (activeSession && activeSession.isRunning) return true;
       return !!(remote && remote.s && remote.s.hasStarted && Date.now() - remote.at < 3 * 36e5);
@@ -8651,6 +8653,7 @@
     }
     async function naSyncInner() {
       if (!NA) return;
+      naShareCloud();
       await naApplyLast();
       const want = [], now = Date.now();
       if (isDad()) {
@@ -8666,6 +8669,17 @@
       naSig = sig;
       for (const id of [1, 10, 11, 12, 13, 14, 15]) if (!want.some((w) => w.id === id)) { try { await NA.cancel({ id }); } catch (e) {} }
       for (const w of want) { if (w.id === 1) { try { await prepareRajAlarm(false, w.at, !!fired[w.key]); } catch (e) {} } try { await NA.schedule(w); } catch (e) {} }
+    }
+    // let the phone ask the cloud "has Mom started?" right before a late alarm rings, even with NurtureLog closed
+    let naCloudSig = '';
+    async function naShareCloud() {
+      if (!NA || typeof NA.setCloud !== 'function') return;
+      let cfg = null; try { cfg = resolveFirebaseConfig(); } catch (e) {}
+      const on = isDad() && currentUser && currentUser.refreshToken && cfg && cfg.apiKey && cfg.projectId;
+      const args = on ? { refresh: currentUser.refreshToken, key: cfg.apiKey, referer: location.origin + '/', sound: devPrefs.alarmSound === 'beep' ? 'beep' : 'raj', graceMs: devPrefs.feedGrace * 60000,
+        docUrl: `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/artifacts/${encodeURIComponent(appId)}/users/${currentUser.uid}/session/current` } : { refresh: '' };
+      const sig = JSON.stringify(args); if (sig === naCloudSig) return;
+      try { await NA.setCloud(args); naCloudSig = sig; } catch (e) {}
     }
     const nativeAlarmSyncFn = naSyncInner;
     window.nativeAlarmSync = () => { naSig = ''; return nativeAlarmSyncFn(); };
@@ -8718,10 +8732,14 @@
       setTimeout(() => { naSyncInner(); nativeRingCheck(); }, 3000);
     }
 
+    let partnerQuietUntil = Date.now() + 12000;
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') partnerQuietUntil = Date.now() + 12000; });
+    window.addEventListener('online', () => { partnerQuietUntil = Date.now() + 12000; });
     function checkPartner() {
       renderPartnerCard();
       if (NA) naSyncInner();
       if (!isDad() || alertCtx) return;
+      if (Date.now() < partnerQuietUntil) return; // fresh data first, so an already-started feed doesn't set off an alert
       const now = Date.now();
       if (devPrefs.feedLate && prefs.nextFeedEnabled) {
         const T = nextFeedState.targetTimestampMs, late = T ? now - T : -1;
@@ -8848,6 +8866,13 @@
       if (NA) { prepareRajAlarm(false, Date.now()).then(() => NA.schedule({ id: 99, at: Date.now() + 5000, key: 'test', sound: devPrefs.alarmSound === 'beep' ? 'beep' : 'raj', title: 'Feeding time — test', body: 'This is how a late feed wakes you. Tap Snooze or Done.' })).then(() => showToast('Real alarm test in 5 seconds — lock the phone to see it')).catch(() => {}); }
     };
     setTimeout(() => { renderFamilySettings(); renderPartnerCard(); }, 0);
+
+    /* a feed started anywhere (this phone, Mom's phone, Dad's remote): drop the pending "time to feed" reminders and late alarms at once */
+    { const resync = () => { try { if (window.nativeSyncSoon) nativeSyncSoon(300); if (window.pushSyncSoon) pushSyncSoon(300); if (window.nativeAlarmSync) nativeAlarmSync(); } catch (e) {} };
+      const _ss = window.startSide; if (typeof _ss === 'function') window.startSide = function () { const r = _ss.apply(this, arguments); resync(); return r; };
+      let wasFeeding = false;
+      setInterval(() => { const f = remoteFeeding() || !!(activeSession && activeSession.hasStarted); if (f !== wasFeeding) { wasFeeding = f; resync(); if (f && isDad() && alertCtx && /^feed\|/.test(alertCtx.tag || '')) { hidePartnerAlert(); naStop(); showToast('Mom started the feed — alert cleared'); } } }, 3000); }
+
 
     (function () {
     /* ---- Pediatrician report: a real PDF made on the phone (no internet needed), with charts and a summary ---- */

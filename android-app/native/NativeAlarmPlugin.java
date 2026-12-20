@@ -119,6 +119,22 @@ public class NativeAlarmPlugin extends Plugin {
         }
     }
 
+    /** Lets a late-feed alarm check Mom's live feed in the cloud before it rings, even with the app closed. */
+    @PluginMethod
+    public void setCloud(PluginCall call) {
+        android.content.SharedPreferences.Editor e = getContext().getSharedPreferences("nl_cloud", Context.MODE_PRIVATE).edit();
+        String refresh = call.getString("refresh", "");
+        if (refresh.isEmpty()) { e.clear().apply(); call.resolve(); return; }
+        e.putString("refresh", refresh)
+         .putString("key", call.getString("key", ""))
+         .putString("docUrl", call.getString("docUrl", ""))
+         .putString("referer", call.getString("referer", ""))
+         .putString("sound", call.getString("sound", "raj"))
+         .putLong("graceMs", call.getLong("graceMs", 15 * 60000L))
+         .apply();
+        call.resolve();
+    }
+
     /** What happened at the last alarm (done / snooze / auto-snooze / missed), so the app stays in step. */
     @PluginMethod
     public void lastAction(PluginCall call) {
