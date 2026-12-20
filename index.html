@@ -1222,6 +1222,9 @@
     body.night-mode.bg-pink { background: linear-gradient(180deg, #2a1822 0%, var(--bg) 55%) fixed; }
     body.bg-night { background: radial-gradient(1200px 600px at 50% -10%, #2b3466 0%, transparent 60%), var(--bg); background-attachment: fixed; }
     body.bg-night:not(.night-mode) { background: radial-gradient(1200px 600px at 50% -10%, #dfe5ff 0%, transparent 60%), var(--bg); background-attachment: fixed; }
+    .gap-row { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-top: 1px solid var(--border); }
+    .gap-row label { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: .92rem; } .gap-row label span { font-size: .8rem; color: var(--text-muted); }
+    .gap-row select { width: auto; min-width: 118px; }
 </style>
 </head>
 
@@ -6084,16 +6087,19 @@
       const locked = prefs.lockedSchedule && !opts.ignoreLock ? prefs.lockedSchedule : null;
       if (locked) {
         // Fixed daily routine: feed at the locked clock times no matter when feeds actually start
-        let firstUp = true;
+        let firstUp = true, lockedPrevCap = 0;
         lockedSlots(nowMs - 60 * 60000, horizon).forEach((slot) => {
           if (slotFulfilled(slot)) return;
-          let tt = slot, due = false;
-          if (slot < nowMs) { tt = nowMs; due = true; }
-          if (manualT && firstUp && !running) { tt = manualT; due = false; usedManual = true; }
+          let tt = slot, due = false, capped = false;
+          if (firstUp && !running) { const lst = lastFeedStartAny(); if (lst && slot - lst > maxGapMs()) { tt = lst + maxGapMs(); capped = true; } }
+          if (tt < nowMs) { tt = nowMs; due = true; }
+          if (manualT && firstUp && !running) { tt = manualT; due = false; usedManual = true; capped = false; }
+          if (!firstUp && lockedPrevCap && tt < lockedPrevCap + 90 * 60000) return; // too close to the capped feed
+          lockedPrevCap = capped ? tt : 0;
           firstUp = false;
           const nightK = gapAfter(slot).kind;
           items.push({ kind: 'feed', t: tt, end: tt + fl * 60000, predicted: true, due, locked: true, manual: usedManual && tt === manualT,
-            label: due ? `Due now (scheduled ${ms2clock(slot)})` : (usedManual && tt === manualT) ? `Next feed (manual input · scheduled ${ms2clock(slot)})` : nightK === 'bedtime' ? 'Bedtime feed (locked) — then mom sleeps' : nightK === 'night' ? 'Night feed (locked) — lights low, back to sleep' : 'Scheduled feed (locked)' });
+            label: capped ? (due ? `Due now — ${fmtMins(Math.round(maxGapMs() / 60000))} since the last feed` : `Next feed — ${fmtMins(Math.round(maxGapMs() / 60000))} after the last one (locked time was ${ms2clock(slot)})`) : due ? `Due now (scheduled ${ms2clock(slot)})` : (usedManual && tt === manualT) ? `Next feed (manual input · scheduled ${ms2clock(slot)})` : nightK === 'bedtime' ? 'Bedtime feed (locked) — then mom sleeps' : nightK === 'night' ? 'Night feed (locked) — lights low, back to sleep' : 'Scheduled feed (locked)' });
         });
         guard = 99;
       }
@@ -6411,9 +6417,34 @@
       if (activeSession && activeSession.hasStarted && activeSession.sessionStartMs) starts.push(activeSession.sessionStartMs);
       return starts.some((t) => t >= slot - 60 * 60000 && t <= slot + 45 * 60000);
     }
-    function lockedNextTarget(nowMs = Date.now()) {
-      return lockedSlots(nowMs - 60 * 60000, nowMs + 30 * 36e5).find((t) => !slotFulfilled(t)) || null;
+    // never let the next feed be more than the "longest gap" after the last one started (default 3h)
+    function maxGapMs() { return (prefs.maxGapMins || 180) * 60000; }
+    function lastFeedStartAny() {
+      const s = feeds.map(feedStartMs);
+      if (activeSession && activeSession.hasStarted && activeSession.sessionStartMs) s.push(activeSession.sessionStartMs);
+      events.forEach((e) => { if (e.type === 'bottle') s.push(e.ts); });
+      return s.length ? Math.max(...s) : null;
     }
+    function lockedNextTarget(nowMs = Date.now()) {
+      const slot = lockedSlots(nowMs - 60 * 60000, nowMs + 30 * 36e5).find((t) => !slotFulfilled(t)) || null;
+      const last = lastFeedStartAny();
+      if (last && (!slot || slot - last > maxGapMs())) return last + maxGapMs();
+      return slot;
+    }
+    window.maxGapMs = maxGapMs; window.lastFeedStartAny = lastFeedStartAny;
+    // keep the Next feed time on the locked routine (with the gap cap), on Mom's phone
+    function lockedKeepInStep() {
+      if (!prefs.lockedSchedule || nextFeedState.manual || (window.partnerViewOnly && window.partnerViewOnly())) return;
+      if (activeSession && activeSession.hasStarted) return;
+      const lt = lockedNextTarget(); const cur = nextFeedState.targetTimestampMs;
+      if (lt && (!cur || Math.abs(lt - cur) > 60000)) {
+        scheduleNextFeedAt(lt, 'locked schedule'); persistSessionToCloud(true);
+        if (typeof renderAll === 'function') renderAll();
+        if (prefs.shortcutOn && nextFeedState.shortcutAlarmMs && Math.abs(nextFeedState.shortcutAlarmMs - lt) > 60000) showToast(`Next feed moved to ${ms2clock(lt)} — tap “Update” to fix the iPhone alarm`);
+      }
+    }
+    window.lockedKeepInStep = lockedKeepInStep;
+    setTimeout(lockedKeepInStep, 4000); setInterval(lockedKeepInStep, 60000);
     window.lockedNextTarget = lockedNextTarget; window.lockedSlots = lockedSlots;
     window.toggleLockSchedule = function () {
       const prev = prefs.lockedSchedule || null, prevT = nextFeedState.targetTimestampMs, prevLbl = nextFeedState.anchorLabel, prevManual = nextFeedState.manual;
@@ -7405,7 +7436,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '4.0.2';
+    const NL_VER = '4.0.3';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7884,7 +7915,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-20T10:20';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-20T22:51';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7916,7 +7947,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-20T10:20') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-20T22:51') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -9356,7 +9387,7 @@
       const $ = (id) => document.getElementById(id);
       const clk = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
       const inTxt = (ms) => { const m = Math.round((ms - Date.now()) / 60000); if (m <= 0) return m > -2 ? 'due now' : `${fmtGap(-m)} late`; return 'in ' + fmtGap(m); };
-      function fmtGap(m) { const h = Math.floor(m / 60), r = m % 60; return h ? `${h}h ${String(r).padStart(2, '0')}m` : `${r}m`; }
+      function fmtGap(m) { const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h}h ${String(r).padStart(2, '0')}m` : `${h}h`) : `${r}m`; }
       const BG_KEY = 'nurturelog_bg_v1';
       const getBg = () => { try { return localStorage.getItem(BG_KEY) || 'plain'; } catch (e) { return 'plain'; } };
 
@@ -9375,6 +9406,9 @@
           const fold = document.createElement('details'); fold.className = 'sched-fold surface'; fold.id = 'schedFold';
           fold.innerHTML = '<summary><span class="sf-t">Schedule &amp; reminders</span><span class="sf-s" id="schedFoldSub"></span></summary>';
           nfc.parentNode.insertBefore(fold, nfc); fold.appendChild(nfc);
+          const gapRow = document.createElement('div'); gapRow.className = 'gap-row';
+          gapRow.innerHTML = '<label for="maxGapSel"><strong>Longest wait between feeds</strong><span>The next feed is never later than this after the last one started, even on a locked schedule.</span></label><select id="maxGapSel" class="input-box" onchange="setMaxGap(this.value)"><option value="150">2½ hours</option><option value="180">3 hours</option><option value="210">3½ hours</option><option value="240">4 hours</option></select>';
+          fold.appendChild(gapRow);
           const games = document.createElement('button'); games.type = 'button'; games.className = 'btn btn-sm fh-games'; games.innerHTML = '<span aria-hidden="true">🎮</span> Mini games'; games.onclick = () => window.openGame && openGame();
           fold.parentNode.insertBefore(games, fold.nextSibling);
         }
@@ -9454,10 +9488,17 @@
             <button type="button" class="fh-start" onclick="startRecommendedFeed()">Start ${side}</button>
             <div class="fh-links"><button type="button" class="link-btn" onclick="nursingMinimized=false; uiStart('${other}')">Start ${other === 'left' ? 'Left' : 'Right'} instead</button><span aria-hidden="true">·</span><button type="button" class="link-btn" onclick="openManualNextFeed()">Change time</button></div>`;
         }
+        { const gs = $('maxGapSel'); if (gs && document.activeElement !== gs) gs.value = String(prefs.maxGapMins || 180); }
         const sub = $('schedFoldSub');
-        if (sub) sub.textContent = `Every ${fmtGap(prefs.nextFeedIntervalMins || 150)}${prefs.lockedSchedule ? ' · locked' : ''}${prefs.shortcutOn ? ' · iPhone alarm on' : ''}`;
+        if (sub) sub.textContent = `Every ${fmtGap(prefs.nextFeedIntervalMins || 150)}${prefs.lockedSchedule ? ' · locked' : ''} · max ${fmtGap(prefs.maxGapMins || 180)}${prefs.shortcutOn ? ' · iPhone alarm on' : ''}`;
       }
       window.renderFeedHero = render;
+      window.setMaxGap = function (v) {
+        prefs.maxGapMins = parseInt(v, 10) || 180; saveLocalFallbackState(); persistSessionToCloud(true);
+        if (window.lockedKeepInStep) lockedKeepInStep();
+        if (window.renderFeedPlan) renderFeedPlan(); render();
+        showToast(`Next feed: at most ${fmtGap(prefs.maxGapMins)} after the last one`);
+      };
 
       window.updatePhoneAlarm = function () {
         const f = feeds.slice().sort((a, b) => feedStartMs(b) - feedStartMs(a))[0];
