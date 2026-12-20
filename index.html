@@ -1225,6 +1225,22 @@
     .gap-row { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-top: 1px solid var(--border); }
     .gap-row label { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: .92rem; } .gap-row label span { font-size: .8rem; color: var(--text-muted); }
     .gap-row select { width: auto; min-width: 118px; }
+    .upright-bar { position: fixed; z-index: 60; left: calc(12px + var(--sal, 0px)); right: calc(12px + var(--sar, 0px)); bottom: calc(84px + var(--sab, 0px)); display: flex; align-items: center; gap: 10px;
+      padding: 10px 10px 10px 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--border-strong); box-shadow: 0 10px 28px rgba(0,0,0,.25); overflow: hidden; }
+    @media (min-width: 761px) { .upright-bar { bottom: 20px; max-width: 520px; margin: 0 auto; } }
+    .upright-bar.hidden { display: none; }
+    .ub-fill { position: absolute; left: 0; top: 0; bottom: 0; background: color-mix(in srgb, #a9b6f5 22%, transparent); pointer-events: none; }
+    .ub-ico { font-size: 1.5rem; position: relative; } .ub-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; font-size: .9rem; line-height: 1.25; }
+    .ub-txt span { color: var(--text-secondary); }
+    .ub-btn { position: relative; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--card-subtle); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .ub-done { background: #a9b6f5; border-color: #a9b6f5; color: #1b1e31; }
+    body.has-upright .app-shell { padding-bottom: calc(170px + var(--sab, 0px)); }
+    .fh-extra { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; } .fh-extra .fh-games { margin: 0; }
+    .upright-sheet { position: fixed; inset: 0; z-index: 1400; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; }
+    .us-card { width: 100%; max-width: 520px; background: var(--card); border-radius: 22px 22px 0 0; padding: 20px 20px calc(20px + var(--sab, 0px)); display: flex; flex-direction: column; gap: 12px; }
+    .us-card h3 { margin: 0; font-size: 1.1rem; } .us-card p { margin: 0; color: var(--text-secondary); font-size: .9rem; }
+    .us-chips { display: flex; gap: 8px; flex-wrap: wrap; } .qa-chip.on { background: #a9b6f5; border-color: #a9b6f5; color: #1b1e31; }
+    .us-auto { display: flex; gap: 10px; align-items: center; font-size: .92rem; } .us-card > .btn { align-self: flex-end; }
 </style>
 </head>
 
@@ -7436,7 +7452,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '4.0.3';
+    const NL_VER = '4.0.4';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7915,7 +7931,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-20T22:51';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-20T23:33';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7947,7 +7963,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-20T22:51') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-20T23:33') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -9540,6 +9556,108 @@
       setInterval(() => { if (document.visibilityState === 'visible') try { render(); } catch (e) {} }, 5000);
       { const _rf = window.renderNextFeedCard; if (typeof _rf === 'function') window.renderNextFeedCard = function () { const r = _rf.apply(this, arguments); try { render(); } catch (e) {} return r; }; }
       { const _rn = window.renderNursingMode; if (typeof _rn === 'function') window.renderNursingMode = function () { const r = _rn.apply(this, arguments); try { render(); } catch (e) {} return r; }; }
+    })();
+
+    /* ---- Upright timer: hold baby upright after a feed (this phone only, nothing is logged) ---- */
+    (function () {
+      const KEY = 'nurturelog_upright_v1';
+      const $ = (id) => document.getElementById(id);
+      let st = { endMs: 0, mins: 20, auto: true, offerUntil: 0 };
+      try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+      const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+      const babyName = () => { try { return ((typeof profile !== 'undefined' && profile.name) || 'baby').split(' ')[0]; } catch (e) { return 'baby'; } };
+      const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+      const LN_ID = 300;
+
+      async function nativeNote(at) {
+        const LN = window.NATIVE && NATIVE.LN; if (!LN) return;
+        try {
+          await LN.cancel({ notifications: [{ id: LN_ID }] });
+          if (at) await LN.schedule({ notifications: [{ id: LN_ID, title: `🤱 Upright time done`, body: `${babyName()} can lie down now.`, channelId: 'mom', extra: { kind: 'upright' },
+            schedule: { at: new Date(at), allowWhileIdle: true }, sound: 'nurture_chime.wav', smallIcon: 'ic_stat_nurture', iconColor: '#a9b8e8' }] });
+        } catch (e) {}
+      }
+      function chime() {
+        try {
+          const A = new (window.AudioContext || window.webkitAudioContext)();
+          [0, 0.35, 0.7].forEach((d, i) => { const o = A.createOscillator(), g = A.createGain(); o.type = 'sine'; o.frequency.value = [660, 880, 990][i];
+            g.gain.setValueAtTime(0.0001, A.currentTime + d); g.gain.exponentialRampToValueAtTime(0.25, A.currentTime + d + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, A.currentTime + d + 0.6);
+            o.connect(g); g.connect(A.destination); o.start(A.currentTime + d); o.stop(A.currentTime + d + 0.65); });
+          setTimeout(() => A.close && A.close(), 2000);
+        } catch (e) {}
+        try { navigator.vibrate && navigator.vibrate([200, 120, 200]); } catch (e) {}
+      }
+
+      window.uprightStart = function (mins) {
+        if (mins) st.mins = mins;
+        st.endMs = Date.now() + st.mins * 60000; st.offerUntil = 0; save();
+        nativeNote(st.endMs); closeSheet(); render();
+      };
+      window.uprightAdd = function (m) { if (!st.endMs) return; st.endMs += m * 60000; save(); nativeNote(st.endMs); render(); };
+      window.uprightStop = function (done) {
+        st.endMs = 0; st.offerUntil = 0; save(); nativeNote(null); render();
+        if (done) showToast(`${babyName()} can lie down now 💤`);
+      };
+      window.uprightSetAuto = function (on) { st.auto = !!on; save(); showToast(on ? 'Upright timer starts by itself after each feed' : 'Upright timer: tap to start'); };
+
+      function render() {
+        let bar = $('uprightBar');
+        if (!bar) {
+          bar = document.createElement('div'); bar.id = 'uprightBar'; bar.className = 'upright-bar hidden'; bar.setAttribute('role', 'status');
+          document.body.appendChild(bar);
+        }
+        const now = Date.now();
+        if (st.endMs && st.endMs > now) {
+          const left = st.endMs - now, pct = Math.min(100, 100 - (left / (st.mins * 60000)) * 100);
+          bar.className = 'upright-bar';
+          bar.innerHTML = `<div class="ub-fill" style="width:${pct.toFixed(1)}%"></div><span class="ub-ico" aria-hidden="true">🤱</span>
+            <span class="ub-txt"><strong>Keep ${escapeHTML(babyName())} upright</strong><span class="tabular-nums">${mmss(left)} left</span></span>
+            <button type="button" class="ub-btn" onclick="uprightAdd(5)">+5 min</button><button type="button" class="ub-btn ub-done" onclick="uprightStop(true)">Done</button>`;
+        } else if (st.offerUntil > now) {
+          bar.className = 'upright-bar offer';
+          bar.innerHTML = `<span class="ub-ico" aria-hidden="true">🤱</span><span class="ub-txt"><strong>Feed done</strong><span>Hold ${escapeHTML(babyName())} upright?</span></span>
+            <button type="button" class="ub-btn ub-done" onclick="uprightStart()">Start ${st.mins} min</button><button type="button" class="ub-btn" aria-label="Dismiss" onclick="uprightStop()">✕</button>`;
+        } else bar.className = 'upright-bar hidden';
+        document.body.classList.toggle('has-upright', !bar.classList.contains('hidden'));
+      }
+
+      function closeSheet() { const s = $('uprightSheet'); if (s) s.remove(); }
+      window.openUprightSheet = function () {
+        closeSheet();
+        const s = document.createElement('div'); s.id = 'uprightSheet'; s.className = 'upright-sheet'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', 'Upright timer');
+        s.onclick = (e) => { if (e.target === s) closeSheet(); };
+        s.innerHTML = `<div class="us-card"><h3>🤱 Upright after feeding</h3><p>Hold ${escapeHTML(babyName())} upright on your chest after a feed. Only this phone — nothing is logged.</p>
+          <div class="us-chips">${[10, 15, 20, 30].map((m) => `<button type="button" class="qa-chip${m === st.mins ? ' on' : ''}" onclick="uprightStart(${m})">${m} min</button>`).join('')}</div>
+          <label class="us-auto"><input type="checkbox" ${st.auto ? 'checked' : ''} onchange="uprightSetAuto(this.checked)"> Start by itself when a feed ends</label>
+          <button type="button" class="btn btn-sm" onclick="document.getElementById('uprightSheet').remove()">Close</button></div>`;
+        document.body.appendChild(s);
+      };
+
+      // when a feed ends (on this phone or Mom's), start or offer the timer
+      const feedingNow = () => !!(activeSession && activeSession.hasStarted) || !!(window.partnerRemoteFeeding && window.partnerRemoteFeeding());
+      let was = null;
+      setInterval(() => {
+        const f = feedingNow();
+        if (was === true && f === false) {
+          if (st.auto) window.uprightStart(); else { st.offerUntil = Date.now() + 15 * 60000; save(); }
+        }
+        was = f;
+        if (st.endMs && st.endMs <= Date.now()) {
+          st.endMs = 0; save();
+          if (document.visibilityState === 'visible') { chime(); nativeNote(null); }
+          showToast(`Upright time done — ${babyName()} can lie down now 💤`);
+        }
+        render();
+      }, 1000);
+
+      // a button on the Feed tab, next to Mini games
+      setTimeout(() => {
+        const g = document.querySelector('.fh-games'); if (!g || $('uprightBtn')) return;
+        const b = document.createElement('button'); b.type = 'button'; b.id = 'uprightBtn'; b.className = 'btn btn-sm fh-games'; b.innerHTML = '<span aria-hidden="true">🤱</span> Upright timer';
+        b.onclick = () => window.openUprightSheet();
+        const row = document.createElement('div'); row.className = 'fh-extra'; g.parentNode.insertBefore(row, g); row.appendChild(b); row.appendChild(g);
+      }, 50);
+      render();
     })();
 
     function bootAppImmediately() {
