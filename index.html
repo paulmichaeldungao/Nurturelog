@@ -3,6 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <script>
+  /* Let Spotify / YouTube keep playing while NurtureLog is open (iPhone: Safari's audio session; Android: Web Audio never takes over).
+     'ambient' mixes with music, 'transient' lowers it while Raj talks, 'playback' is only for a real alarm. */
+  window.nlMixMusic = function () { try { return localStorage.getItem('nurturelog_mix_v1') !== '0'; } catch (e) { return true; } };
+  window.nlAudioSession = function (mode) {
+    try { if (!navigator.audioSession) return; if (mode === 'rest') mode = window.nlMixMusic() ? 'ambient' : 'auto'; if (navigator.audioSession.type !== mode) navigator.audioSession.type = mode; } catch (e) {}
+  };
+  window.nlAudioSession('rest');
+  </script>
+  <script>
   /* Inside the NurtureLog Android app the web view can't speak: give Raj Android's own voice through the same speechSynthesis API */
   (function install() { try {
     if (window.__nativeSpeech) return;
@@ -1241,6 +1250,8 @@
     .us-card h3 { margin: 0; font-size: 1.1rem; } .us-card p { margin: 0; color: var(--text-secondary); font-size: .9rem; }
     .us-chips { display: flex; gap: 8px; flex-wrap: wrap; } .qa-chip.on { background: #a9b6f5; border-color: #a9b6f5; color: #1b1e31; }
     .us-auto { display: flex; gap: 10px; align-items: center; font-size: .92rem; } .us-card > .btn { align-self: flex-end; }
+    .mix-row { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-size: .92rem; } .mix-row input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
+    .mix-row span { display: flex; flex-direction: column; gap: 2px; } .mix-row small { color: var(--text-muted); font-size: .8rem; line-height: 1.35; }
 </style>
 </head>
 
@@ -3032,6 +3043,7 @@
       setTimeout(renderNursingMode, 0);
       stopActiveAlarm(true);
       activeAlarmType = type;
+      window.nlAudioSession('playback'); // a real alarm may interrupt music
 
       if (type === '15min') {
         document.getElementById('alarm15Title').textContent = subtitleText || '15 Minutes Complete!';
@@ -3054,6 +3066,7 @@
       if (alarmRepeatTimer) { clearInterval(alarmRepeatTimer); alarmRepeatTimer = null; }
       stopAlarmLoop();
       activeAlarmType = null;
+      window.nlAudioSession('rest');
       document.getElementById('alarm15Banner').classList.add('hidden');
       document.getElementById('nextFeedRingingBanner').classList.add('hidden');
       document.getElementById('medRingingBanner').classList.add('hidden');
@@ -7222,7 +7235,7 @@
     })();
     let rajUnlocked = false;
     function rajUnlock() {
-      if (rajUnlocked || !rajVoiceOn()) return;
+      if (rajUnlocked || !rajVoiceOn() || rajUseWA()) return;
       rajUnlocked = true;
       try { const el = rajAudioEl(); el.src = rajSilentWav; el.volume = 0; const p = el.play(); if (p && p.catch) p.catch(() => { rajUnlocked = false; }); } catch (e) { rajUnlocked = false; }
     }
@@ -7307,12 +7320,28 @@
       const u = await rajGetAudio(text, null, { shout: !!shout, test: true });
       return await (await fetch(u)).blob();
     };
+    // Android app: play Raj through Web Audio so Spotify/YouTube keep going (an <audio> element would pause them)
+    const rajUseWA = () => !!(window.NATIVE && NATIVE.isNative && /Android/i.test(navigator.userAgent) && window.nlMixMusic());
+    let rajWASrc = null;
+    async function rajPlayWA(u, line) {
+      const ctx = getUnlockedAudioContext(); if (!ctx) throw new Error('no audio');
+      const buf = await ctx.decodeAudioData(await (await fetch(u)).arrayBuffer());
+      try { if (rajWASrc) rajWASrc.stop(); } catch (e) {}
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      g.gain.value = Math.max(0.2, Math.min(1, ((line && line.volume) || 1) * (isNightHours() ? 0.8 : 1)));
+      src.buffer = buf; src.connect(g); g.connect(ctx.destination);
+      isSpeaking = true; speakCooldownUntilMs = Date.now() + 15000;
+      src.onended = () => { if (rajWASrc === src) rajWASrc = null; isSpeaking = false; speakCooldownUntilMs = Date.now() + 750; };
+      rajWASrc = src; src.start();
+    }
     function rajPlay(u, line) {
+      if (rajUseWA()) return rajPlayWA(u, line);
+      window.nlAudioSession('transient'); // iPhone: lower the music while Raj talks
       const el = rajAudioEl();
       el.pause(); el.src = u;
       el.volume = Math.max(0.2, Math.min(1, ((line && line.volume) || 1) * (isNightHours() ? 0.8 : 1)));
       isSpeaking = true; speakCooldownUntilMs = Date.now() + 15000;
-      const done = () => { isSpeaking = false; speakCooldownUntilMs = Date.now() + 750; };
+      const done = () => { isSpeaking = false; speakCooldownUntilMs = Date.now() + 750; window.nlAudioSession('rest'); };
       el.onended = done; el.onerror = done;
       return el.play();
     }
@@ -7328,7 +7357,7 @@
         .catch((e) => { if (seq !== rajSeq) return; isSpeaking = false; rajLastErr = String((e && e.message) || e); renderRajVoiceUI(); console.warn('Raj voice:', rajLastErr); fallback(); });
       return true;
     };
-    window.rajStopVoice = function () { rajSeq++; try { if (rajAudio) rajAudio.pause(); } catch (e) {} isSpeaking = false; };
+    window.rajStopVoice = function () { rajSeq++; try { if (rajAudio) rajAudio.pause(); } catch (e) {} try { if (rajWASrc) rajWASrc.stop(); } catch (e) {} isSpeaking = false; window.nlAudioSession('rest'); };
 
     /* ---- Settings: Raj's voice ---- */
     function renderRajVoiceUI() {
@@ -7452,7 +7481,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '4.0.4';
+    const NL_VER = '4.0.5';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7931,7 +7960,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-20T23:33';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-22T07:00';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7963,7 +7992,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-20T23:33') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-22T07:00') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
@@ -8495,6 +8524,7 @@
       } catch (e) {}
     }
     async function playLoop(url, vol) {
+      window.nlAudioSession(url === watchAlarmUrl ? 'playback' : 'rest');
       if (!watchAudio) { watchAudio = new Audio(); watchAudio.loop = true; watchAudio.setAttribute('playsinline', ''); }
       if (watchAudio.src !== url) watchAudio.src = url;
       watchAudio.volume = vol;
@@ -8508,7 +8538,7 @@
         try { await playLoop(watchQuietUrl, 1); watchOn = true; mediaInfo('Watching Mom’s feeds & vitamins'); showToast('Alarm watch on — your phone will ring for late feeds, even locked'); }
         catch (e) { watchOn = false; showToast('Tap the screen once, then turn on Alarm watch again'); }
       } else {
-        watchOn = false; if (watchAudio && !alarmRinging) { try { watchAudio.pause(); } catch (e) {} }
+        watchOn = false; if (watchAudio && !alarmRinging) { try { watchAudio.pause(); } catch (e) {} window.nlAudioSession('rest'); }
         try { if ('mediaSession' in navigator) navigator.mediaSession.metadata = null; } catch (e) {}
         showToast('Alarm watch off');
       }
@@ -8522,10 +8552,10 @@
       if (!alarmRinging) return;
       alarmRinging = false;
       if (watchOn) playLoop(watchQuietUrl, 1).then(() => mediaInfo('Watching Mom’s feeds & vitamins')).catch(() => {});
-      else if (watchAudio) { try { watchAudio.pause(); } catch (e) {} }
+      else if (watchAudio) { try { watchAudio.pause(); } catch (e) {} window.nlAudioSession('rest'); }
     }
     // after a reload the browser needs one tap before sound can play: resume the watch on the first tap
-    document.addEventListener('pointerdown', () => { if (isDad() && devPrefs.watch && !watchOn) window.toggleAlarmWatch(true); }, { capture: true });
+    document.addEventListener('pointerdown', () => { if (isDad() && devPrefs.watch && !watchOn && !NA) window.toggleAlarmWatch(true); }, { capture: true }); // the Android app has real alarms: no audio loop that would stop Spotify
 
     /* ---- the alert banner (Dad's late alerts, and Mom's reminder from Dad) ---- */
     let alertCtx = null;
@@ -9534,6 +9564,11 @@
         } else if (layer) layer.remove();
         const sel = $('bgSelect'); if (sel) sel.value = v;
       }
+      window.setMixMusic = function (on) {
+        try { localStorage.setItem('nurturelog_mix_v1', on ? '1' : '0'); } catch (e) {}
+        window.nlAudioSession('rest');
+        showToast(on ? 'Your music keeps playing while NurtureLog is open' : 'NurtureLog sounds may pause other apps’ music');
+      };
       window.setAppBg = function (v) { try { localStorage.setItem(BG_KEY, v); } catch (e) {} applyBg(); showToast(v === 'plain' ? 'Plain background' : v === 'season' ? 'Seasonal background' : v === 'pink' ? 'Soft pink background' : 'Night sky background'); };
 
       // settings: background picker next to the seasonal look
@@ -9543,6 +9578,9 @@
           const b = document.createElement('select'); b.id = 'bgSelect'; b.className = 'input-box'; b.setAttribute('onchange', 'setAppBg(this.value)');
           b.innerHTML = '<option value="plain">Plain</option><option value="season">Seasonal (follows the look above)</option><option value="pink">Soft pink</option><option value="night">Night sky</option>';
           const note = $('holidayNote') || sel; note.parentNode.insertBefore(lab, note.nextSibling); lab.parentNode.insertBefore(b, lab.nextSibling);
+          const mix = document.createElement('label'); mix.className = 'mix-row';
+          mix.innerHTML = `<input type="checkbox" id="mixMusicChk" ${window.nlMixMusic() ? 'checked' : ''} onchange="setMixMusic(this.checked)"><span><strong>🎵 Keep my music playing</strong><small>Spotify, YouTube and other apps keep playing while NurtureLog is open. Raj lowers the music while he talks. On iPhone, small chimes follow the silent switch; real feeding alarms still ring.</small></span>`;
+          b.parentNode.insertBefore(mix, b.nextSibling);
         } }
       { const _ss = window.setSeasonTheme; if (typeof _ss === 'function') window.setSeasonTheme = function () { const r = _ss.apply(this, arguments); try { applyBg(); } catch (e) {} return r; }; }
 

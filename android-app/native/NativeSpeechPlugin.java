@@ -1,6 +1,10 @@
 package com.paulmichaeldungao.nurturelog;
 
+import android.content.Context;
 import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
@@ -22,6 +26,24 @@ public class NativeSpeechPlugin extends Plugin {
     private boolean ready = false;
     private final Map<String, PluginCall> pending = new HashMap<>();
     private int counter = 0;
+    private AudioFocusRequest duck;
+
+    /** Lower (don't stop) Spotify/YouTube while Raj talks; they come back to full volume after. */
+    private void duckOthers() {
+        if (Build.VERSION.SDK_INT < 26 || duck != null) return;
+        try {
+            AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            duck = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    .build();
+            am.requestAudioFocus(duck);
+        } catch (Exception ignored) { duck = null; }
+    }
+    private void unduck() {
+        if (Build.VERSION.SDK_INT < 26 || duck == null) return;
+        try { ((AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE)).abandonAudioFocusRequest(duck); } catch (Exception ignored) { }
+        duck = null;
+    }
 
     @Override
     public void load() {
@@ -43,7 +65,9 @@ public class NativeSpeechPlugin extends Plugin {
 
     private void finish(String id, String err) {
         PluginCall c;
-        synchronized (pending) { c = pending.remove(id); }
+        boolean empty;
+        synchronized (pending) { c = pending.remove(id); empty = pending.isEmpty(); }
+        if (empty) unduck();
         if (c == null) return;
         if (err == null) c.resolve(); else c.reject(err);
     }
@@ -71,6 +95,7 @@ public class NativeSpeechPlugin extends Plugin {
         synchronized (pending) { pending.put(id, call); }
         Bundle params = new Bundle();
         params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f);
+        duckOthers();
         int res = tts.speak(text, queue ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH, params, id);
         if (res != TextToSpeech.SUCCESS) finish(id, "Couldn't speak");
     }
@@ -82,6 +107,7 @@ public class NativeSpeechPlugin extends Plugin {
             for (PluginCall c : pending.values()) c.resolve();
             pending.clear();
         }
+        unduck();
         call.resolve();
     }
 
