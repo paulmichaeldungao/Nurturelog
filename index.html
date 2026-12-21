@@ -2997,6 +2997,7 @@
 
     function unlockAlarmAudio() {
       if (alarmUnlocked || activeAlarmType) return;
+      if (window.nlMixMusic && window.nlMixMusic()) return; // iPhone pauses Spotify for ANY <audio> play, even a silent one
       try {
         const el = getAlarmEl();
         if (!silentUrl) silentUrl = encodeWav(new Float32Array(Math.round(AUDIO_SR * 0.05)));
@@ -3022,6 +3023,8 @@
     function playSingleAlarmPhrase(toneOverride = null, isNextFeedMelody = false) {
       const tone = toneOverride || prefs.alarmTone || (prefs.chimeOn ? 'loud' : 'off');
       if (tone === 'off') return;
+      // chimes go through Web Audio when music should keep playing (an <audio> element would stop it on iPhone)
+      if (!activeAlarmType && window.nlMixMusic && window.nlMixMusic()) { webAudioPhrase(tone, isNextFeedMelody); return; }
       playAlarmEl(tone, isNextFeedMelody, false).then((ok) => { if (!ok) webAudioPhrase(tone, isNextFeedMelody); });
     }
 
@@ -7320,8 +7323,8 @@
       const u = await rajGetAudio(text, null, { shout: !!shout, test: true });
       return await (await fetch(u)).blob();
     };
-    // Android app: play Raj through Web Audio so Spotify/YouTube keep going (an <audio> element would pause them)
-    const rajUseWA = () => !!(window.NATIVE && NATIVE.isNative && /Android/i.test(navigator.userAgent) && window.nlMixMusic());
+    // Play Raj through Web Audio so Spotify/YouTube keep going (an <audio> element would pause them)
+    const rajUseWA = () => !!window.nlMixMusic(); // Web Audio on every phone: an <audio> element stops other apps' music (iPhone ignores the audio session for it)
     let rajWASrc = null;
     async function rajPlayWA(u, line) {
       const ctx = getUnlockedAudioContext(); if (!ctx) throw new Error('no audio');
@@ -7481,7 +7484,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '4.0.5';
+    const NL_VER = '4.0.6';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7960,7 +7963,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-22T07:00';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-22T07:16';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7992,7 +7995,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-22T07:00') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-22T07:16') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
