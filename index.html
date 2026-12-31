@@ -2478,10 +2478,8 @@
         if (parsed.nextFeedState) nextFeedState = { ...nextFeedState, ...parsed.nextFeedState };
         if (parsed.activeSession && parsed.activeSession.hasStarted) {
           const restored = { ...createEmptySession(), ...parsed.activeSession };
-          restored.isRunning = false;
-          restored.lastTickMs = null;
-          restoredPausedBanner = true;
           activeSession = restored;
+          if (!keepRunningAfterReload(restored)) { restored.isRunning = false; restored.lastTickMs = null; restoredPausedBanner = true; }
         }
       } catch (e) {}
     }
@@ -2689,10 +2687,10 @@
             incoming.hasStarted = false;
             if (!viewOnly()) setTimeout(() => persistSessionToCloud(true), 500);
           }
-          incoming.isRunning = false;
-          incoming.lastTickMs = null;
+          const keep = isInitialSessionLoad && !viewOnly() && incoming.hasStarted && typeof keepRunningAfterReload === 'function' && keepRunningAfterReload(incoming);
+          if (!keep) { incoming.isRunning = false; incoming.lastTickMs = null; }
           if (incoming.hasStarted || activeSession.hasStarted) {
-            if (incoming.hasStarted && !activeSession.hasStarted && !(window.partnerIsDad && window.partnerIsDad())) { restoredPausedBanner = true; showToast('Feed in progress on another device, shown here as paused'); }
+            if (!keep && incoming.hasStarted && !activeSession.hasStarted && !(window.partnerIsDad && window.partnerIsDad())) { restoredPausedBanner = true; showToast('Feed in progress on another device, shown here as paused'); }
             activeSession = incoming;
             document.getElementById('liveNoteInput').value = activeSession.note || '';
           }
@@ -3195,6 +3193,14 @@
     };
     window.toggleVoiceCheatSheet = function () { prefs.cheatsheetVisible = !prefs.cheatsheetVisible; applyPrefsUI(); };
 
+    /* iPhone closes the app in the background (screen locked, other apps). A feed that was running keeps running:
+       the time away is added when the timer ticks again. Only a session left for 3+ hours comes back paused. */
+    function keepRunningAfterReload(s, local) {
+      if (local && local.isRunning && local.lastTickMs && local.hasStarted && (local.lastTickMs > (s.lastTickMs || 0))) { Object.assign(s, local); }
+      const ok = !!(s.isRunning && s.activeSide && s.lastTickMs && Date.now() - s.lastTickMs < 3 * 3600000 && Date.now() >= s.lastTickMs - 60000);
+      if (ok) setTimeout(() => { try { startTickLoop(); requestScreenWakeLock(); } catch (e) {} }, 0);
+      return ok;
+    }
     function startTickLoop() {
       if (tickInterval) return;
       tickInterval = setInterval(() => {
@@ -7484,7 +7490,7 @@
 
 
     /* ---- v2.1: seasonal looks on the nursing screen · baby animation that follows baby's age · version tag ---- */
-    const NL_VER = '4.0.6';
+    const NL_VER = '4.0.7';
     const SEASON_INFO = {
       christmas: ['Christmas 🎄', 'Dec 1 – Jan 6'], newyear: ['New Year 🎉', 'Dec 31 – Jan 1'], valentine: ['Valentine’s 💗', 'Feb 1–14'],
       summer: ['Summer ☀️', 'Mar 15 – May 31'], rainy: ['Rainy season 🌧️', 'Jun – Sep'], halloween: ['Halloween & Undas 🎃', 'Oct 20 – Nov 2'], independence: ['Independence Day 🇵🇭', 'May 28 – Jun 12'], none: ['Normal look', '']
@@ -7963,7 +7969,7 @@
     };
 
     /* ---- Version & updates: compare this page with the one live on the website ---- */
-    const NL_BUILD = '2026-12-22T07:16';   // stamped when the page is built (Manila time)
+    const NL_BUILD = '2026-12-31T18:30';   // stamped when the page is built (Manila time)
     const buildLabel = (b) => { const m = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return b || '—'; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
     let updLatest = null;
     function renderVersionBox(state, extra) {
@@ -7995,7 +8001,7 @@
         const build = (html.match(/const NL_BUILD = '([^']+)'/) || [])[1];
         const ver = (html.match(/const NL_VER = '([^']+)'/) || [])[1] || '';
         try { localStorage.setItem('nurturelog_upd_checked', String(Date.now())); } catch (e) {}
-        if (!build || build === '2026-12-22T07:16') { if (!silent) renderVersionBox('latest'); return null; }
+        if (!build || build === '2026-12-31T18:30') { if (!silent) renderVersionBox('latest'); return null; }
         if (build > NL_BUILD) { updLatest = { build, ver }; renderVersionBox('newer', updLatest); if (silent) showToast(`New NurtureLog version ready — Settings → About → Update now`); return updLatest; }
         renderVersionBox(silent ? 'idle' : 'latest'); return null;
       } catch (e) { if (!silent) renderVersionBox('offline'); return null; }
